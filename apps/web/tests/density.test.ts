@@ -86,7 +86,7 @@ describe('Web-native layout: only real data fills the space', () => {
 
   it('content widths are tokens by purpose; the shell is wide; the review page uses it', () => {
     const css = source('app/(app)/app.module.css');
-    assert.match(css, /--content-narrow: 900px;\s*--content-medium: 1280px;\s*--content-wide: 1640px;\s*--page-max: 1680px;/);
+    assert.match(css, /--content-narrow: 900px;\s*--content-medium: 1280px;\s*--content-wide: 1640px;\s*--page-max: 1440px;/);
     assert.match(css, /\.reviewSections {[^}]*max-width: none;/);
     assert.match(css, /@media \(max-width: 1180px\) \{\s*\.dashboard \{\s*grid-template-columns: minmax\(0, 1fr\);/);
   });

@@ -352,6 +352,7 @@ main {
 main.legalMain {
   max-width: 760px;
   line-height: 1.7;
+  padding-top: 32px;
 }
 
 .legalHeader {

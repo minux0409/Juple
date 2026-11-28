@@ -209,9 +209,9 @@ describe('내 페이지: nested settings - app side bar | inner settings list | 
     assert.match(trash, /formatMessage\(dictionary\.trashLimitNotice, \{ count: TRASH_LIST_LIMIT \}\)/);
   });
 
-  it('layout: [app side bar][settings rail 280-320px][wide pane]; the rail is a full-height column, not a floating card; below 860px it is a row of tabs', () => {
+  it('layout: [app side bar][settings rail 224-256px][wide pane]; the rail is a full-height column, not a floating card; below 860px it is a row of tabs', () => {
     const css = page('app.module.css');
-    assert.match(css, /\.mySettings \{[^}]*grid-template-columns: clamp\(280px, 20vw, 320px\) minmax\(0, 1fr\);[^}]*min-height: 100vh;/);
+    assert.match(css, /\.mySettings \{[^}]*grid-template-columns: clamp\(224px, 17vw, 256px\) minmax\(0, 1fr\);[^}]*min-height: 100vh;/);
     assert.match(css, /\.contentInner:has\(> \.mySettings\) \{\s*max-width: none;/);
     assert.match(css, /\.settingsRail \{[^}]*position: sticky;[^}]*height: 100vh;[^}]*border-inline-end: 1px solid var\(--app-divider\);/);
     assert.doesNotMatch(css.slice(css.indexOf('.settingsRail {'), css.indexOf('.settingsRailTitle')), /border-radius|box-shadow/);

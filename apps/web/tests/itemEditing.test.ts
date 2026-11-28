@@ -422,7 +422,7 @@ describe('design consistency: page header, form spacing, tokens', () => {
     assert.match(css, /\.itemFormSectionTitle \{\s*margin: 0 0 var\(--form-title-gap\);/);
     assert.match(css, /--form-title-gap: 24px;/);
     assert.match(css, /\.collectionPicker \{\s*display: flex;\s*flex-direction: column;\s*gap: var\(--space-3\);/);
-    assert.match(css, /--section-gap: 24px;/);
+    assert.match(css, /--section-gap: 20px;/);
     // Blocks of the one shared card are --form-block-gap apart (>= 28px) on New and Edit alike.
     assert.match(css, /\.reviewSections \{[^}]*gap: var\(--form-block-gap\);/);
   });
@@ -462,9 +462,9 @@ describe('Web V2: the mobile design language (theme/tokens.ts) as one token laye
     }
   });
 
-  it('shape: cards 20px (mobile radii.lg), inputs 14, large actions 16, segmented 12', () => {
+  it('shape: compact desktop cards 16px, inputs 14, large actions 16, segmented 12', () => {
     assert.match(css, /--radius-xl: 20px;/);
-    assert.match(css, /--radius-card: var\(--radius-xl\);/);
+    assert.match(css, /--radius-card: var\(--radius-lg\);/);
     assert.match(css, /--radius-input: 14px;/);
     assert.match(css, /--radius-lg: 16px;/);
     assert.match(css, /--radius-md: 12px;/);
@@ -623,9 +623,9 @@ describe('Web V2 completion: archive search, share screen, friend picker, rail, 
 describe('Web V3: desktop-native layout (the window is used)', () => {
   const css = source('app/(app)/app.module.css');
 
-  it('the shell and page widths use a wide window: 240px side bar, content up to 1680px, purpose widths 900 / 1280 / 1640', () => {
-    assert.match(css, /--sidebar-width: 240px;/);
-    assert.match(css, /--page-max: 1680px;/);
+  it('the shell and page widths use a wide window: 224px side bar, content up to 1440px, purpose widths 900 / 1280 / 1640', () => {
+    assert.match(css, /--sidebar-width: 224px;/);
+    assert.match(css, /--page-max: 1440px;/);
     assert.match(css, /--content-narrow: 900px;[\s\S]*--content-medium: 1280px;[\s\S]*--content-wide: 1640px;/);
     assert.match(css, /\.shell \{[^}]*grid-template-columns: var\(--sidebar-width\) minmax\(0, 1fr\);/);
     assert.match(css, /\.navLink,\s*\.navLinkActive \{[^}]*min-height: 48px;/);
