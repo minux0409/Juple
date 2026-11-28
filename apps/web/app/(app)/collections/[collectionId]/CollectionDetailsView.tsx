@@ -7,8 +7,6 @@ import { formatBadgeCount } from '../../../../lib/notifications';
 import { isSessionLost } from '../../../../lib/authSession';
 import {
   collectionPath,
-  collectionSectionPagePath,
-  collectionSectionsPath,
   contentGateOf,
   isNotFound,
   type CollectionDetail,
@@ -16,7 +14,7 @@ import {
 import { canEditCollection } from '../../../../lib/collectionEditor';
 import { collectionNotificationPreferencePath, type CollectionNotificationPreference } from '../../../../lib/collectionNotifications';
 import { canShareCollection, isCollaborative, isSharedWithMe, participantsWithSelf, type CollectionParticipants } from '../../../../lib/collectionSharing';
-import { forgetUnlock, unlockHeaders, unlockTokenFor } from '../../../../lib/collectionUnlock';
+import { forgetUnlock, unlockTokenFor } from '../../../../lib/collectionUnlock';
 import { isCollectionLocked, isCollectionShared } from '../../../../lib/collectionsView';
 import { setUnreadCount } from '../../../../lib/notificationState';
 import { collectionNewLinksReadPath, type NotificationReadResult } from '../../../../lib/notifications';
@@ -31,19 +29,14 @@ import { UnlockPanel } from './UnlockPanel';
 import { CollectionManagementDialogs, type CollectionManagementMode } from './CollectionManagementDialogs';
 import {
   collectionHref,
-  collectionLinkView,
-  inCollectionContext,
   shouldShowLinkAdders,
   parseRouteId,
   parseViewMode,
   VIEW_MODE_STORAGE_KEYS,
-  type CollectionItemsPage,
-  type DateSection,
 } from '../../../../lib/savedLinks';
 import { useSignedInApp } from '../../AppRoot';
-import { useSafety } from '../../SafetyProvider';
 import { useAttention } from '../../useAttention';
-import { DateSections } from '../../DateSections';
+import { CollectionLinks } from './CollectionLinks';
 import { Glyph } from '../../Glyph';
 import { BackButton, LoadFailed, Notice } from '../../PageStates';
 import { CollectionHeaderSkeleton, SavedLinkSkeleton } from '../../Skeletons';
@@ -69,8 +62,7 @@ type HeaderState = { readonly kind: 'loading' } | { readonly kind: 'failed' } | 
  * same delete and lock endpoints as Mobile; member roles never receive those actions.
  */
 export function CollectionDetailsView({ collectionIdParam }: { readonly collectionIdParam: string }) {
-  const { api, dictionary, locale, onSessionLost } = useSignedInApp();
-  const safety = useSafety();
+  const { api, dictionary, onSessionLost } = useSignedInApp();
   const { store: attentionStore } = useAttention();
   const collectionId = parseRouteId(collectionIdParam);
   const [header, setHeader] = useState<HeaderState>(collectionId === null ? { kind: 'notFound' } : { kind: 'loading' });
@@ -511,28 +503,7 @@ export function CollectionDetailsView({ collectionIdParam }: { readonly collecti
           </div>
           </StickyControls>
           {(
-            <DateSections
-              dictionary={dictionary}
-              emptyText={dictionary.collectionItemsEmpty}
-              key={`time-${contentToken}`}
-              loadPage={(section, cursor) =>
-                api<CollectionItemsPage>({ path: collectionSectionPagePath(collection.id, section, 'newest', cursor), headers: unlockHeaders(collection.id) }).then(page => ({
-                  links: page.items.map(entry => inCollectionContext(collectionLinkView(entry, collection.id, { showAdder: showAdders }), collection.id)),
-                  nextCursor: page.nextCursor,
-                }))
-              }
-              loadSections={() =>
-                api<{ readonly sections: readonly DateSection[] }>({ path: collectionSectionsPath(collection.id), headers: unlockHeaders(collection.id) }).then(result => {
-                  markContentOpened();
-                  return result.sections;
-                })
-              }
-              locale={locale}
-              onBlocked={blockedBy}
-              onSessionLost={onSessionLost}
-              scope={{ kind: 'collection', collectionId: collection.id }}
-              viewMode={viewMode}
-            />
+            <CollectionLinks collectionId={collection.id} showAdders={showAdders} viewMode={viewMode} onBlocked={blockedBy} onOpened={markContentOpened} key={`links-${contentToken}`} />
           )}
         </CollectionLinkSelection>
       )}

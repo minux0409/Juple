@@ -268,13 +268,14 @@ export function ItemDetailContent({
         </div>
 
         <div className={styles.detailMain}>
-          <input
+          <textarea
+            rows={2}
             aria-label={dictionary.titleLabel}
             className={styles.detailTitleInput}
             dir={technical ? 'ltr' : 'auto'}
             onChange={event => editor.setTitle(event.target.value)}
             onKeyDown={event => {
-              if (event.key === 'Enter') {
+              if (event.key === 'Enter' && !event.shiftKey) {
                 event.preventDefault();
                 void editor.save();
               }

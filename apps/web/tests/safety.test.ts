@@ -42,9 +42,9 @@ describe('Terms of Service acceptance', () => {
   it('requires approved content and all confirmations; only an explicit optional-mode callback can close it', () => {
     const agreement = source('app/(app)/TermsAgreement.tsx');
     assert.match(agreement, /href=\{`\/terms\?version=/);
-    assert.match(agreement, /href="\/privacy"/);
+    assert.match(agreement, /href=\{`\/privacy\?language=/);
     assert.match(agreement, /disabled=\{busy \|\| !allChecked\}/);
-    assert.match(agreement, /path: TERMS_ACCEPTANCE_PATH, body: \{ version, contentHash: document!\.contentHash, language, isAtLeast14: ageChecked \}/);
+    assert.match(agreement, /path: TERMS_ACCEPTANCE_PATH, body: \{ version, contentHash: document!\.contentHash, language: document!\.language, isAtLeast14: ageChecked \}/);
     // 전체동의 and the item component (used for the Terms and for the personal-information item); there is no "later" / skip
     assert.equal((agreement.match(/type="checkbox"/g) ?? []).length, 3);
     assert.equal((agreement.match(/<AgreementItem/g) ?? []).length, 2);
@@ -77,9 +77,10 @@ describe('Terms of Service acceptance', () => {
     assert.equal(requiresTermsAcceptance(parseTermsStatus({ currentVersion: 'v', acceptedVersion: 'v', isAccepted: true, enforceAcceptance: true })!), false);
   });
 
-  it('keeps voluntary agreement and existing read-only legal links reachable from the support screen', () => {
+  it('removes the unrelated support entry while retaining the consent component and legal links', () => {
     const page = source('app/(app)/me/support/CustomerCenter.tsx');
-    assert.match(page, /data-manual-terms onClick=\{openTermsAgreement\}/);
+    assert.doesNotMatch(page, /data-manual-terms|openTermsAgreement/);
+    assert.match(source('app/(app)/AppRoot.tsx'), /<TermsAgreement/);
     assert.match(page, /href="\/terms"/);
     assert.match(source('app/(app)/TermsAgreement.tsx'), /document\?\.canAccept/);
   });

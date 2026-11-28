@@ -159,7 +159,19 @@ export function AppRoot({
   // Acceptance is an account fact. Only the server's enforcement flag makes it a compulsory navigation gate.
   const [terms, setTerms] = useState<TermsStatus | null>(null);
   const [manualTerms, setManualTerms] = useState(false);
-  const openTermsAgreement = useCallback(() => setManualTerms(true), []);
+  const openTermsAgreement = useCallback(() => {
+    if (!window.history.state?.jupleTermsOverlay) window.history.pushState({ ...window.history.state, jupleTermsOverlay: true }, '', window.location.href);
+    setManualTerms(true);
+  }, []);
+  const closeTermsAgreement = useCallback(() => {
+    setManualTerms(false);
+    if (window.history.state?.jupleTermsOverlay) window.history.back();
+  }, []);
+  useEffect(() => {
+    const onBack = () => setManualTerms(false);
+    window.addEventListener('popstate', onBack);
+    return () => window.removeEventListener('popstate', onBack);
+  }, []);
   // Entra no longer accepts this sign-in (e.g. the password was reset elsewhere): one non-dismissable "sign in again" dialog.
   const [reauthRequired, setReauthRequired] = useState(false);
   // A content change the server refused because access ended: ONE explanation, whichever page asked (repeats while open change nothing).
@@ -190,7 +202,9 @@ export function AppRoot({
     onStatus: setTerms,
     onOtherError: error => {
       const refusal = subscriptionRefusalOf(error);
-      if (refusal) setSubscriptionRefusal(previous => previous ?? refusal);
+      if (refusal) {
+        setSubscriptionRefusal(previous => previous ?? refusal);
+      }
     },
   }) : null, [rawApi]);
   const api = termsApi?.request ?? null;
@@ -491,8 +505,8 @@ export function AppRoot({
           api={api}
           dictionary={dictionary}
           language={language}
-          onAccepted={accepted => { setTerms(accepted); if (accepted.isAccepted) setManualTerms(false); }}
-          onClose={!requiresTermsAcceptance(terms) ? () => setManualTerms(false) : undefined}
+          onAccepted={accepted => { setTerms(accepted); if (accepted.isAccepted) closeTermsAgreement(); }}
+          onClose={!requiresTermsAcceptance(terms) ? closeTermsAgreement : undefined}
           onSessionLost={onSessionLost}
           version={terms.currentVersion}
         />

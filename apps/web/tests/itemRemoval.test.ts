@@ -89,7 +89,8 @@ describe('every list hears the signal', () => {
     assert.doesNotMatch(source('app/(app)/archive/ArchiveView.tsx'), /DateSections|ARCHIVE_SECTIONS_PATH|archiveSectionPagePath/);
     assert.match(source('app/(app)/archive/ArchiveView.tsx'), /<ArchiveFlat api=\{api\}/);
     const details = source('app/(app)/collections/[collectionId]/CollectionDetailsView.tsx');
-    assert.match(details, /scope=\{\{ kind: 'collection', collectionId: collection\.id \}\}/);
+    assert.match(details, /<CollectionLinks collectionId=\{collection\.id\}/);
+    assert.match(source('app/(app)/collections/[collectionId]/CollectionLinks.tsx'), /kind:'collection' as const,collectionId/);
     assert.match(source('app/(app)/HomeView.tsx'), /link\.id !== change\.itemId/);
     assert.match(source('app/(app)/archive/ArchiveView.tsx'), /link\.id !== change\.itemId/);
   });

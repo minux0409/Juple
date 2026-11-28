@@ -114,9 +114,9 @@ describe('locked Collections on the Web', () => {
     const details = source('app/(app)/collections/[collectionId]/CollectionDetailsView.tsx');
     assert.match(details, /\{gate \? \(\s*<div className=\{styles\.collectionGateCenter\}>\s*<UnlockPanel/);
     assert.doesNotMatch(details, /collectionLockedWebMessage/);
-    for (const call of ['collectionSectionsPath(collection.id), headers: unlockHeaders(collection.id)', 'cursor), headers: unlockHeaders(collection.id)']) {
-      assert.ok(details.includes(call), call);
-    }
+    const links = source('app/(app)/collections/[collectionId]/CollectionLinks.tsx');
+    assert.match(links, /headers:unlockHeaders\(collectionId\)/);
+    assert.match(links, /onBlocked\(error\)/);
     assert.match(details, /\/participants` \}\)/, 'participants need no grant (membership is not content)');
     assert.match(source('app/(app)/collections/[collectionId]/items/[itemId]/SharedItemContent.tsx'), /headers: unlockHeaders\(collectionId\)/);
     assert.match(source('app/(app)/collections/[collectionId]/edit/EditCollectionView.tsx'), /updateCollection\(api, collection, draft, dictionary, unlockHeaders\(collection\.id\)\)/);

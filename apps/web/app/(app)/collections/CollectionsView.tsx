@@ -287,7 +287,6 @@ export function CollectionsView() {
   return (
     <section aria-busy={state.kind === 'loading' || searching} className={styles.page}>
       <PageHeader icon="Folder" title={dictionary.navCollections} />
-      <StickyControls>
         <div className={sectionStyles.sections} data-collection-toolbar>
       {/* One toolbar: the mobile filters, then how they are shown and 새 컬렉션 (always in reach). It wraps on a narrow window. */}
       <div className={styles.toolbar}>
@@ -307,14 +306,7 @@ export function CollectionsView() {
           ))}
         </div>
         <div className={styles.headerActions}>
-          <ViewModeToggle
-            groupLabel={dictionary.viewModeLabel}
-            labels={{ list: dictionary.viewList, grid: dictionary.viewGrid, image: dictionary.viewImage }}
-            modes={COLLECTION_VIEW_MODES}
-            onChange={setViewMode}
-            tourId={TOUR_TARGETS.collectionsViewMode}
-            value={viewMode}
-          />
+
           <Link className={styles.primaryAction} href="/collections/new" {...tourTarget(TOUR_TARGETS.collectionsCreate)}>
             <Glyph name="Plus" size={16} />
             {dictionary.collectionCreate}
@@ -323,23 +315,33 @@ export function CollectionsView() {
       </div>
 
         </div>
-      </StickyControls>
       <div className={`${sectionStyles.sections} ${styles.afterDockedToolbar}`} data-collection-sections>
       {/* Requests are shared-Collection work: only 공유 컬렉션 carries them - 받은 승인 요청 (links / join requests I answer as Owner), then 받은 초대 요청. */}
       {filter === 'shared' ? <SentRequestsEntry /> : null}
       {filter === 'shared' ? <ReceivedRequestsEntry /> : null}
       {filter === 'shared' ? <ReceivedInvitations onAccepted={() => setReloadToken(token => token + 1)} /> : null}
 
+
+      </div>
+      <StickyControls>
       {/* Between the tabs and the cards (mobile: the same place, under the header and above the tabs' cards). */}
-      <div className={styles.collectionSearch} data-collection-search>
+      <div className={styles.searchWithView} data-collection-search>
         <CollectionSearchBox
           filter={filter}
           onTextChange={changeText}
           renderCollectionTile={(collection, size) => <CollectionTileView collection={collection} size={size} />}
           text={text}
         />
+          <ViewModeToggle
+            groupLabel={dictionary.viewModeLabel}
+            labels={{ list: dictionary.viewList, grid: dictionary.viewGrid, image: dictionary.viewImage }}
+            modes={COLLECTION_VIEW_MODES}
+            onChange={setViewMode}
+            tourId={TOUR_TARGETS.collectionsViewMode}
+            value={viewMode}
+          />
       </div>
-      </div>
+      </StickyControls>
       <p aria-live="polite" className={styles.visuallyHidden} role="status">
         {searching ? dictionary.processing : ''}
       </p>

@@ -28,6 +28,7 @@ import { Avatar } from '../../Avatar';
 import { Glyph } from '../../Glyph';
 import { CollectionTileView } from '../../collections/CollectionsView';
 import { TOUR_TARGETS, tourTarget } from '../../../../lib/tour';
+import { StickyControls } from '../../StickyControls';
 import { SearchField } from '../../SearchField';
 import { SlidingTabs } from '../../SlidingTabs';
 import { BlockedUsersPanel } from '../blocked-users/BlockedUsersPanel';
@@ -224,7 +225,7 @@ export default function FriendsPage() {
 
       {tab === 'friends' ? (
         <>
-          <SearchField onChange={setQuery} placeholder={dictionary.friendsSearch} value={query} />
+          <StickyControls><SearchField onChange={setQuery} placeholder={dictionary.friendsSearch} value={query} /></StickyControls>
           {friends.kind === 'loading' ? <SettingsRowSkeleton count={4} /> : null}
           {friends.kind === 'failed' ? <LoadFailed dictionary={dictionary} onRetry={() => setReloadToken(token => token + 1)} /> : null}
           {friends.kind === 'loaded' && friends.items.length === 0 ? (
@@ -624,6 +625,7 @@ function AddFriend({
 
   return (
     <div className={styles.settingsCard}>
+      <p className={styles.settingsNote}>{dictionary.friendsLookupHint}</p>
       <form className={styles.inlineForm} noValidate onSubmit={find}>
         <input
           aria-label={dictionary.friendsJupleIdPlaceholder}
@@ -643,7 +645,6 @@ function AddFriend({
           {dictionary.find}
         </button>
       </form>
-      {!found && !error ? <p className={styles.settingsNote}>{dictionary.friendsLookupHint}</p> : null}
       {error ? <p className={styles.formError} role="alert">{error}</p> : null}
       {found ? (
         <div className={styles.settingsRow} data-lookup-result>

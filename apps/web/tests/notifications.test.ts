@@ -332,7 +332,8 @@ describe('Collection attention (its own meaning, not the bell)', () => {
   it('opening a Collection\'s content reads its 새 링크 notifications (after the gate), once per visit', () => {
     const details = read('app/(app)/collections/[collectionId]/CollectionDetailsView.tsx');
     assert.match(details, /path: collectionNewLinksReadPath\(collectionId\)/);
-    assert.match(details, /\.then\(result => \{\s*markContentOpened\(\);\s*return result\.sections;/);
+    assert.match(details, /onOpened=\{markContentOpened\}/);
+    assert.match(read('app/(app)/collections/[collectionId]/CollectionLinks.tsx'), /setState\(\{kind:'loaded',[\s\S]*?onOpened\(\)/);
     assert.doesNotMatch(details, /submission-requests\/read/, '승인 대기 is a task: untouched');
   });
 });

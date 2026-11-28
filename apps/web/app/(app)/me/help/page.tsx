@@ -1,5 +1,6 @@
 'use client';
 
+import { WEB_HELP_SECTIONS, webHelpBody } from '../../../../lib/webHelp';
 import { TOUR_GUIDES } from '../../../../lib/tour';
 import { useSignedInApp } from '../../AppRoot';
 import { useTour } from '../../TourProvider';
@@ -16,6 +17,15 @@ export default function HelpPage() {
   const { start } = useTour();
   return (
     <SettingsPage subtitle={dictionary.tourHelpIntro} title={dictionary.tourHelpTitle}>
+      <div data-web-help>
+        {WEB_HELP_SECTIONS.map(section => <section key={section.id} className={styles.settingsSection}>
+          <h2 className={styles.sectionHeading}>{dictionary[`helpSection_${section.id}`]}</h2>
+          <div className={styles.settingsCard}>{section.topics.map(topic => <details className={styles.helpTopic} key={topic}>
+            <summary>{dictionary[`helpTopic_${topic}_Title`]}</summary>
+            <p style={{whiteSpace:'pre-line',overflowWrap:'anywhere'}}>{webHelpBody(topic,dictionary)}</p>
+          </details>)}</div>
+        </section>)}
+      </div>
       <div className={`${styles.settingsCard} ${styles.guideList}`} data-guide-list>
         {TOUR_GUIDES.map(guide => (
           <div className={styles.guideRow} key={guide.id}>

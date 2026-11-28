@@ -214,7 +214,7 @@ describe('Quick Detail sheet: another member\'s link in a Collection (no context
 
   it('read IN the Collection (its gate first, the visit grant), read-only: 링크 열기 is the only action, then who added it and when', () => {
     assert.match(content, /api<SharedCollectionItem>\(\{ path: sharedItemPath\(collectionId, itemId\), headers: unlockHeaders\(collectionId\) \}\)/);
-    const actions = content.slice(content.indexOf('className={styles.quickActions}'), content.indexOf('</div>', content.indexOf('className={styles.quickActions}')));
+    const actions = content.slice(content.indexOf('className={styles.detailSourceActions}'), content.indexOf('</div>', content.indexOf('className={styles.detailSourceActions}')));
     assert.match(actions, /aria-label=\{dictionary\.openLink\}[^>]*title=\{dictionary\.openLink\}/);
     // Never an edit or a delete of the link itself. The one write is the Owner's 컬렉션에서 제거: the MEMBERSHIP endpoint, offered only to the
     // Collection's Owner (the role is read from the Collection; the server decides again) - never the Item's own DELETE.

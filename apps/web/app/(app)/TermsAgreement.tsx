@@ -40,8 +40,10 @@ export function TermsAgreement({
   const titleId = useId();
   const lifetime = useRef({ active: false });
   const [loaded, setLoaded] = useState<{ api: AppApi; value: PublishedTermsDocument } | null>(null);
-  const document = loaded?.api === api && loaded.value.version === version && loaded.value.requestedLanguage === language ? loaded.value : null;
   const [attempt, setAttempt] = useState(0);
+  const [originalFor, setOriginalFor] = useState<string | null>(null);
+  const documentLanguage = originalFor === `${version}:${language}` ? 'ko' : language;
+  const document = loaded?.api === api && loaded.value.version === version && loaded.value.requestedLanguage === documentLanguage ? loaded.value : null;
   const [termsChecked, setTermsChecked] = useState(false);
   const [privacyChecked, setPrivacyChecked] = useState(false);
   const [open, setOpen] = useState<Document | null>(null);
@@ -53,7 +55,7 @@ export function TermsAgreement({
     const run = { active: true };
     lifetime.current = run;
     let active = true;
-    api<unknown>({ method: 'GET', path: `/api/v1/terms/document?version=${encodeURIComponent(version)}&language=${encodeURIComponent(language)}` })
+    api<unknown>({ method: 'GET', path: `/api/v1/terms/document?version=${encodeURIComponent(version)}&language=${encodeURIComponent(documentLanguage)}` })
       .then(raw => {
         if (!active) return;
         const next = parsePublishedTerms(raw, version);
@@ -63,8 +65,8 @@ export function TermsAgreement({
       })
       .catch(error => { if (active && isSessionLost(error)) onSessionLost(); });
     return () => { active = false; run.active = false; };
-  }, [api, version, language, attempt, onSessionLost]);
-  const allChecked = termsChecked && privacyChecked && ageChecked && document?.canAccept && document?.version === version && document?.requestedLanguage === language;
+  }, [api, version, documentLanguage, attempt, onSessionLost]);
+  const allChecked = termsChecked && privacyChecked && ageChecked && document?.canAccept && document?.version === version && document?.requestedLanguage === documentLanguage;
 
   const toggleAll = (checked: boolean) => {
     setTermsChecked(checked);
@@ -128,7 +130,8 @@ export function TermsAgreement({
           {dictionary.agreementTitle}
         </h1>
         <p className={styles.agreementSubtitle}>{dictionary.agreementSubtitle}</p>
-        {document && !document.canAccept ? <p role="alert">{dictionary.agreementDocumentUnavailable}</p> : null}
+        {document && !document.canAccept ? <div role="alert"><p>{dictionary.agreementDocumentUnavailable}</p>{language !== 'ko' ? <button className={styles.settingsAction} type="button" disabled={busy} data-read-korean-original onClick={() => { toggleAll(false); setLoaded(null); setOriginalFor(`${version}:${language}`); }}>{dictionary.agreementReadKoreanOriginal}</button> : null}</div> : null}
+        {documentLanguage === 'ko' && language !== 'ko' ? <p data-korean-original-selected>{dictionary.agreementKoreanOriginalSelected}</p> : null}
         {document && document.language !== language ? <p lang={language} dir={language === 'ar' ? 'rtl' : 'ltr'}>{legalFallbackNotices[legalLanguage(language)]}</p> : null}
         {!document ? <div role="alert"><p>{dictionary.agreementLoadFailed}</p><button type="button" onClick={() => { setLoaded(null); setAttempt(value => value + 1); }}>{dictionary.retry}</button></div> : null}
 
@@ -152,7 +155,7 @@ export function TermsAgreement({
             <Section title={document.document.title} body={document.document.intro} />
             {document.document.sections.map(section => <Section key={section.id} title={section.title} body={section.blocks.map(block => block.kind === 'p' ? block.text : block.items.join('\n')).join('\n\n')} />)}
           </div> : null}
-          <a className={styles.agreementFullLink} href={`/terms?version=${encodeURIComponent(version)}&language=${encodeURIComponent(language)}`} rel="noopener noreferrer" target="_blank">
+          <a className={styles.agreementFullLink} href={`/terms?version=${encodeURIComponent(version)}&language=${encodeURIComponent(documentLanguage)}`} rel="noopener noreferrer" target="_blank">
             {dictionary.safetyTermsViewTerms}
           </a>
         </AgreementItem>
@@ -171,7 +174,7 @@ export function TermsAgreement({
           <Section body={dictionary.agreementPrivacyPurposeBody} title={dictionary.agreementPrivacyPurposeTitle} />
           <Section body={dictionary.agreementPrivacyRetentionBody} title={dictionary.agreementPrivacyRetentionTitle} />
           <Section body={dictionary.agreementPrivacyRefusalBody} title={dictionary.agreementPrivacyRefusalTitle} />
-          <a className={styles.agreementFullLink} href={`/privacy?language=${encodeURIComponent(language)}`} rel="noopener noreferrer" target="_blank">
+          <a className={styles.agreementFullLink} href={`/privacy?language=${encodeURIComponent(documentLanguage)}`} rel="noopener noreferrer" target="_blank">
             {dictionary.safetyTermsViewPrivacy}
           </a>
         </AgreementItem>

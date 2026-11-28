@@ -86,7 +86,7 @@ describe('4. loading skeletons follow the chosen view, in every list', () => {
 
   it('a re-read remounts the list (its own loading state); the next page keeps the paging skeleton, not the whole list', () => {
     const view = source('app/(app)/collections/[collectionId]/CollectionDetailsView.tsx');
-    assert.match(view, /key=\{`time-\$\{contentToken\}`\}/);
+    assert.match(view, /key=\{`links-\$\{contentToken\}`\}/);
     assert.doesNotMatch(view, /SortChips|CollectionByName/);
     assert.match(source('app/(app)/DateSections.tsx'), /skeleton=\{<SavedLinkSkeleton count=\{skeletonCount\(section, page\.items\.length\)\} mode=\{viewMode\} \/>\}/);
   });

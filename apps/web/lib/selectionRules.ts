@@ -11,8 +11,7 @@ export type CollectionRole = 'owner' | 'contributor' | 'viewer' | 'submitter';
 
 /**
  * Which of the chosen Collections each bulk action applies to: delete = the person's OWN ones that are open (a locked one needs its
- * password on its own page first - it is skipped, and the question says so); leave = the ones someone else owns. Two separate actions
- * with separate confirmations - never one mixed "delete".
+ * password on its own page first - it is skipped, and the question says so); leave = the ones someone else owns. One confirmation may combine both groups; every item still uses its own authorized endpoint.
  */
 export function planCollectionBulk(selected: readonly CollectionSummary[]) {
   const owned = selected.filter(collection => !isSharedWithMe(collection));

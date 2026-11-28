@@ -17,7 +17,7 @@ import { useSignedInApp } from './AppRoot';
 import { ConfirmDialog } from './ConfirmDialog';
 import { DestinationDialog, type PickedDestination } from './DestinationDialog';
 import { SelectionToolbar, type SelectionAction } from './SelectionToolbar';
-import { useSafety } from './SafetyProvider';
+import { useLinkShare } from './LinkShareDialog';
 import { useToast } from './Toaster';
 import { useItemsChanged } from './useItemsChanged';
 
@@ -134,6 +134,7 @@ function useLinkSelectionState() {
 export function PersonalLinkSelection({ children, selectAllIds }: { readonly children: ReactNode; readonly selectAllIds?: () => readonly LinkView[] }) {
   const { api: request, dictionary, onSessionLost } = useSignedInApp();
   const toast = useToast();
+  const sharing = useLinkShare(dictionary);
   const selection = useLinkSelectionState();
   const { state, setState, selectedLinks, exit } = selection;
   const [dialog, setDialog] = useState<'delete' | 'add' | null>(null);
@@ -213,11 +214,13 @@ export function PersonalLinkSelection({ children, selectAllIds }: { readonly chi
   return (
     <LinkSelectionContext.Provider value={selection.api}>
       {children}
+      {sharing.dialog}
       {selection.active ? (
         <SelectionToolbar
           actions={[
-            { key: 'add', label: dictionary.selectionAddToCollections, icon: 'Folder', onClick: () => setDialog('add') },
+            { key: 'add', label: dictionary.selectionChangeCollection, icon: 'Folder', onClick: () => setDialog('add') },
             { key: 'copy', label: dictionary.selectionCopyLinks, icon: 'Copy', onClick: () => void copyLinks() },
+            { key: 'share', label: dictionary.selectionShareLinks, icon: 'Share', onClick: () => void sharing.share(selectedLinks.map(link => link.externalUrl)) },
             { key: 'delete', label: dictionary.delete, icon: 'Trash', destructive: true, onClick: () => setDialog('delete') },
           ]}
           busy={busy}
@@ -268,7 +271,7 @@ export function PersonalLinkSelection({ children, selectAllIds }: { readonly chi
  *    happens. The server's atomic move where the two Collections are nobody else's (it has an undo), otherwise add-then-remove (no undo,
  *    and a failure in between leaves the link in both, never in neither).
  *  - 컬렉션에 복사: into my own Collections (the server's copy call, in chunks, with this visit's grant and a locked destination's grant).
- *  - 신고: each selected link of another person is its OWN report (same reason and explanation); nothing is deleted or blocked by it.
+ *  - 링크 공유: native Web Share, or an explicit external compose destination. Reporting stays on individual links.
  * Every call is one request per link; a partial result is reported as one and the failed links stay selected.
  */
 export function CollectionLinkSelection({
@@ -285,7 +288,7 @@ export function CollectionLinkSelection({
 }) {
   const { api: request, dictionary, onSessionLost } = useSignedInApp();
   const toast = useToast();
-  const safety = useSafety();
+  const sharing = useLinkShare(dictionary);
   const selection = useLinkSelectionState();
   const { state, setState, selectedLinks, exit } = selection;
   const [dialog, setDialog] = useState<'remove' | 'copy' | 'moveMixed' | 'move' | null>(null);
@@ -298,7 +301,6 @@ export function CollectionLinkSelection({
   const available = new Set(collectionLinkActions(scope, selectedLinks));
 
   const failedKept = (failed: number) => formatMessage(dictionary.selectionResultFailedKept, { count: failed });
-  const keepOnly = (ids: readonly number[]) => setState(current => ({ selected: new Set(ids), anchor: current.anchor }));
 
   const copyLinks = async () => {
     const text = formatLinkList(selectedLinks.map(link => link.externalUrl));
@@ -445,42 +447,25 @@ export function CollectionLinkSelection({
     }
   };
 
+  const keepOnly = (ids: readonly number[]) => setState(current => ({ selected: new Set(ids), anchor: current.anchor }));
+
   const startMove = () => {
     // Say what will and will not move BEFORE anything happens.
     setDialog(others.length > 0 ? 'moveMixed' : 'move');
   };
 
-  const startReport = () => {
-    const targets = others.map(link => ({ type: 'Item' as const, itemId: link.id, collectionId }));
-    safety.reportMany(targets, outcome => {
-      const lines = [formatMessage(dictionary.selectionReportReceived, { count: outcome.received.length + outcome.alreadyReported.length })];
-      if (outcome.alreadyReported.length > 0) {
-        lines.push(formatMessage(dictionary.selectionReportAlready, { count: outcome.alreadyReported.length }));
-      }
-      if (outcome.failed.length > 0) {
-        lines.push(outcome.rateLimited ? dictionary.selectionReportLimit : formatMessage(dictionary.selectionReportFailed, { count: outcome.failed.length }));
-        keepOnly(outcome.failed.flatMap(target => (target.type === 'Item' ? [target.itemId] : [])));
-        toast.showNotice(lines.join(' '), 'error');
-        return;
-      }
-      exit();
-      toast.showNotice(lines.join(' '));
-    });
-  };
-
   const actions: SelectionAction[] = [
-    ...(available.has('delete') ? [{ key: 'remove', label: dictionary.removeFromCollectionAction, icon: 'Trash' as const, destructive: true, disabled: removable.length === 0, onClick: () => setDialog('remove') }] : []),
+    ...(available.has('delete') ? [{ key: 'remove', label: dictionary.removeFromCollection, icon: 'Trash' as const, destructive: true, disabled: removable.length === 0, onClick: () => setDialog('remove') }] : []),
     ...(available.has('move') ? [{ key: 'move', label: dictionary.selectionMoveToCollection, icon: 'Move' as const, onClick: startMove }] : []),
     { key: 'copyTo', label: dictionary.selectionCopyToCollection, icon: 'Copy', onClick: () => setDialog('copy') },
     { key: 'copy', label: dictionary.selectionCopyLinks, icon: 'Link', onClick: () => void copyLinks() },
-    ...(available.has('report')
-      ? [{ key: 'report', label: mine.length > 0 ? formatMessage(dictionary.selectionReportOthers, { count: others.length }) : dictionary.selectionReport, icon: 'Flag' as const, destructive: true, onClick: startReport }]
-      : []),
+    { key: 'share', label: dictionary.selectionShareLinks, icon: 'Share', onClick: () => void sharing.share(selectedLinks.map(link => link.externalUrl)) },
   ];
 
   return (
     <LinkSelectionContext.Provider value={selection.api}>
       {children}
+      {sharing.dialog}
       {selection.active ? <SelectionToolbar actions={actions} busy={busy} count={count} dictionary={dictionary} onExit={exit} /> : null}
 {dialog === 'remove' ? (
       <ConfirmDialog

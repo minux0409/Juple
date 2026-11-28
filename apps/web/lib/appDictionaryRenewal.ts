@@ -7,6 +7,7 @@ import type { AppLanguage } from './appI18n.ts';
  * (appI18nMobileKeys.ts).
  */
 export interface RenewalStrings {
+  readonly webHelpSelectionBody: string;
   /** The side bar's own button (collapse it to icons / expand it again). */
   readonly sidebarCollapse: string;
   readonly sidebarExpand: string;
@@ -22,6 +23,7 @@ export interface RenewalStrings {
 
 export const RENEWAL_STRINGS: Readonly<Record<AppLanguage, RenewalStrings>> = {
   ko: {
+    webHelpSelectionBody: '링크나 컬렉션 카드의 선택 체크를 누른 뒤 다른 항목을 선택하세요. 데스크톱에서는 Shift+클릭으로 범위를 선택할 수 있습니다. 하단 메뉴는 선택한 항목과 권한에 따라 달라집니다. 전체 선택과 선택 종료를 사용할 수 있으며, 일부 작업이 실패하면 실패한 항목은 선택 상태로 남습니다.',
     sidebarCollapse: '사이드바 접기',
     sidebarExpand: '사이드바 펼치기',
     selectionToggleHint: '선택 · Shift+클릭으로 범위 선택',
@@ -30,6 +32,7 @@ export const RENEWAL_STRINGS: Readonly<Record<AppLanguage, RenewalStrings>> = {
     membershipGetInApp: 'Juple 멤버십은 모바일 앱에서 구독할 수 있어요.',
   },
   en: {
+    webHelpSelectionBody: 'Use the selection check on a link or collection card, then choose other items. On desktop, Shift+click selects a range. The bottom menu depends on the selected items and your permissions. You can select all or exit selection. If some operations fail, the failed items remain selected.',
     sidebarCollapse: 'Collapse sidebar',
     sidebarExpand: 'Expand sidebar',
     selectionToggleHint: 'Select · Shift+click to select a range',
@@ -38,6 +41,7 @@ export const RENEWAL_STRINGS: Readonly<Record<AppLanguage, RenewalStrings>> = {
     membershipGetInApp: 'You can subscribe to Juple Membership in the mobile app.',
   },
   ja: {
+    webHelpSelectionBody: 'リンクやコレクションのカードの選択チェックを押してから、他の項目を選択します。パソコンではShift+クリックで範囲を選択できます。下部のメニューは選択した項目と権限によって異なります。すべて選択と選択終了を利用でき、一部の操作に失敗した場合は失敗した項目の選択が残ります。',
     sidebarCollapse: 'サイドバーを折りたたむ',
     sidebarExpand: 'サイドバーを展開',
     selectionToggleHint: '選択 · Shift+クリックで範囲選択',
@@ -46,6 +50,7 @@ export const RENEWAL_STRINGS: Readonly<Record<AppLanguage, RenewalStrings>> = {
     membershipGetInApp: 'Jupleメンバーシップはモバイルアプリで登録できます。',
   },
   'zh-Hans': {
+    webHelpSelectionBody: '点击链接或收藏集卡片上的选择标记，再选择其他项目。在电脑上可用 Shift+点击选择范围。底部菜单会根据所选项目和权限变化。可以全选或退出选择；若部分操作失败，失败的项目会保持选中。',
     sidebarCollapse: '收起侧边栏',
     sidebarExpand: '展开侧边栏',
     selectionToggleHint: '选择 · Shift+点击可选择范围',
@@ -54,6 +59,7 @@ export const RENEWAL_STRINGS: Readonly<Record<AppLanguage, RenewalStrings>> = {
     membershipGetInApp: '你可以在移动应用中订阅 Juple 会员。',
   },
   'zh-Hant': {
+    webHelpSelectionBody: '點擊連結或收藏集卡片上的選取標記，再選取其他項目。在電腦上可用 Shift+點擊選取範圍。底部選單會依所選項目與權限變化。可以全選或結束選取；若部分操作失敗，失敗的項目會保持選取。',
     sidebarCollapse: '收合側邊欄',
     sidebarExpand: '展開側邊欄',
     selectionToggleHint: '選取 · Shift+點按可選取範圍',
@@ -62,6 +68,7 @@ export const RENEWAL_STRINGS: Readonly<Record<AppLanguage, RenewalStrings>> = {
     membershipGetInApp: '你可以在行動應用程式中訂閱 Juple 會員。',
   },
   es: {
+    webHelpSelectionBody: 'Usa la marca de selección de una tarjeta de enlace o colección y elige otros elementos. En un ordenador, Mayús+clic selecciona un rango. El menú inferior depende de los elementos y tus permisos. Puedes seleccionar todo o salir de la selección. Si alguna operación falla, los elementos afectados siguen seleccionados.',
     sidebarCollapse: 'Contraer barra lateral',
     sidebarExpand: 'Expandir barra lateral',
     selectionToggleHint: 'Seleccionar · Mayús+clic para seleccionar un rango',
@@ -70,6 +77,7 @@ export const RENEWAL_STRINGS: Readonly<Record<AppLanguage, RenewalStrings>> = {
     membershipGetInApp: 'Puedes suscribirte a la membresía de Juple en la app móvil.',
   },
   fr: {
+    webHelpSelectionBody: 'Utilisez la coche de sélection d’une carte de lien ou de collection, puis choisissez d’autres éléments. Sur ordinateur, Maj+clic sélectionne une plage. Le menu inférieur dépend des éléments et de vos droits. Vous pouvez tout sélectionner ou quitter la sélection. Les éléments dont l’opération échoue restent sélectionnés.',
     sidebarCollapse: 'Réduire la barre latérale',
     sidebarExpand: 'Développer la barre latérale',
     selectionToggleHint: 'Sélectionner · Maj+clic pour sélectionner une plage',
@@ -78,6 +86,7 @@ export const RENEWAL_STRINGS: Readonly<Record<AppLanguage, RenewalStrings>> = {
     membershipGetInApp: "Vous pouvez vous abonner à l'abonnement Juple dans l'app mobile.",
   },
   de: {
+    webHelpSelectionBody: 'Nutzen Sie die Auswahlmarkierung einer Link- oder Sammlungskarte und wählen Sie weitere Einträge. Am Computer wählen Sie mit Umschalt+Klick einen Bereich. Das untere Menü hängt von den Einträgen und Ihren Berechtigungen ab. Sie können alles auswählen oder die Auswahl beenden. Fehlgeschlagene Einträge bleiben ausgewählt.',
     sidebarCollapse: 'Seitenleiste einklappen',
     sidebarExpand: 'Seitenleiste ausklappen',
     selectionToggleHint: 'Auswählen · Umschalt+Klick wählt einen Bereich',
@@ -86,6 +95,7 @@ export const RENEWAL_STRINGS: Readonly<Record<AppLanguage, RenewalStrings>> = {
     membershipGetInApp: 'Die Juple-Mitgliedschaft kannst du in der mobilen App abonnieren.',
   },
   it: {
+    webHelpSelectionBody: 'Usa il segno di selezione su una scheda di link o raccolta, poi scegli altri elementi. Sul computer, Maiusc+clic seleziona un intervallo. Il menu in basso dipende dagli elementi e dai permessi. Puoi selezionare tutto o uscire dalla selezione. Gli elementi per cui l’operazione non riesce restano selezionati.',
     sidebarCollapse: 'Comprimi barra laterale',
     sidebarExpand: 'Espandi barra laterale',
     selectionToggleHint: 'Seleziona · Maiusc+clic per selezionare un intervallo',
@@ -94,6 +104,7 @@ export const RENEWAL_STRINGS: Readonly<Record<AppLanguage, RenewalStrings>> = {
     membershipGetInApp: "Puoi abbonarti all'abbonamento Juple nell'app mobile.",
   },
   'pt-BR': {
+    webHelpSelectionBody: 'Use a marca de seleção de um cartão de link ou coleção e escolha outros itens. No computador, Shift+clique seleciona um intervalo. O menu inferior depende dos itens e das suas permissões. Você pode selecionar tudo ou sair da seleção. Se alguma operação falhar, os itens afetados continuam selecionados.',
     sidebarCollapse: 'Recolher barra lateral',
     sidebarExpand: 'Expandir barra lateral',
     selectionToggleHint: 'Selecionar · Shift+clique para selecionar um intervalo',
@@ -102,6 +113,7 @@ export const RENEWAL_STRINGS: Readonly<Record<AppLanguage, RenewalStrings>> = {
     membershipGetInApp: 'Você pode assinar a assinatura Juple no app móvel.',
   },
   vi: {
+    webHelpSelectionBody: 'Nhấn dấu chọn trên thẻ liên kết hoặc bộ sưu tập rồi chọn các mục khác. Trên máy tính, Shift+nhấp chọn một phạm vi. Menu phía dưới phụ thuộc vào các mục và quyền của bạn. Bạn có thể chọn tất cả hoặc thoát chế độ chọn. Nếu một số thao tác thất bại, các mục đó vẫn được chọn.',
     sidebarCollapse: 'Thu gọn thanh bên',
     sidebarExpand: 'Mở rộng thanh bên',
     selectionToggleHint: 'Chọn · Shift+nhấp để chọn một dải',
@@ -110,6 +122,7 @@ export const RENEWAL_STRINGS: Readonly<Record<AppLanguage, RenewalStrings>> = {
     membershipGetInApp: 'Bạn có thể đăng ký gói thành viên Juple trong ứng dụng di động.',
   },
   th: {
+    webHelpSelectionBody: 'กดเครื่องหมายเลือกบนการ์ดลิงก์หรือคอลเลกชัน แล้วเลือกรายการอื่น บนคอมพิวเตอร์ใช้ Shift+คลิกเพื่อเลือกช่วงได้ เมนูด้านล่างจะขึ้นอยู่กับรายการที่เลือกและสิทธิ์ของคุณ คุณสามารถเลือกทั้งหมดหรือออกจากการเลือกได้ หากบางรายการทำงานไม่สำเร็จ รายการนั้นจะยังคงถูกเลือกอยู่',
     sidebarCollapse: 'ยุบแถบด้านข้าง',
     sidebarExpand: 'ขยายแถบด้านข้าง',
     selectionToggleHint: 'เลือก · Shift+คลิกเพื่อเลือกเป็นช่วง',
@@ -118,6 +131,7 @@ export const RENEWAL_STRINGS: Readonly<Record<AppLanguage, RenewalStrings>> = {
     membershipGetInApp: 'คุณสามารถสมัครสมาชิก Juple ได้ในแอปบนมือถือ',
   },
   id: {
+    webHelpSelectionBody: 'Gunakan tanda pilih pada kartu tautan atau koleksi, lalu pilih item lainnya. Di komputer, Shift+klik memilih rentang. Menu bawah bergantung pada item dan izin Anda. Anda dapat memilih semua atau keluar dari pemilihan. Jika sebagian operasi gagal, item yang gagal tetap dipilih.',
     sidebarCollapse: 'Ciutkan bilah samping',
     sidebarExpand: 'Luaskan bilah samping',
     selectionToggleHint: 'Pilih · Shift+klik untuk memilih rentang',
@@ -126,6 +140,7 @@ export const RENEWAL_STRINGS: Readonly<Record<AppLanguage, RenewalStrings>> = {
     membershipGetInApp: 'Anda dapat berlangganan keanggotaan Juple di aplikasi seluler.',
   },
   ru: {
+    webHelpSelectionBody: 'Нажмите отметку выбора на карточке ссылки или коллекции, затем выберите другие элементы. На компьютере Shift+щелчок выделяет диапазон. Нижнее меню зависит от элементов и ваших прав. Можно выбрать всё или выйти из режима выбора. Если операция не удалась, соответствующие элементы остаются выбранными.',
     sidebarCollapse: 'Свернуть боковую панель',
     sidebarExpand: 'Развернуть боковую панель',
     selectionToggleHint: 'Выбрать · Shift+щелчок — выбрать диапазон',
@@ -134,6 +149,7 @@ export const RENEWAL_STRINGS: Readonly<Record<AppLanguage, RenewalStrings>> = {
     membershipGetInApp: 'Подписаться на членство Juple можно в мобильном приложении.',
   },
   tr: {
+    webHelpSelectionBody: 'Bir bağlantı veya koleksiyon kartındaki seçim işaretini kullanın, ardından diğer öğeleri seçin. Bilgisayarda Shift+tıklama ile aralık seçebilirsiniz. Alt menü, öğelere ve izinlerinize göre değişir. Tümünü seçebilir veya seçimden çıkabilirsiniz. Başarısız işlemlerin öğeleri seçili kalır.',
     sidebarCollapse: 'Kenar çubuğunu daralt',
     sidebarExpand: 'Kenar çubuğunu genişlet',
     selectionToggleHint: 'Seç · Aralık seçmek için Shift+tıklayın',
@@ -142,6 +158,7 @@ export const RENEWAL_STRINGS: Readonly<Record<AppLanguage, RenewalStrings>> = {
     membershipGetInApp: 'Juple üyeliğine mobil uygulamadan abone olabilirsiniz.',
   },
   ar: {
+    webHelpSelectionBody: 'اضغط علامة التحديد على بطاقة رابط أو مجموعة، ثم حدد عناصر أخرى. على الكمبيوتر يمكنك تحديد نطاق باستخدام Shift مع النقر. تعتمد القائمة السفلية على العناصر وصلاحياتك. يمكنك تحديد الكل أو إنهاء التحديد. إذا فشلت بعض العمليات، تبقى عناصرها محددة.',
     sidebarCollapse: 'طي الشريط الجانبي',
     sidebarExpand: 'توسيع الشريط الجانبي',
     selectionToggleHint: 'تحديد · Shift+نقرة لتحديد نطاق',
@@ -150,6 +167,7 @@ export const RENEWAL_STRINGS: Readonly<Record<AppLanguage, RenewalStrings>> = {
     membershipGetInApp: 'يمكنك الاشتراك في عضوية Juple من تطبيق الجوال.',
   },
   hi: {
+    webHelpSelectionBody: 'लिंक या संग्रह कार्ड के चयन चिह्न को दबाएँ, फिर अन्य आइटम चुनें। कंप्यूटर पर Shift+क्लिक से एक रेंज चुन सकते हैं। नीचे का मेनू चुने गए आइटम और आपकी अनुमतियों पर निर्भर करता है। आप सभी चुन सकते हैं या चयन बंद कर सकते हैं। कुछ कार्रवाइयाँ विफल होने पर वे आइटम चुने रहते हैं।',
     sidebarCollapse: 'साइडबार छोटा करें',
     sidebarExpand: 'साइडबार बड़ा करें',
     selectionToggleHint: 'चुनें · रेंज चुनने के लिए Shift+क्लिक करें',

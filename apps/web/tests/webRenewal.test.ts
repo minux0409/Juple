@@ -232,11 +232,12 @@ describe('merging stays gone', () => {
 });
 
 describe('membership on the Web', () => {
-  it('shows the server-reported status and the two plans, with no price and nothing to buy', () => {
+  it('shows server-reported status without plan cards, prices or a Web checkout', () => {
     const section = app('me/MyPageSections.tsx');
     assert.match(section, /data-membership-status/);
-    assert.match(section, /data-plan="monthly"/);
-    assert.match(section, /data-plan="yearly"/);
+    assert.doesNotMatch(section, /data-plan="monthly"|data-plan="yearly"|data-membership-plans/);
+    assert.match(section, /<StoreBrand store="google"/);
+    assert.match(section, /<StoreBrand store="apple"/);
     // Only the membership section itself (the same file also holds the data export, which has its own POST).
     const start = section.indexOf('export function SubscriptionSection');
     const code = section.slice(start, section.indexOf('\nexport function', start + 1)).replace(/\/\*[\s\S]*?\*\//g, '');
@@ -336,8 +337,10 @@ describe('second pass: move, report, lock, docked controls, store guidance', () 
     assert.match(selection, /method: 'PUT', path: membershipPath\(target\.collection\.id, itemId\)[\s\S]*?method: 'DELETE', path: membershipPath\(collectionId, itemId\)/, 'add first, then remove');
   });
 
-  it('bulk report goes through the one report dialog (a reason is required) and keeps the unsent links selected', () => {
-    assert.match(app('LinkSelection.tsx'), /safety\.reportMany\(targets,/);
+  it('bulk toolbar shares links while reporting remains in the individual report dialog', () => {
+    assert.doesNotMatch(app('LinkSelection.tsx'), /safety\.reportMany|key: 'report'/);
+    assert.match(app('LinkSelection.tsx'), /key: 'share'/);
+    assert.match(app('collections/[collectionId]/items/[itemId]/SharedItemContent.tsx'), /safety\.report/);
     const safety = app('SafetyProvider.tsx');
     assert.match(safety, /reportMany: \(targets, onDone\) => setReporting\(\{ targets, onDone \}\)/);
     assert.match(safety, /error => error instanceof ApiHttpError && error\.status === 429/);
@@ -353,7 +356,7 @@ describe('second pass: move, report, lock, docked controls, store guidance', () 
   it('Home, 보관함, 컬렉션 and a Collection dock their controls; the shell publishes the narrow top bar height', () => {
     assert.match(app('HomeView.tsx'), /<StickyControls>\s*<AddLinkForm \/>/);
     assert.match(app('archive/ArchiveView.tsx'), /<StickyControls>\s*<div className=\{styles\.searchBlock\}>/);
-    assert.match(app('collections/CollectionsView.tsx'), /<StickyControls>\s*<div className=\{sectionStyles\.sections\} data-collection-toolbar>/);
+    assert.match(app('collections/CollectionsView.tsx'), /<StickyControls>[\s\S]*?<div className=\{styles\.searchWithView\} data-collection-search>/);
     assert.match(app('collections/[collectionId]/CollectionDetailsView.tsx'), /<StickyControls>\s*<div className=\{styles\.toolbar\}>/);
     assert.match(app('AppShell.tsx'), /setProperty\('--shell-top-offset'/);
     assert.match(app('app.module.css'), /\.stickyControls \{\s*position: sticky;\s*top: var\(--shell-top-offset, 0px\);/);

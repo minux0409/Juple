@@ -10,6 +10,7 @@ import { APP_STORE_SUBSCRIPTIONS_URL, describeSubscription, PLAY_SUBSCRIPTIONS_U
 import { useSignedInApp } from '../AppRoot';
 import { Glyph } from '../Glyph';
 import styles from '../app.module.css';
+import { StoreBrand } from '../StoreBrand';
 
 /** The ids of the 구독 and 계정 sections (the in-page anchors of their own pages). */
 export const MY_PAGE_SECTION_IDS = { subscription: 'subscription', account: 'account', dataExport: 'data-export' } as const;
@@ -48,7 +49,7 @@ export function SubscriptionSection({ showTitle = true }: { readonly showTitle?:
   switch (view.kind) {
     case 'trial':
       rows.push({ label: dictionary.subscriptionTrialEndsOn, value: date(view.endsAtUtc) });
-      note = dictionary.subscriptionNoteTrial;
+      note = null;
       break;
     case 'active':
       rows.push({ label: dictionary.subscriptionStartedOn, value: date(view.startedAtUtc) }, { label: dictionary.subscriptionNextPaymentOn, value: date(view.nextPaymentAtUtc) });
@@ -107,7 +108,7 @@ export function SubscriptionSection({ showTitle = true }: { readonly showTitle?:
       <div className={styles.settingsCard}>
         <div className={styles.settingsRow}>
           <span className={styles.settingsLabel}>{dictionary.subscriptionStateHeading}</span>
-          <span className={styles.settingsValue}>{complimentaryEnd && !subscribedNow ? dictionary.subscriptionStatusActive : statusLabel}</span>
+          <span className={styles.settingsValue}>{complimentaryEnd && !subscribedNow ? dictionary.subscriptionStatusActive : view.kind === 'trial' ? `${statusLabel} (${dictionary.subscriptionNoteTrial})` : statusLabel}</span>
         </div>
         {rows
           .filter(row => row.value)
@@ -159,43 +160,18 @@ export function SubscriptionSection({ showTitle = true }: { readonly showTitle?:
             <div className={styles.membershipGetAppStores}>
               {stores.googlePlay ? (
                 <a className={styles.settingsAction} data-store="google-play" href={stores.googlePlay} rel="noopener noreferrer" target="_blank">
-                  {dictionary.appGetOnGooglePlay}
+                  <StoreBrand store="google" />{dictionary.appGetOnGooglePlay}
                 </a>
               ) : null}
               {stores.appStore ? (
                 <a className={styles.settingsAction} data-store="app-store" href={stores.appStore} rel="noopener noreferrer" target="_blank">
-                  {dictionary.appGetOnAppStore}
+                  <StoreBrand store="apple" />{dictionary.appGetOnAppStore}
                 </a>
               ) : null}
             </div>
           </div>
         )}
       </div>
-      {/* The two plans the apps sell (mobile SubscriptionScreen), described without a price: prices come only from each store, inside
-          the app, and the Web has no store - nothing here can be bought or looks like a checkout. */}
-      {complimentaryEnd ? null : <div className={`${styles.settingsCard} ${styles.membershipPlansCard}`} data-membership-plans>
-        <p className={styles.membershipPlansTitle}>{dictionary.membershipPlansHeading}</p>
-        <div className={styles.membershipPlans}>
-          <div className={styles.membershipPlan} data-plan="monthly">
-            <div className={styles.membershipPlanHead}>
-              <p className={styles.membershipPlanName}>{dictionary.membershipPlanMonthlyName}</p>
-            </div>
-            <p className={styles.membershipPlanNote}>{dictionary.membershipPlanMonthlyRenew}</p>
-          </div>
-          <div className={`${styles.membershipPlan} ${styles.membershipPlanRecommended}`} data-plan="yearly">
-            <div className={styles.membershipPlanHead}>
-              <p className={styles.membershipPlanName}>{dictionary.membershipPlanYearlyName}</p>
-              <span className={styles.membershipPill}>{dictionary.membershipPlanRecommended}</span>
-            </div>
-            <p className={styles.membershipPlanNote}>{dictionary.membershipPlanYearlyRenew}</p>
-          </div>
-        </div>
-        <ul className={styles.membershipFacts}>
-          <li>{dictionary.membershipPlansInAppNote}</li>
-          <li>{dictionary.membershipSharedAccount}</li>
-          <li>{dictionary.membershipDataKept}</li>
-        </ul>
-      </div>}
       {dataRetention ? (
         <div className={styles.settingsCard} data-retention-state>
           <p className={styles.settingsBlockTitle}>

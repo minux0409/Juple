@@ -28,6 +28,7 @@ describe('Web membership policy: subscriptions are bought only in the mobile app
     const offenders = sources(root).filter(file => {
       let text = readFileSync(file, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
       if (file === management) text = text.replaceAll('/api/v1/billing/subscription-management', '/approved-existing-subscription-management');
+      text = text.replace(/helpTopic_restorePurchases_(Title|Body)|guide\.topics\.restorePurchases\.(title|body)|'restorePurchases'|"restorePurchases"/g, 'existing-purchase-help');
       return forbidden.test(text);
     });
     assert.deepEqual(offenders.map(file => file.slice(root.length + 1)), []);
@@ -69,7 +70,7 @@ describe('Web membership policy: subscriptions are bought only in the mobile app
     assert.match(page, /subscribedOnAppStore = storeSubscription\?\.platform === 'apple'/);
     assert.match(page, /subscribedUnknownStore/);
     // the store links are anchors, never a button / form / fetch of ours
-    const prompt = page.slice(page.indexOf('data-membership-get-app'), page.indexOf('data-membership-plans'));
+    const prompt = page.slice(page.indexOf('data-membership-get-app'), page.indexOf('{dataRetention ?'));
     assert.doesNotMatch(prompt, /<button|<form|fetch\(|api\(|request\(/);
   });
 

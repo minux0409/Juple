@@ -5,7 +5,7 @@ import type { AppDictionary } from '../../lib/appI18n';
 import styles from './app.module.css';
 
 /** Simple one-colour marks (currentColor, decorative): a play triangle and an apple. The words beside them carry the meaning. */
-function PlayMark() {
+export function PlayMark() {
   return (
     <svg aria-hidden className={styles.sidebarAppIcon} focusable="false" height="16" viewBox="0 0 24 24" width="16">
       <path d="M5 3.4v17.2a.9.9 0 0 0 1.4.8l14.2-8.6a.9.9 0 0 0 0-1.6L6.4 2.6A.9.9 0 0 0 5 3.4z" fill="currentColor" />
@@ -13,7 +13,7 @@ function PlayMark() {
   );
 }
 
-function AppleMark() {
+export function AppleMark() {
   return (
     <svg aria-hidden className={styles.sidebarAppIcon} focusable="false" height="16" viewBox="0 0 24 24" width="16">
       <path

@@ -254,19 +254,17 @@ export function SharedItemQuickContent({ collectionIdParam, itemIdParam }: { rea
 
   return (
     <article className={styles.quickContent} data-item-detail>
-      <div className={styles.quickTop}>
-        <QuickThumb dictionary={dictionary} photoUrl={photoUrl} siteId={siteId} />
-        <div className={styles.quickHead}>
-          <p className={styles.itemEyebrow}>{dictionary.sharedItemTitle}</p>
-          <h2 className={styles.quickTitle} dir={technical ? 'ltr' : 'auto'}>
+      <div className={styles.detailLayout}>
+        <div className={styles.sharedDetailMedia}><QuickThumb dictionary={dictionary} photoUrl={photoUrl} siteId={siteId} /></div>
+        <div className={styles.detailMain}>
+          <h2 className={styles.detailReadOnlyTitle} dir={technical ? 'ltr' : 'auto'}>
             {linkTitleText(title, dictionary)}
           </h2>
-          <p className={styles.quickSite} dir="ltr">
+          <div className={styles.detailSource}><p className={styles.itemEdSite} dir="ltr">
             {siteId ? <SiteIcon siteId={siteId} size={16} /> : null}
             <span>{site}</span>
           </p>
-        </div>
-        <div className={styles.quickActions}>
+        <div className={styles.detailSourceActions}>
           {isSafeHttpUrl(item.url) ? (
             <a aria-label={dictionary.openLink} className={styles.quickActionButton} href={item.url} rel="noopener noreferrer" target="_blank" title={dictionary.openLink}>
               <Glyph name="ExternalLink" size={20} />
@@ -275,7 +273,7 @@ export function SharedItemQuickContent({ collectionIdParam, itemIdParam }: { rea
           {isSafeHttpUrl(item.url) ? <CopyLinkButton url={item.url} /> : null}
           {/* Not mine: never moved or edited here - only 링크 저장 (a new link of my own). */}
           <ActionMenu actions={[...save.actions, ...reportLink.actions, ...removal.actions]} className={styles.quickActionButton} label={dictionary.linkActionsLabel} />
-        </div>
+        </div></div></div>
       </div>
 
       <dl className={styles.quickGroups}>

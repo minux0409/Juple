@@ -28,6 +28,7 @@ export interface SelectionAction {
 export function SelectionToolbar({
   count,
   actions,
+  extra,
   dictionary,
   onExit,
   onSelectAll,
@@ -35,6 +36,7 @@ export function SelectionToolbar({
 }: {
   readonly count: number;
   readonly actions: readonly SelectionAction[];
+  readonly extra?: React.ReactNode;
   readonly dictionary: AppDictionary;
   readonly onExit: () => void;
   readonly onSelectAll?: () => void;
@@ -99,6 +101,7 @@ export function SelectionToolbar({
       ) : null}
       <span className={styles.selectionBarSpacer} />
       <div className={styles.selectionBarActions}>
+        {extra}
         {actions.map(action => (
           <button
             aria-label={action.label}
