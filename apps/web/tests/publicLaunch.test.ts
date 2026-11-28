@@ -147,7 +147,7 @@ describe('public landing page', () => {
     const landing = source('app/_components/JupleLanding.tsx');
     assert.doesNotMatch(landing.replace(/\/\*[\s\S]*?\*\//g, ''), /msal|appStore|App Store|apps\.apple\.com|installComingSoon|comingSoon/i);
     for (const href of ['/privacy', '/terms', '/account-deletion']) {
-      assert.match(landing, new RegExp(`<Link href="${href}">`));
+      assert.ok(landing.includes(`<Link href={legalDocumentLink('${href}', locale)!}>`));
     }
     assert.match(landing, /operatorFacts\(legal\)/);
   });
@@ -157,11 +157,11 @@ describe('public landing page', () => {
     assert.doesNotMatch(layout, /JupleLanding|SignInCta|signedOutLanding/);
     assert.match(layout, /businessFacts=\{businessFacts\}/);
     const root = source('app/(app)/AppRoot.tsx');
-    assert.match(root, /if \(status === 'signedOut'\) \{\s*return <Landing businessFacts=\{businessFacts\} dictionary=\{dictionary\} notice=\{notice\} onSignIn=\{signIn\} \/>/);
+    assert.match(root, /if \(status === 'signedOut'\) \{\s*return <Landing businessFacts=\{businessFacts\} dictionary=\{dictionary\} language=\{language\} notice=\{notice\} onSignIn=\{signIn\} \/>/);
     const login = source('app/(app)/Landing.tsx');
     assert.match(login, /className=\{styles\.signInLayout\}/);
     assert.match(login, /onClick=\{onSignIn\}/);
-    assert.match(login, /href="\/privacy"[\s\S]*href="\/terms"[\s\S]*href="\/account-deletion"/);
+    for (const path of ['/privacy', '/terms', '/account-deletion']) assert.ok(login.includes(`href={legalDocumentLink('${path}', language)!}`));
     assert.match(source('app/welcome/page.tsx'), /<JupleLanding locale=\{locale\} store=\{store\} \/>/);
     assert.match(source('app/(app)/page.tsx'), /buildSiteMetadata\(dict\.landingDescription, '\/'\)/);
   });

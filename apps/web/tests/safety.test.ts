@@ -81,7 +81,7 @@ describe('Terms of Service acceptance', () => {
     const page = source('app/(app)/me/support/CustomerCenter.tsx');
     assert.doesNotMatch(page, /data-manual-terms|openTermsAgreement/);
     assert.match(source('app/(app)/AppRoot.tsx'), /<TermsAgreement/);
-    assert.match(page, /href="\/terms"/);
+    assert.ok(page.includes("href={legalDocumentLink('/terms', locale)!}"));
     assert.match(source('app/(app)/TermsAgreement.tsx'), /document\?\.canAccept/);
   });
 });

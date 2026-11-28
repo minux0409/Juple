@@ -4,6 +4,7 @@ import { getDictionary } from '../../lib/i18n';
 import { readLegalOperatorConfig } from '../../lib/legalConfig';
 import { operatorFacts } from '../../lib/legalContent';
 import type { LandingStorePlan } from '../../lib/publicLanding';
+import { legalDocumentLink } from '../../lib/legalDocumentPolicy.generated';
 import { BrandIcon } from '../(app)/BrandIcon';
 import appStyles from '../(app)/app.module.css';
 import landing from './landing.module.css';
@@ -91,9 +92,9 @@ export function JupleLanding({ locale, store }: { locale: Locale; store: Landing
         ) : null}
         {store.androidOnlyNote ? <p className={landing.note}>{dict.landingAndroidOnly}</p> : null}
         <nav aria-label={dict.landingPrivacy} className="legalNav">
-          <Link href="/privacy">{dict.landingPrivacy}</Link>
-          <Link href="/terms">{dict.landingTerms}</Link>
-          <Link href="/account-deletion">{dict.landingAccountDeletion}</Link>
+          <Link href={legalDocumentLink('/privacy', locale)!}>{dict.landingPrivacy}</Link>
+          <Link href={legalDocumentLink('/terms', locale)!}>{dict.landingTerms}</Link>
+          <Link href={legalDocumentLink('/account-deletion', locale)!}>{dict.landingAccountDeletion}</Link>
         </nav>
         {facts.length > 0 ? (
           <p className="footerNote" lang="ko">

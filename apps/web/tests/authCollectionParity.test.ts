@@ -21,7 +21,7 @@ describe('signed-out entry and Agreement', () => {
     assert.doesNotMatch(layout, /JupleLanding|signedOutLanding/);
     assert.match(login, /signInLayout[\s\S]*signInBrandPanel[\s\S]*signInCard/);
     assert.match(login, /onClick=\{onSignIn\}/);
-    for (const path of ['/privacy', '/terms', '/account-deletion']) assert.match(login, new RegExp(`href="${path}"`));
+    for (const path of ['/privacy', '/terms', '/account-deletion']) assert.ok(login.includes(`href={legalDocumentLink('${path}', language)!}`));
     assert.match(login, /businessFacts\.map/);
   });
 

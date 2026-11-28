@@ -166,8 +166,8 @@ describe('7. 고객센터', () => {
     assert.equal(ko.customerCenterInquiry, '문의하기');
   });
   it('이용약관 / 개인정보처리방침 open the existing pages; 문의하기 is the in-app inquiry of the mobile app (tests/supportAndUndo.test.ts) - no mailto', () => {
-    assert.match(center, /href="\/terms"/);
-    assert.match(center, /href="\/privacy"/);
+    assert.ok(center.includes("href={legalDocumentLink('/terms', locale)!}"));
+    assert.ok(center.includes("href={legalDocumentLink('/privacy', locale)!}"));
     assert.match(center, /data-support-new href="\/me\/support\/new"/);
     assert.doesNotMatch(center, /mailto:/);
     assert.doesNotMatch(source('app/(app)/me/support/page.tsx'), /readLegalOperatorConfig/);

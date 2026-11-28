@@ -3,7 +3,7 @@ import { type LegalOperatorConfig } from '../../lib/legalConfig';
 import { documentOperatorFacts, type LegalDocument } from '../../lib/legalContent';
 import { legalReferenceNotices, referenceFactLabel, selectLegalPage } from '../../lib/legalReferenceTranslations';
 import { formatLegalPageDate, legalChromeLabels, legalFallbackNotices, legalDocumentLink, legalAccountDeletionLabels, legalLanguage } from '../../lib/legalDocumentPolicy.generated';
-import { APP_LANGUAGES } from '../../lib/appI18n';
+import { APP_LANGUAGES, LANGUAGE_LABEL_KEYS } from '../../lib/appI18n';
 import { getAppDictionary } from '../../lib/appDictionary';
 
 /** Splits "**bold**" markers into <strong> - the only inline markup the legal text uses. */
@@ -52,7 +52,7 @@ export function LegalDocumentView({ doc: original, config, requestedLanguage = '
         {doc.slug === 'terms' ? <input type="hidden" name="version" value={doc.updated} /> : null}
         <label>{dictionary.languageTitle}
           <select name="language" defaultValue={selected.requestedLanguage}>
-            {APP_LANGUAGES.map(locale => <option key={locale} value={locale}>{locale}</option>)}
+            {APP_LANGUAGES.map(locale => <option key={locale} value={locale} lang={locale}>{dictionary[LANGUAGE_LABEL_KEYS[locale]]}</option>)}
           </select>
         </label>
         <button type="submit">{dictionary.save}</button>

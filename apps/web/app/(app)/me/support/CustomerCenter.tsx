@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { isSessionLost } from '../../../../lib/authSession';
+import { legalDocumentLink } from '../../../../lib/legalDocumentPolicy.generated';
 import { appendPage, canLoadMore, failLoadingMore, firstPage, startLoadingMore, type PagedState } from '../../../../lib/paging';
 import {
   formatInquiryDateTime,
@@ -26,7 +27,7 @@ import styles from '../../app.module.css';
  * answer once there is one). The two legal documents stay below, as before.
  */
 export function CustomerCenter() {
-  const { dictionary } = useSignedInApp();
+  const { dictionary, locale } = useSignedInApp();
   return (
     <SettingsPage title={dictionary.customerCenterTitle}>
       <section className={styles.settingsSection}>
@@ -47,11 +48,11 @@ export function CustomerCenter() {
 
       <section className={styles.settingsSection}>
         <div className={styles.settingsCard} data-customer-center>
-          <Link className={`${styles.settingsRow} ${styles.settingsRowAction}`} href="/terms">
+          <Link className={`${styles.settingsRow} ${styles.settingsRowAction}`} href={legalDocumentLink('/terms', locale)!}>
             <span className={styles.settingsLabel}>{dictionary.customerCenterTerms}</span>
             <Glyph className={styles.settingsChevron} name="Chevron" size={16} />
           </Link>
-          <Link className={`${styles.settingsRow} ${styles.settingsRowAction}`} href="/privacy">
+          <Link className={`${styles.settingsRow} ${styles.settingsRowAction}`} href={legalDocumentLink('/privacy', locale)!}>
             <span className={styles.settingsLabel}>{dictionary.customerCenterPrivacy}</span>
             <Glyph className={styles.settingsChevron} name="Chevron" size={16} />
           </Link>

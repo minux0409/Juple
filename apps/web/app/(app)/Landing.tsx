@@ -2,7 +2,8 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
-import type { AppDictionary } from '../../lib/appI18n';
+import type { AppDictionary, AppLanguage } from '../../lib/appI18n';
+import { legalDocumentLink } from '../../lib/legalDocumentPolicy.generated';
 import { BrandIcon } from './BrandIcon';
 import { Glyph } from './Glyph';
 import { Modal } from './Modal';
@@ -19,11 +20,13 @@ export function Landing({
   notice,
   onSignIn,
   businessFacts,
+  language = 'ko',
 }: {
   readonly dictionary: AppDictionary;
   readonly notice: string | null;
   readonly onSignIn: () => void;
   readonly businessFacts: readonly BusinessFact[];
+  readonly language?: AppLanguage;
 }) {
   const [businessOpen, setBusinessOpen] = useState(false);
   const features = [
@@ -63,9 +66,9 @@ export function Landing({
         </section>
         <footer className={styles.signInFooter}>
           <nav aria-label={dictionary.termsLink}>
-            <Link href="/privacy">{dictionary.privacyLink}</Link>
-            <Link href="/terms">{dictionary.termsLink}</Link>
-            <Link href="/account-deletion">{dictionary.accountDeletionLink}</Link>
+            <Link href={legalDocumentLink('/privacy', language)!}>{dictionary.privacyLink}</Link>
+            <Link href={legalDocumentLink('/terms', language)!}>{dictionary.termsLink}</Link>
+            <Link href={legalDocumentLink('/account-deletion', language)!}>{dictionary.accountDeletionLink}</Link>
             {businessFacts.length > 0 ? <button onClick={() => setBusinessOpen(true)} type="button">{dictionary.businessInfo}</button> : null}
           </nav>
         </footer>
