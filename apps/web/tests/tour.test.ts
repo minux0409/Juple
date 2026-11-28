@@ -43,6 +43,16 @@ function walk(directory: string, found: string[] = []): string[] {
 }
 
 describe('tour guides (Web)', () => {
+  it('keeps short interactive guides on the original page and detailed topics on a separate route', () => {
+    const help = source('app/(app)/me/help/page.tsx');
+    assert.match(help, /TOUR_GUIDES\.map/);
+    assert.doesNotMatch(help, /<details|WEB_HELP_SECTIONS/);
+    assert.match(help, /href="\/me\/help\/topics"/);
+    const reference = source('app/(app)/me/help/topics/page.tsx');
+    assert.match(reference, /WEB_HELP_SECTIONS\.find/);
+    assert.match(reference, /section\.topics\.map/);
+    assert.doesNotMatch(reference, /WEB_HELP_SECTIONS\.map[\s\S]*value\.topics\.map/);
+  });
   it('has the main onboarding guide with 4-5 short steps, versioned', () => {
     const guide = findTourGuide('mainOnboarding');
     assert.ok(guide);

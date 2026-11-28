@@ -41,7 +41,7 @@ function normalize(pathname: string): string {
 export function activeSettingsItem(pathname: string): SettingsNavItem | null {
   const path = normalize(pathname);
   // 고객센터's own pages (a new inquiry, one inquiry) are inside it: /me/support/...
-  return SETTINGS_NAV_ITEMS.find(item => item.paths.includes(path) || ((item.key === 'support' || item.key === 'notices') && path.startsWith(`${item.href}/`))) ?? null;
+  return SETTINGS_NAV_ITEMS.find(item => item.paths.includes(path) || ((item.key === 'support' || item.key === 'notices' || item.key === 'help') && path.startsWith(`${item.href}/`))) ?? null;
 }
 
 /** Whether the inner settings list frames this address. */
