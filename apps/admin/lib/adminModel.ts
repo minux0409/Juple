@@ -1,4 +1,4 @@
-import { AdminForbiddenError, AuthExpiredError, ApiHttpError, ApiNetworkError } from './adminApi.ts';
+import { AdminTermsRequiredError, AdminForbiddenError, AuthExpiredError, ApiHttpError, ApiNetworkError } from './adminApi.ts';
 import { strings } from './strings.ts';
 
 // ---- API shapes (the JSON of /api/v1/admin/*, camelCase) ------------------------------------------------------------------------
@@ -405,6 +405,7 @@ export function normalizeMembershipLookup(field: 'jupleId' | 'userId', input: st
 }
 
 export function failureMessage(error: unknown): string {
+  if (error instanceof AdminTermsRequiredError) return strings.consent.required;
   if (error instanceof AdminForbiddenError) {
     return strings.forbidden;
   }

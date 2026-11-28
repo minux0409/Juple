@@ -12,6 +12,7 @@ import { acquireApiToken, getMsal, resolveSignedInAccount, signIn, signOut } fro
 import { activeHref, FOOTER_NAVIGATION, NAVIGATION, type NavEntry, type NavIcon } from '../../lib/navigation';
 import { strings } from '../../lib/strings';
 import { DashboardIcon, InboxIcon, LogoutIcon, MegaphoneIcon, MenuIcon, PhoneIcon, PulseIcon, ShieldIcon, UsersIcon, WalletIcon } from './v2/Icons';
+import { AdminConsent } from './AdminConsent';
 import { WorkspaceDates } from './workspace/WorkspaceDates';
 
 export interface AdminContextValue {
@@ -157,6 +158,8 @@ export function AdminRoot({ config, children }: { config: AdminConfig | null; ch
           </button>
         </Notice>
       );
+    case 'termsRequired':
+      return api ? <AdminConsent api={api} onAccepted={retryAccessCheck} onFailure={reportFailure} onSignOut={startSignOut} /> : <Notice message={strings.loading} />;
     case 'forbidden':
       // Nothing else: no navigation, no admin content - only the refusal and a way out.
       return (

@@ -1,4 +1,4 @@
-import { AdminForbiddenError, AuthExpiredError } from './adminApi.ts';
+import { AdminForbiddenError, AdminTermsRequiredError, AuthExpiredError } from './adminApi.ts';
 import type { AdminMe } from './adminModel.ts';
 
 /**
@@ -13,7 +13,7 @@ import type { AdminMe } from './adminModel.ts';
  *   forbidden      signed in, but the API refused (403): only "관리자 권한이 없습니다." and 로그아웃 - no navigation, no data.
  *   failed         the API could not be reached / answered an error - the session is kept, with a retry.
  */
-export type AdminSessionStatus = 'configMissing' | 'initializing' | 'signedOut' | 'redirecting' | 'checking' | 'ready' | 'forbidden' | 'failed';
+export type AdminSessionStatus = 'configMissing' | 'initializing' | 'signedOut' | 'redirecting' | 'checking' | 'ready' | 'termsRequired' | 'forbidden' | 'failed';
 
 export function statusAfterInitialize(hasAccount: boolean): AdminSessionStatus {
   return hasAccount ? 'checking' : 'signedOut';
@@ -24,6 +24,7 @@ export function statusAfterAccessCheck(outcome: { readonly me: AdminMe } | { rea
   if ('me' in outcome) {
     return outcome.me.role === 'Owner' || outcome.me.role === 'Admin' ? 'ready' : 'failed';
   }
+  if (outcome.error instanceof AdminTermsRequiredError) return 'termsRequired';
   if (outcome.error instanceof AdminForbiddenError) {
     return 'forbidden';
   }
@@ -35,6 +36,7 @@ export function statusAfterAccessCheck(outcome: { readonly me: AdminMe } | { rea
  * screen at once; anything else stays on the page with its own error and retry.
  */
 export function statusAfterPageFailure(error: unknown): AdminSessionStatus | null {
+  if (error instanceof AdminTermsRequiredError) return 'termsRequired';
   if (error instanceof AuthExpiredError) {
     return 'signedOut';
   }

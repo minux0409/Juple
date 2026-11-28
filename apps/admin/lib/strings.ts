@@ -4,6 +4,23 @@
  */
 export const strings = {
   appName: 'Juple Admin',
+  consent: {
+    title: '약관 확인 및 동의',
+    required: '관리자 권한 부족이 아니라 현재 약관에 대한 동의가 필요한 상태입니다.',
+    intro: '현재 승인된 한국어 약관 원문을 확인해 주세요. 약관 동의와 관리자 권한 확인은 별도로 처리됩니다.',
+    termsLabel: '서비스 이용약관에 동의합니다 (필수)',
+    privacyLabel: '개인정보 수집 및 이용에 동의합니다 (필수)',
+    ageLabel: '만 14세 이상입니다 (필수)',
+    ageNotice: 'Juple은 만 14세 이상만 이용할 수 있습니다.',
+    privacyLink: '개인정보처리방침 보기',
+    termsLink: '약관 원문 새 창에서 보기',
+    accept: '동의하고 관리자 접근 확인',
+    accepted: '현재 약관에 이미 동의했습니다.',
+    checkAccess: '관리자 접근 다시 확인',
+    loadFailed: '현재 승인된 약관을 확인하지 못했습니다. 다시 불러와 주세요.',
+    saveFailed: '동의를 저장하지 못했습니다. 약관을 다시 확인한 뒤 시도해 주세요.',
+    loading: '현재 약관을 확인하고 있습니다.',
+  },
   membership: {
     title: '멤버십 관리',
     search: '검색',

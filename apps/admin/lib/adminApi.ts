@@ -16,6 +16,13 @@ export class AuthExpiredError extends Error {
   }
 }
 
+export class AdminTermsRequiredError extends Error {
+  constructor() {
+    super('The current terms must be accepted before continuing.');
+    this.name = 'AdminTermsRequiredError';
+  }
+}
+
 export class AdminForbiddenError extends Error {
   constructor() {
     super('This account is not an active Juple admin.');
@@ -114,6 +121,7 @@ export function createAdminApi(options: {
       }
     }
     if (response.status === 403) {
+      if (await readCode(response) === 'termsAcceptanceRequired') throw new AdminTermsRequiredError();
       throw new AdminForbiddenError();
     }
     if (response.status === 429) {
