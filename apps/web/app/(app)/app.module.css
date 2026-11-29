@@ -9672,9 +9672,9 @@ a.imageBody:hover .imageTile {
   transition: transform var(--motion-fast) var(--ease-out), box-shadow var(--motion-fast) var(--ease-out), border-color var(--motion-fast) var(--ease-out);
 }
 
-/* A single 검토할 요청 entry reads as one compact entry, not a full-width banner. */
+/* The review entry aligns with the Collection's content width. */
 .requestActions > .requestAction {
-  max-width: 440px;
+  max-width: none;
 }
 
 .requestAction:hover {
@@ -10612,6 +10612,10 @@ a.imageBody:hover .imageTile {
   background: var(--app-surface-muted);
 }
 
+.editorSection > .photoEditor ~ .iconGrid {
+  margin-top: var(--space-4, 16px);
+}
+
 .iconOption,
 .iconOptionSelected {
   height: 52px;
@@ -11473,6 +11477,9 @@ a.imageBody:hover .imageTile {
     gap: var(--space-5);
     align-items: start;
     margin: 0;
+    width: 100%;
+    max-width: 1280px;
+    margin-inline: auto;
     min-height: 0;
   }
 

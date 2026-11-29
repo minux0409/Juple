@@ -90,7 +90,7 @@ export function BlockedUsersPanel() {
   return (
     <div data-blocked-panel>
       {failed ? <LoadFailed dictionary={dictionary} onRetry={() => setReloadToken(token => token + 1)} /> : null}
-      {people?.length === 0 ? <p className={styles.settingsHeading}>{dictionary.safetyBlockedUsersEmpty}</p> : null}
+      {people?.length === 0 ? <p className={styles.emptyState}>{dictionary.safetyBlockedUsersEmpty}</p> : null}
       <ul className={styles.personCards}>
         {people?.map(person => (
           <li className={styles.personCard} data-blocked-user key={person.jupleId}>
