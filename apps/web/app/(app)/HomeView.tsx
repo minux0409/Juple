@@ -48,7 +48,7 @@ interface Summary {
  *
  *  - the mobile Home input (it checks the text and opens 새 링크 검토 - nothing is saved there), as a large panel;
  *  - 오늘 저장한 링크 (GET /api/v1/items/history for today, newest first) in List / Grid / Image, each opening its page;
- *  - beside it on a wide window: exact counts only (see homeSummary.ts - a number that would be a guess is left out), then every
+ *  - above the workspace: exact counts only (see homeSummary.ts - a number that would be a guess is left out), then beside it every
  *    favorite Collection (HomeFavorites - scrolls inside its box, List / Grid, sortable) and the links the person recently
  *    opened (HomeRecentLinks). A quiet card about the free period (TrialNotice) sits above the input while one runs.
  */
@@ -185,6 +185,8 @@ export function HomeView() {
         <AddLinkForm />
       </StickyControls>
 
+      <SummaryCards dictionary={dictionary} summary={summary} todayCount={todayCount} />
+
       <div className={styles.dashboard}>
         <div className={styles.dashboardMain}>
 
@@ -215,7 +217,6 @@ export function HomeView() {
         </div>
 
         <aside className={`${styles.dashboardSide} ${styles.railCard}`}>
-          <SummaryCards dictionary={dictionary} summary={summary} todayCount={todayCount} />
           <HomeFavorites />
           <HomeRecentLinks mode={viewMode} onOpenOriginal={noteOpened} reloadToken={recentToken} />
         </aside>

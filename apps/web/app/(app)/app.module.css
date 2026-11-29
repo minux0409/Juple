@@ -18,12 +18,12 @@
 .tourRoot,
 .mobileLanding,
 .collectionDialog {
-  --app-background: #f7f9fc;
+  --app-background: #f4f5f9;
   --app-surface: #ffffff;
   --app-surface-muted: #f1f4f9;
   --app-surface-hover: #f5f7fb;
-  --app-text: #111111;
-  --app-text-secondary: #666666;
+  --app-text: #202132;
+  --app-text-secondary: #656979;
   --app-text-tertiary: #8a919c;
   --app-divider: #edf1f7;
   --app-border: #dde4ef;
@@ -11345,5 +11345,238 @@ a.imageBody:hover .imageTile {
     flex: 1 1 100%;
     justify-content: flex-end;
     padding: 0 var(--space-3) var(--space-3);
+  }
+}
+
+/* Figma Web V2: quiet canvas, a horizontal overview and two clear work columns.
+   Keep the existing component behavior, responsive navigation and permission checks. */
+.shell,
+:global(html[data-theme='dark']) .shell {
+  background: var(--app-background);
+}
+
+.shell {
+  --radius-card: 12px;
+  --radius-control: 12px;
+  --shadow-card: none;
+}
+
+.pageHeader {
+  align-items: center;
+  min-height: 64px;
+}
+
+.pageTitleIcon {
+  background: var(--brand-soft);
+  box-shadow: none;
+  border-radius: 12px;
+}
+
+.primaryAction {
+  background: var(--brand);
+}
+
+.summaryGrid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-4);
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.summaryCard {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-width: 0;
+  min-height: 80px;
+  padding: var(--space-4) var(--space-5);
+  border: 1px solid var(--app-divider);
+  border-radius: 12px;
+  background: var(--app-surface);
+}
+
+.summaryLabel {
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.summaryIcon {
+  color: var(--brand-text);
+}
+
+.summaryValue {
+  flex-shrink: 0;
+  font-size: 24px;
+  font-variant-numeric: tabular-nums;
+}
+
+.dashboard {
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: var(--space-5);
+}
+
+.dashboardMain > * {
+  min-width: 0;
+}
+
+.dashboardMain .surfaceSection {
+  padding: var(--space-5);
+  border-color: var(--app-divider);
+}
+
+.railCard {
+  gap: var(--space-5);
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.railCard > .surfaceSection {
+  padding: var(--space-4);
+  border: 1px solid var(--app-divider);
+  border-radius: 12px;
+  background: var(--app-surface);
+}
+
+.railCard > * + * {
+  margin-top: 0;
+  padding-top: var(--space-4);
+}
+
+.railCard .homeFavList > .collectionCard,
+.railCard .homeFavGrid > .collectionCard,
+.railCard .recentScroll .linkList > .linkCard,
+.railCard .recentScroll .linkGrid > .linkCard {
+  border-color: var(--app-divider);
+  background: var(--app-surface);
+  box-shadow: none;
+}
+
+.collectionGrid {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
+}
+
+.collectionGrid .collectionCover .collectionTile {
+  aspect-ratio: 2 / 1;
+}
+
+@media (min-width: 860px) {
+  .mySettings {
+    grid-template-columns: 216px minmax(0, 1fr);
+    gap: var(--space-5);
+    align-items: start;
+    margin: 0;
+    min-height: 0;
+  }
+
+  .settingsRail {
+    top: var(--space-6);
+    height: auto;
+    max-height: calc(100dvh - 64px);
+    padding: var(--space-4) var(--space-2);
+    border: 1px solid var(--app-divider);
+    border-radius: 12px;
+  }
+
+  .settingsRailTitle {
+    font-size: 17px;
+    margin: var(--space-2) var(--space-3) var(--space-4);
+  }
+
+  .settingsNavLink,
+  .settingsNavLinkActive,
+  .settingsNavAction {
+    min-height: 44px;
+    padding-inline: var(--space-3);
+    font-size: 14px;
+  }
+
+  .settingsRailFooter {
+    margin-top: var(--space-4);
+  }
+
+  .settingsPane {
+    padding: 0;
+  }
+}
+
+@media (max-width: 1199px) {
+  .dashboard {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .dashboardSide {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .summaryGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-2);
+  }
+
+  .summaryCard {
+    min-height: 72px;
+    padding: var(--space-3);
+  }
+
+  .summaryValue {
+    font-size: 22px;
+  }
+
+  .dashboardSide {
+    display: flex;
+  }
+
+  .dashboardMain .surfaceSection {
+    padding: var(--space-4);
+  }
+
+  .pageHeader {
+    min-height: 52px;
+  }
+}
+
+@media (max-width: 640px) {
+  /* Metadata belongs below the title on narrow rows, leaving the separate original-link action accessible. */
+  .linkList .linkRowBody {
+    grid-template-columns: 40px minmax(0, 1fr);
+    grid-template-areas: 'thumb text' 'thumb meta';
+    column-gap: var(--space-2);
+    row-gap: var(--space-1);
+  }
+
+  .linkRowBody .thumbnail {
+    width: 40px;
+    height: 40px;
+  }
+
+  .linkRowBody .linkTitle {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .linkList .linkMetaCol {
+    justify-content: flex-start;
+    min-width: 0;
+    overflow: hidden;
+  }
+
+  .linkList .linkMetaCol .siteMeta {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 }

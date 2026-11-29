@@ -209,13 +209,12 @@ describe('내 페이지: nested settings - app side bar | inner settings list | 
     assert.match(trash, /formatMessage\(dictionary\.trashLimitNotice, \{ count: TRASH_LIST_LIMIT \}\)/);
   });
 
-  it('layout: [app side bar][settings rail 224-256px][wide pane]; the rail is a full-height column, not a floating card; below 860px it is a row of tabs', () => {
+  it('layout: compact sticky settings menu beside the pane, scrolling tabs below 860px', () => {
     const css = page('app.module.css');
-    assert.match(css, /\.mySettings \{[^}]*grid-template-columns: clamp\(224px, 17vw, 256px\) minmax\(0, 1fr\);[^}]*min-height: 100vh;/);
-    assert.match(css, /\.contentInner:has\(> \.mySettings\) \{\s*max-width: none;/);
-    assert.match(css, /\.settingsRail \{[^}]*position: sticky;[^}]*height: 100vh;[^}]*border-inline-end: 1px solid var\(--app-divider\);/);
-    assert.doesNotMatch(css.slice(css.indexOf('.settingsRail {'), css.indexOf('.settingsRailTitle')), /border-radius|box-shadow/);
-    assert.match(css, /@media \(max-width: 1099px\) \{\s*\.mySettings \{\s*grid-template-columns: 240px minmax\(0, 1fr\);/);
+    const v2 = css.slice(css.indexOf('/* Figma Web V2'));
+    assert.match(v2, /@media \(min-width: 860px\) \{\s*\.mySettings \{[^}]*grid-template-columns: 216px minmax\(0, 1fr\);[^}]*margin: 0;[^}]*min-height: 0;/);
+    assert.match(v2, /\.settingsRail \{[^}]*height: auto;[^}]*max-height: calc\(100dvh - 64px\);[^}]*border-radius: 12px;/);
+    assert.match(v2, /\.settingsPane \{\s*padding: 0;/);
     assert.match(css, /@media \(max-width: 859px\) \{\s*\.mySettings \{\s*grid-template-columns: minmax\(0, 1fr\);[\s\S]*?\.settingsRailList \{\s*flex-direction: row;\s*overflow-x: auto;/);
     assert.match(css, /\.settingsPane > \* \{\s*max-width: 880px;\s*margin-inline: auto;/);
     assert.match(css, /\.settingsNavDanger \{\s*color: var\(--danger-text\);/);

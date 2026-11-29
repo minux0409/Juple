@@ -437,9 +437,9 @@ describe('design consistency: page header, form spacing, tokens', () => {
     assert.match(css, /\.fieldLabel,\s*\.editorLegend \{[^}]*font-size: var\(--text-label\);/);
   });
 
-  it('Home: the main and side columns start at the same top; the summary is one card of cells', () => {
+  it('Home: the columns align and the exact-count overview is a horizontal strip', () => {
     assert.match(css, /\.dashboard \{[^}]*align-items: start;/);
-    assert.match(css, /\.summaryGrid \{[^}]*border: 1px solid var\(--app-border\);[^}]*border-radius: var\(--radius-card\);/);
+    assert.match(css.slice(css.indexOf('/* Figma Web V2')), /\.summaryGrid \{[^}]*repeat\(4, minmax\(0, 1fr\)\)[^}]*border: 0;/);
   });
 
   it('Collections: grid cards are picture-first (a cover on top), at least 220px wide', () => {
@@ -452,9 +452,9 @@ describe('Web V2: the mobile design language (theme/tokens.ts) as one token laye
   const css = source('app/(app)/app.module.css');
   const block = (selector: string) => css.slice(css.indexOf(`${selector} {`), css.indexOf('\n}', css.indexOf(`${selector} {`)));
 
-  it('colors are the mobile values: background, surface, soft border, secondary text, brand, danger, favorite', () => {
+  it('Figma Web V2 neutrals preserve the mobile brand and semantic colors', () => {
     const tokens = css.slice(css.indexOf('.shell,'), css.indexOf('@media (prefers-color-scheme: dark)'));
-    for (const value of ['--app-background: #f7f9fc', '--app-surface: #ffffff', '--app-surface-muted: #f1f4f9', '--app-text: #111111', '--app-text-secondary: #666666', '--app-border: #dde4ef', '--app-divider: #edf1f7', '--brand: #6751fc', '--brand-soft: #eeebff', '--danger: #ff8a8a', '--warning: #f5a623']) {
+    for (const value of ['--app-background: #f4f5f9', '--app-surface: #ffffff', '--app-surface-muted: #f1f4f9', '--app-text: #202132', '--app-text-secondary: #656979', '--app-border: #dde4ef', '--app-divider: #edf1f7', '--brand: #6751fc', '--brand-soft: #eeebff', '--danger: #ff8a8a', '--warning: #f5a623']) {
       assert.ok(tokens.includes(value), value);
     }
     for (const name of ['--juple-bg', '--surface', '--surface-soft', '--text', '--text-secondary', '--border', '--favorite', '--radius-sm', '--radius-md', '--radius-lg', '--radius-xl', '--space-7', '--space-8', '--shadow-card', '--shadow-floating']) {
@@ -598,10 +598,10 @@ describe('Web V2 completion: archive search, share screen, friend picker, rail, 
     assert.match(source('app/(app)/collections/[collectionId]/CollectionDetailsView.tsx'), /title=\{dictionary\.shareLinkTitle\} wide>/);
   });
 
-  it('홈 rail: summary, quick actions and favorites are ONE divided surface', () => {
+  it('Home rail: favorites and recently opened links have separate surfaces', () => {
     assert.match(source('app/(app)/HomeView.tsx'), /<aside className=\{`\$\{styles\.dashboardSide\} \$\{styles\.railCard\}`\}>/);
-    assert.match(css, /\.railCard > \* \+ \* \{[^}]*border-top: 1px solid/);
-    assert.match(css, /\.railCard \.summaryGrid,\s*\.railCard \.surfaceSection \{[^}]*border: 0;[^}]*box-shadow: none;/);
+    assert.match(css.slice(css.indexOf('/* Figma Web V2')), /\.railCard > \.surfaceSection \{[^}]*border: 1px solid var\(--app-divider\);[^}]*background: var\(--app-surface\);/);
+    assert.match(css.slice(css.indexOf('/* Figma Web V2')), /\.railCard \{[^}]*padding: 0;[^}]*background: transparent;/);
   });
 
   it('이미지 모드 is a gallery: tiles almost touching, no border, still one hover / focus target each', () => {
@@ -634,7 +634,7 @@ describe('Web V3: desktop-native layout (the window is used)', () => {
   it('Home: quick save across the whole width, then the workspace beside a fixed-width rail', () => {
     const home = source('app/(app)/HomeView.tsx');
     assert.ok(home.indexOf('<AddLinkForm />') < home.indexOf('className={styles.dashboard}'));
-    assert.match(css, /\.dashboard \{[^}]*grid-template-columns: minmax\(0, 1fr\) minmax\(340px, 400px\);/);
+    assert.match(css.slice(css.indexOf('/* Figma Web V2')), /\.dashboard \{[^}]*grid-template-columns: minmax\(0, 1fr\) 320px;/);
   });
 
   it('link rows are table rows: picture | title | memo | when / where - the time and site have their own column', () => {

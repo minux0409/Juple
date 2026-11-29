@@ -14,7 +14,7 @@ import styles from '../app.module.css';
 
 /**
  * 내 페이지 and everything it opens (프로필 편집, 언어, 컬렉션 잠금, 구독, 계정, 계정 삭제) share ONE settings shell:
- * [app side bar] [settings rail] [wide content]. The rail is a column of its own against the side bar (not a floating card),
+ * [app side bar] [compact settings menu] [wide content]. The menu is a sticky card on desktop and scrolling tabs on mobile;
  * the content pane takes the rest. 친구 and 삭제 이력 are main destinations (side bar) and render without it. Every page keeps its
  * own address, so back / forward and old links work as before.
  */
