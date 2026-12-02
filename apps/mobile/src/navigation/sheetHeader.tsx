@@ -60,6 +60,10 @@ function IosStackHeader({ back, navigation, options, titleElement, compact = fal
           // A screen that sits on one flat surface with its content (headerShadowVisible: false) draws no line under the bar.
           borderBottomWidth: options.headerShadowVisible === false ? 0 : StyleSheet.hairlineWidth,
           paddingTop: isSheet ? IOS_SHEET_TOP_PADDING : insets.top,
+          // The side insets keep the arrow and the trailing buttons clear of what the system reserves along an edge (iPhone Duo's
+          // status cluster sits in a band on the right edge with a top inset of 0); the bar's background still spans the width.
+          paddingLeft: insets.left,
+          paddingRight: insets.right,
           // Keep the standard header's height when its hairline is removed. Collection details stays compact.
           ...(options.headerShadowVisible === false ? { paddingBottom: compact ? 0 : IOS_BAR_BOTTOM_PADDING } : null),
         },

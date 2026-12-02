@@ -13,6 +13,8 @@ enum SharePalette {
   static let border = dynamic(light: 0xDDE4EF, dark: 0x313846)
   static let textPrimary = dynamic(light: 0x111111, dark: 0xF2F4F7)
   static let textSecondary = dynamic(light: 0x666666, dark: 0xA9B1BE)
+  /// textMuted: a disabled button's label (the app's disabled 저장: border background, muted label).
+  static let textMuted = dynamic(light: 0x6B7280, dark: 0x8D95A3)
   /// dangerText: an error line on a normal surface.
   static let danger = dynamic(light: 0xB42318, dark: 0xFF8A8A)
 

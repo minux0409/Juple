@@ -58,9 +58,23 @@ class ShareReceiverActivity : Activity() {
       if (quickSaveOn) {
         IncomingShareSaveScheduler.schedule(this, pendingShareId)
       } else {
-        startActivity(
-          Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+        // Diagnostics for "Juple did not come to the front" (the share itself is already queued above): the launch request, and
+        // MainActivity logs the marked launch when it arrives. If the second line never follows, look for the system's
+        // "Background activity launch blocked" / BAL entry (tag ActivityTaskManager) at the same moment. No URL or account data.
+        Log.i(
+          LogTag,
+          "launching MainActivity sdk=${android.os.Build.VERSION.SDK_INT} taskRoot=$isTaskRoot " +
+            "hasFocus=${hasWindowFocus()}",
         )
+        try {
+          startActivity(
+            Intent(this, MainActivity::class.java)
+              .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+              .putExtra(ExtraShareLaunchAtMs, System.currentTimeMillis()),
+          )
+        } catch (error: RuntimeException) {
+          Log.w(LogTag, "MainActivity launch failed: ${error.javaClass.simpleName}")
+        }
       }
     }
 
@@ -95,6 +109,8 @@ class ShareReceiverActivity : Activity() {
 
   companion object {
     private const val LogTag = "JupleShare"
+    /** Marks MainActivity launches made from here (a timestamp only), so MainActivity can log that the launch arrived. */
+    const val ExtraShareLaunchAtMs = "com.juple.app.extra.SHARE_LAUNCH_AT_MS"
 
     /** Must match shortcutLaunchNotice.ts. */
     private const val ShortcutNoticeTargetUnavailable = "targetUnavailable"

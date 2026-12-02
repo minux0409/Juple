@@ -18,8 +18,9 @@ import type { Collection } from './api/collectionsApi';
 import { LoadFailureState, type LoadFailureInfo } from '../components/LoadFailureState';
 import { RefreshFailureNotice } from '../components/RefreshFailureNotice';
 import { BOTTOM_SHEET_MAX_WIDTH } from '../components/BottomSheetModal';
-import { columnBasis, gridListKey, useCollectionTileColumns } from '../layout/responsiveGrid';
+import { gridListKey, useCollectionTileColumns } from '../layout/responsiveGrid';
 import { SheetHeader, type SheetDismissGesture } from '../components/sheetDismissGesture';
+import { gridCellBasis } from '../layout/gridRowWidth';
 
 // 4 columns on a phone; a tablet adds columns, sized to the sheet (capped at BOTTOM_SHEET_MAX_WIDTH) - see useCollectionTileColumns.
 
@@ -69,6 +70,11 @@ export interface CollectionChoiceGridProps {
   /** The tile list's own size: the bottom sheet bounds it; a full screen lets it fill the room it has. */
   readonly listStyle?: StyleProp<ViewStyle>;
   /**
+   * The width this grid's rows have, from the parent's layout (the same window and inset values the column count comes from): the
+   * tiles get a numeric width that follows a fold, unfold or rotation. Without it they keep their percentage share.
+   */
+  readonly rowWidth?: number;
+  /**
    * Inside a bottom sheet: the title row (title + List/Grid) goes under the shared handle as the sheet's drag area
    * (see SheetHeader / CategoryPickerModal). Absent: a plain title row.
    */
@@ -108,12 +114,13 @@ export function CollectionChoiceGrid({
   sheetHeader,
   onClose,
   closeDisabled,
+  rowWidth,
 }: CollectionChoiceGridProps) {
   const { t } = useTranslation();
   const { viewMode, changeViewMode } = useViewModePreference(viewModeKey, defaultViewMode);
   const isGrid = viewMode === 'grid';
   const gridColumns = useCollectionTileColumns(BOTTOM_SHEET_MAX_WIDTH);
-  const gridCellStyle = useMemo(() => [styles.gridCell, { flexBasis: columnBasis(gridColumns) }], [gridColumns]);
+  const gridCellStyle = useMemo(() => [styles.gridCell, { flexBasis: gridCellBasis(rowWidth ?? null, gridColumns) }], [gridColumns, rowWidth]);
 
   const titleText = <Text accessibilityRole="header" numberOfLines={2} style={styles.title}>{title ?? t('collections.selectTitle')}</Text>;
   const toggle = onClose ? (

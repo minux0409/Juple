@@ -237,6 +237,10 @@ final class ShareViewController: UIViewController {
   private let footerBackground = UIView()
   private var titleEditedByPerson = false
   private var isCreating = false
+  /// The page's title / preview are being looked up (NewLinkReviewScreen's metadata 'loading'): 저장 waits until that ends - resolved,
+  /// failed or timed out - so the saved link carries what the lookup found.
+  private var isResolvingMetadata = false
+  private var isReviewBusy = false
 
   private func showReview() async {
     guard let api, let link else { return }
@@ -255,9 +259,16 @@ final class ShareViewController: UIViewController {
     }
     // Neither blocks 저장, nor each other: the Collections appear page by page as soon as they arrive, independently of the page's
     // title / preview (which can take up to its 12 s timeout); the link is saved as shared even when either failed.
+    await MainActor.run {
+      isResolvingMetadata = true
+      updateSaveButton()
+    }
     Task {
       let resolved = try? await api.resolveMetadata(url: link.absoluteString)
       await MainActor.run {
+        // Whatever the outcome (a title, nothing, an error or the timeout), the lookup is over: 저장 is available again.
+        isResolvingMetadata = false
+        updateSaveButton()
         guard let resolved else { return }
         applyResolvedTitle(resolved.title)
         previewImageUrl = resolved.previewImageUrl
@@ -449,7 +460,7 @@ final class ShareViewController: UIViewController {
   // MARK: Save
 
   @objc private func saveReviewed() {
-    guard phase == .review, saveTask == nil, !isCreating, let api, let link, let pendingId else { return }
+    guard phase == .review, saveTask == nil, !isCreating, !isResolvingMetadata, let api, let link, let pendingId else { return }
     view.endEditing(true)
     let title = (titleField.text ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
     let memo = memoView.text.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -489,11 +500,22 @@ final class ShareViewController: UIViewController {
   }
 
   private func setReviewBusy(_ busy: Bool) {
-    saveButton.isEnabled = !busy
+    isReviewBusy = busy
+    updateSaveButton()
     closeButton.isEnabled = !busy
     memoView.isEditable = !busy
     picker.isUserInteractionEnabled = !busy
     saveButton.setTitle(busy ? ShareStrings.saving : ShareStrings.save, for: .normal)
+  }
+
+  /// 저장 is usable only when nothing is in flight - neither the title / preview lookup nor a save; otherwise it is grey and takes no
+  /// touch, like the app's disabled 저장 (border background, muted label). Nothing else turns it back on.
+  private func updateSaveButton() {
+    let enabled = !isResolvingMetadata && !isReviewBusy
+    saveButton.isEnabled = enabled
+    saveButton.backgroundColor = enabled ? SharePalette.brand : SharePalette.border
+    saveButton.setTitleColor(SharePalette.textMuted, for: .disabled)
+    saveButton.accessibilityTraits = enabled ? .button : [.button, .notEnabled]
   }
 
   private static func saveErrorText(_ error: Error) -> String {
@@ -722,8 +744,12 @@ final class ShareViewController: UIViewController {
       scrollView.bottomAnchor.constraint(equalTo: footer.topAnchor),
       content.topAnchor.constraint(equalTo: scrollView.contentLayoutGuide.topAnchor, constant: 4),
       content.bottomAnchor.constraint(equalTo: scrollView.contentLayoutGuide.bottomAnchor),
-      content.leadingAnchor.constraint(equalTo: scrollView.frameLayoutGuide.leadingAnchor, constant: 16),
-      content.trailingAnchor.constraint(equalTo: scrollView.frameLayoutGuide.trailingAnchor, constant: -16),
+      // 16pt inside the safe area, like the footer's margins (a stack view's margins are measured from its safe area): the
+      // preview, the search, the grid, the memo and 저장 share one edge, clear of a band the system reserves along a side (iPhone
+      // Duo's status cluster and camera on the right edge, folded and unfolded). On other iPhones in portrait the side insets are 0,
+      // so this is the same 16pt as before. Auto Layout follows the inset when the sheet is resized.
+      content.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor, constant: 16),
+      content.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor, constant: -16),
       content.heightAnchor.constraint(greaterThanOrEqualTo: scrollView.frameLayoutGuide.heightAnchor, constant: -4),
       fill,
 

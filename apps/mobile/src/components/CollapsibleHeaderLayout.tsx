@@ -67,7 +67,11 @@ const isPresent = (node: ReactNode): boolean => node !== null && node !== undefi
  * system fonts are handled; the list stays invisible for the very first layout pass so it never flashes at the wrong offset.
  */
 export function CollapsibleHeaderLayout({ collapsible, pinned, resetKey, onScrollEvent, backgroundColor = colors.background, collapsedExtra = 0, testID, children }: CollapsibleHeaderLayoutProps) {
-  const scrollY = useRef(new Animated.Value(0)).current;
+  // One scroll value per resetKey: the list behind a new key starts at the top, and the one it replaces (remounted on a view mode or
+  // column change - a fold, unfold or rotation) can still deliver native scroll events from a fling in flight. With a shared value
+  // those late events collapsed the header again over a list that was back at the top, leaving a gap above it.
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- a fresh value is exactly what a new resetKey asks for
+  const scrollY = useMemo(() => new Animated.Value(0), [resetKey]);
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- the list's row type belongs to the screen
   const listRef = useRef<FlatList<any> | null>(null);
   const [collapsibleHeight, setCollapsibleHeight] = useState<number | null>(null);
@@ -111,10 +115,9 @@ export function CollapsibleHeaderLayout({ collapsible, pinned, resetKey, onScrol
   );
 
   useEffect(() => {
-    scrollY.setValue(0);
     collapsedRef.current = false;
     setIsCollapsed(false);
-  }, [resetKey, scrollY]);
+  }, [resetKey]);
 
   const translateY = useMemo(
     () => (collapseDistance > 0 ? scrollY.interpolate({ inputRange: [0, collapseDistance], outputRange: [0, -collapseDistance], extrapolate: 'clamp' }) : 0),

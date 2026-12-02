@@ -47,6 +47,7 @@ import {
 import { fetchInstagramOpenGraphCandidate, type InstagramOpenGraphFetchResult } from '../urlMetadata/instagramOpenGraphFetch';
 import { KeyboardSafeView } from '../components/KeyboardSafeView';
 import { isHandledSubscriptionRefusal } from '../billing/subscriptionRequired';
+import { useScreenGridRowWidth } from '../layout/gridRowWidth';
 
 
 /**
@@ -95,6 +96,8 @@ export function NewLinkReviewScreen({ route, navigation }: Props) {
   const { t } = useTranslation();
   const authenticatedRequest = useAuthenticatedApi();
   const insets = useSafeAreaInsets();
+  // The Collection grid's row width: the content width less the picker area's padding (see gridRowWidth).
+  const destinationRowWidth = useScreenGridRowWidth(styles.destinations);
 
   const { acknowledgePendingShare } = useIncomingShare();
 
@@ -519,7 +522,9 @@ export function NewLinkReviewScreen({ route, navigation }: Props) {
   const isSaveDisabled = !hasDestinationDecision || !url.trim() || isSaving || isResolvingMetadataTitle;
 
   return (
-    <KeyboardSafeView style={styles.screen} testID="new-link-review">
+    // The side insets keep the preview, the Collection picker and Save clear of a band the system reserves along a side edge
+    // (iPhone Duo's status cluster); 0 on other phones in portrait.
+    <KeyboardSafeView style={[styles.screen, { paddingLeft: insets.left, paddingRight: insets.right }]} testID="new-link-review">
       {/* What is being saved: compact, read-only (advanced editing belongs to the link's own details later). */}
       <View style={styles.preview} testID="save-link-preview">
         {previewImageUrl ? (
@@ -552,6 +557,7 @@ export function NewLinkReviewScreen({ route, navigation }: Props) {
           isLoadingMore={categoryPicker.isLoadingMore}
           isLoadingOptions={categoryPicker.isLoadingOptions}
           listStyle={styles.destinationList}
+          rowWidth={destinationRowWidth}
           loadFailure={categoryPicker.loadFailure}
           noneTile={{ label: t('quickSaveComposer.categoryNone'), isSelected: isNoneChosen, onPress: chooseNone }}
           onLoadMore={categoryPicker.loadMore}

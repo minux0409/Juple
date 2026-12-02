@@ -59,7 +59,7 @@ export function PhotoCropper({ uri, knownSize, onApply, onCancel, variant = 'pro
   useTheme(); // memoised styles are rebuilt for the theme in force
   const insets = useSafeAreaInsets();
   const { width: windowWidth } = useWindowDimensions();
-  const viewport = Math.min(MAX_VIEWPORT, Math.max(200, windowWidth - SIDE_MARGIN * 2));
+  const viewport = Math.min(MAX_VIEWPORT, Math.max(200, windowWidth - insets.left - insets.right - SIDE_MARGIN * 2));
 
   const [size, setSize] = useState<{ readonly width: number; readonly height: number } | null>(null);
   const [view, setView] = useState<CropView | null>(null);
@@ -193,7 +193,7 @@ export function PhotoCropper({ uri, knownSize, onApply, onCancel, variant = 'pro
   return (
     <Modal animationType="slide" onRequestClose={cancel} presentationStyle="fullScreen" statusBarTranslucent visible>
       <KeyboardFieldScope>
-      <View style={[styles.screen, { paddingBottom: insets.bottom, paddingTop: insets.top }]} testID="photo-cropper">
+      <View style={[styles.screen, { paddingBottom: insets.bottom, paddingTop: insets.top, paddingLeft: insets.left, paddingRight: insets.right }]} testID="photo-cropper">
         <View style={styles.header}>
           <Pressable accessibilityLabel={t('common.cancel')} accessibilityRole="button" disabled={busy} hitSlop={8} onPress={cancel} style={styles.headerButton} testID="photo-cropper-cancel">
             <Text numberOfLines={1} style={styles.headerCancel}>{t('common.cancel')}</Text>

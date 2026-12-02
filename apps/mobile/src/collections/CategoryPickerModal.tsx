@@ -9,12 +9,14 @@ import { CollectionUnlockDialog } from './CollectionUnlockDialog';
 import { DEFAULT_COLLECTION_COLOR, type CollectionColorValue } from './collectionColors';
 import { DEFAULT_COLLECTION_ICON, type CollectionIconKey } from './collectionIcons';
 import { colors, minTouchTarget, radii, spacing, themedStyles } from '../theme/tokens';
+import { useSideInsets } from '../layout/safeAreaSides';
 import type { ViewModePreferenceKey } from '../settings/viewModePreference';
 import type { LoadFailureInfo } from '../components/LoadFailureState';
 import { CollectionChoiceGrid } from './CollectionChoiceGrid';
 import { useSheetDismissGesture } from '../components/sheetDismissGesture';
 import type { Collection } from './api/collectionsApi';
 import { KeyboardFieldScope } from '../components/keyboardToolbar';
+import { useScreenGridRowWidth } from '../layout/gridRowWidth';
 
 // Keep the shared bottom-sheet
 // entrance pattern, kept local to each component rather than a new shared helper since only these
@@ -159,14 +161,20 @@ export function CategoryPickerModal({
     }).start();
   }, [visible, sheetTranslateY]);
 
+  // Clear of a band the system reserves along a side edge (iPhone Duo's status cluster) - the sheet reaches high enough to meet it.
+  const sides = useSideInsets();
+  // The Collection grid's row width: the content width less the sheet's padding (see gridRowWidth).
+  const gridRowWidth = useScreenGridRowWidth(styles.content);
+
   return (
     <Modal animationType="none" onRequestClose={onClose} transparent visible={visible}>
       <KeyboardFieldScope>
       <View style={styles.overlay}>
         <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.backdrop, { opacity: gesture.backdropOpacity }]} />
-        <Animated.View style={[styles.content, { paddingBottom: 24 + bottomInset, transform: [{ translateY: Animated.add(sheetTranslateY, gesture.dragY) }] }]} testID="category-picker-sheet">
+        <Animated.View style={[styles.content, { paddingBottom: 24 + bottomInset, paddingLeft: 24 + sides.left, paddingRight: 24 + sides.right, transform: [{ translateY: Animated.add(sheetTranslateY, gesture.dragY) }] }]} testID="category-picker-sheet">
           <View style={styles.gridArea}>
             <CollectionChoiceGrid
+              rowWidth={gridRowWidth}
               collectionPool={collectionPool}
               createAccessibilityLabel={createAccessibilityLabel}
               createLabel={createLabel}

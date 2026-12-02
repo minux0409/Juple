@@ -4,7 +4,7 @@ import { colors, radii, spacing, themedStyles } from '../theme/tokens';
 interface CollectionCardSkeletonProps {
   readonly variant: 'grid' | 'list';
   /** The grid cell's width share (e.g. '25%'), so a skeleton line matches the real grid exactly. */
-  readonly gridBasis?: `${number}%`;
+  readonly gridBasis?: number | `${number}%`;
   readonly testID?: string;
 }
 

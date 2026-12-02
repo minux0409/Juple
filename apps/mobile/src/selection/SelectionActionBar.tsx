@@ -105,7 +105,7 @@ export function SelectionActionBar({ model, leaving = false, onLeft }: { readonl
   };
 
   return (
-    <View onLayout={handleLayout} pointerEvents={leaving ? 'none' : 'auto'} style={[styles.slot, { paddingBottom: insets.bottom + spacing.sm }]} testID="selection-action-bar">
+    <View onLayout={handleLayout} pointerEvents={leaving ? 'none' : 'auto'} style={[styles.slot, { paddingBottom: insets.bottom + spacing.sm, paddingLeft: spacing.md + insets.left, paddingRight: spacing.md + insets.right }]} testID="selection-action-bar">
       <Animated.View
         accessibilityRole="toolbar"
         onLayout={(event: LayoutChangeEvent) => setWidth(event.nativeEvent.layout.width)}

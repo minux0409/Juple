@@ -28,12 +28,22 @@ class MainActivity : ReactActivity() {
     if (savedInstanceState == null) {
       ShortcutLaunchStore.captureOpenCollection(this, intent)
     }
+    logShareLaunch(intent, if (savedInstanceState == null) "cold" else "restore")
   }
 
   /** A launcher-shortcut tap while the app already runs (singleTask): left for JS to open once it is in front. */
   override fun onNewIntent(intent: Intent) {
     ShortcutLaunchStore.captureOpenCollection(this, intent)
+    logShareLaunch(intent, "warm")
     super.onNewIntent(intent)
+  }
+
+  /** Diagnostics: a launch requested by ShareReceiverActivity arrived (its counterpart logs the request). No URL or account data. */
+  private fun logShareLaunch(intent: Intent?, start: String) {
+    val requestedAt = intent?.getLongExtra(ShareReceiverActivity.ExtraShareLaunchAtMs, 0L) ?: 0L
+    if (requestedAt > 0L) {
+      android.util.Log.i("JupleShare", "MainActivity share launch arrived start=$start afterMs=${System.currentTimeMillis() - requestedAt}")
+    }
   }
 
   /**

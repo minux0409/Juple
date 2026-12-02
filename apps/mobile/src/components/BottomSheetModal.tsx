@@ -4,6 +4,7 @@ import { Animated, StyleSheet, useWindowDimensions, View, type LayoutChangeEvent
 import { Pressable } from './Pressable';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, radii, spacing, themedStyles } from '../theme/tokens';
+import { centeredSurfaceSideInsets } from '../layout/safeAreaSides';
 import { SheetHeader, useSheetDismissGesture } from './sheetDismissGesture';
 import { KeyboardFieldScope } from './keyboardToolbar';
 
@@ -49,7 +50,7 @@ interface BottomSheetModalProps {
  */
 export function BottomSheetModal({ visible, onClose, onBack, onDismiss, children, modalExtras, testID, dismissEnabled = true, headerTitle, headerActions, headerRowStyle }: BottomSheetModalProps) {
   const insets = useSafeAreaInsets();
-  const { height: windowHeight } = useWindowDimensions();
+  const { height: windowHeight, width: windowWidth } = useWindowDimensions();
   const entrance = useRef(new Animated.Value(0)).current;
   const entranceStartedRef = useRef(false);
   const [sheetHeight, setSheetHeight] = useState<number | null>(null);
@@ -91,6 +92,8 @@ export function BottomSheetModal({ visible, onClose, onBack, onDismiss, children
           style={[
             styles.sheet,
             { paddingBottom: spacing.lg + insets.bottom },
+            // Clear of a band the system reserves along a side edge (iPhone Duo's status cluster) wherever the sheet reaches it.
+            sideInsetPadding(centeredSurfaceSideInsets(windowWidth, BOTTOM_SHEET_MAX_WIDTH, insets)),
             {
               opacity: entrance,
               transform: [{ translateY: Animated.add(entrance.interpolate({ inputRange: [0, 1], outputRange: [sheetHeight ?? windowHeight, 0] }), gesture.dragY) }],
@@ -117,6 +120,10 @@ export function BottomSheetModal({ visible, onClose, onBack, onDismiss, children
 
 /** The widest a bottom sheet gets (dp) - on a tablet the sheet stops here, so a grid inside it sizes its columns to this, not the window. */
 export const BOTTOM_SHEET_MAX_WIDTH = 640;
+
+function sideInsetPadding({ left, right }: { readonly left: number; readonly right: number }) {
+  return { paddingLeft: spacing.lg + left, paddingRight: spacing.lg + right };
+}
 
 const styles = themedStyles(() => ({
   overlay: { flex: 1, justifyContent: 'flex-end' },

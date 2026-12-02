@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { useWindowDimensions } from 'react-native';
+import { useLayoutWindow } from './safeAreaSides';
 
 /**
  * Responsive Grid columns - the ONE place a screen's column count is decided. Phones keep exactly the column counts they always
@@ -80,15 +80,19 @@ export function getSavedLinkColumns(window: WindowSize): SavedLinkColumns {
 
 /** The current window's link columns; the object is stable until a count actually changes (safe in memo dependencies). */
 export function useSavedLinkColumns(): SavedLinkColumns {
-  const window = useWindowDimensions();
-  const { grid, image } = getSavedLinkColumns(window);
+  // The device class from the window, the columns from the width the screens actually lay out in (less the side insets they pad
+  // by) - both from the same layout event, so a row and its cells never see two different counts.
+  const { width, height, contentWidth } = useLayoutWindow();
+  const window = { width, height };
+  const grid = getResponsiveColumnCount(window, SAVED_LINK_GRID_SURFACE, contentWidth);
+  const image = getResponsiveColumnCount(window, SAVED_LINK_IMAGE_SURFACE, contentWidth);
   return useMemo(() => ({ grid, image }), [grid, image]);
 }
 
 /** `maxContentWidth`: the widest the grid can actually be (a bottom sheet is capped), so tiles never shrink below the minimum there. */
-export function useCollectionTileColumns(maxContentWidth?: number): number {
-  const window = useWindowDimensions();
-  return getResponsiveColumnCount(window, COLLECTION_TILE_SURFACE, maxContentWidth);
+export function useCollectionTileColumns(maxContentWidth: number = Number.POSITIVE_INFINITY): number {
+  const { width, height, contentWidth } = useLayoutWindow();
+  return getResponsiveColumnCount({ width, height }, COLLECTION_TILE_SURFACE, Math.min(maxContentWidth, contentWidth));
 }
 
 /** One cell's width as a share of its row: `100 / columns` percent (2 -> '50%', exactly what the 2-column cells always used). */

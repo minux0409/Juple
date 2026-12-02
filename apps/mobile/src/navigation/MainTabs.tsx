@@ -1,7 +1,8 @@
 import { BottomTabBar, createBottomTabNavigator, type BottomTabBarButtonProps, type BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import type { NavigatorScreenParams } from '@react-navigation/native';
 import { useTranslation } from 'react-i18next';
-import { View } from 'react-native';
+import { Platform, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Pressable } from '../components/Pressable';
 import { DailyInboxScreen } from '../screens/DailyInboxScreen';
 import { DateHistoryScreen } from '../screens/DateHistoryScreen';
@@ -104,6 +105,7 @@ export function MainTabs() {
   const { t } = useTranslation();
   const { counts } = useAttentionSnapshot();
   const badge = (count: number) => count > 0 ? formatBadgeCount(count) : undefined;
+  const insets = useSafeAreaInsets();
   useTheme();
 
   return (
@@ -116,8 +118,11 @@ export function MainTabs() {
         tabBarInactiveTintColor: colors.textSecondary,
         tabBarLabelPosition: 'below-icon',
         // A text field never shares the space above the keyboard with the tab bar (Android windows that resize would otherwise lift
-        // the bar onto the keyboard, e.g. under a Collection's search or password field).
-        tabBarHideOnKeyboard: true,
+        // the bar onto the keyboard, e.g. under a Collection's search or password field). Android only: an iOS window never resizes
+        // for the keyboard, which simply covers the bar. And on iOS 27.1 every fold / unfold of iPhone Duo posts a zero-height
+        // keyboardWillShow / keyboardWillHide pair once a keyboard has been used, with no keyboard on screen; the navigator's hide
+        // animation raced that pair against the resize and could leave the bar parked off-screen until the app was backgrounded.
+        tabBarHideOnKeyboard: Platform.OS === 'android',
         tabBarBadgeStyle: { backgroundColor: colors.badge, color: colors.onBadge, fontSize: 11, fontWeight: '700' },
         tabBarLabelStyle: {
           fontSize: 11,
@@ -134,6 +139,10 @@ export function MainTabs() {
         // safe-area inset (see this repo's own rule against duplicating inset handling); this only
         // adds the white background + subtle top shadow the redesign calls for.
         tabBarStyle: {
+          // The navigator pads both sides by the larger side inset; each side's own inset instead keeps the tabs under the content
+          // above them (iPhone Duo reserves a band on the right edge only). 0 on other phones in portrait, so nothing moves there.
+          paddingLeft: insets.left,
+          paddingRight: insets.right,
           backgroundColor: colors.surface,
           borderTopColor: colors.inputBorder,
           borderTopWidth: 1,

@@ -233,10 +233,10 @@ function BannerCard({
   const translateY = progress.interpolate({ inputRange: [0, 1], outputRange: [-(insets.top + 120), 0] });
 
   return (
-    <View pointerEvents="box-none" style={[styles.layer, { top: insets.top + spacing.sm }]}>
+    <View pointerEvents="box-none" style={[styles.layer, { top: insets.top + spacing.sm, paddingLeft: spacing.lg + insets.left, paddingRight: spacing.lg + insets.right }]}>
       <Animated.View
         {...panResponder.panHandlers}
-        style={[styles.card, { maxWidth: Math.min(MAX_BANNER_WIDTH, width - spacing.lg * 2), opacity: Animated.multiply(progress, swipeFade), transform: [{ translateX: dragX }, { translateY }] }]}
+        style={[styles.card, { maxWidth: Math.min(MAX_BANNER_WIDTH, width - spacing.lg * 2 - insets.left - insets.right), opacity: Animated.multiply(progress, swipeFade), transform: [{ translateX: dragX }, { translateY }] }]}
         testID="notification-banner"
       >
         <Pressable

@@ -71,7 +71,7 @@ import type { CollectionsStackParamList } from '../navigation/CollectionsStack';
 import { cardShadow, collectionFilterColors, colors, minTouchTarget, radii, spacing, themedStyles } from '../theme/tokens';
 import { TOUR_TARGETS } from '../tour/tourGuides';
 import { useTourTarget } from '../tour/tourTargets';
-import { columnBasis, gridListKey, useCollectionTileColumns } from '../layout/responsiveGrid';
+import { gridListKey, useCollectionTileColumns } from '../layout/responsiveGrid';
 import { SearchField } from '../components/SearchField';
 import { useAppToast } from '../components/AppToast';
 import { isHttpUrl } from '../share/resolveIncomingShare';
@@ -83,6 +83,7 @@ import { normalizeCollectionSearch } from '../collections/collectionSearch';
 import { ScreenTitle } from '../components/ScreenTitle';
 import { screenIcons } from '../navigation/screenIcons';
 import { isHandledSubscriptionRefusal } from '../billing/subscriptionRequired';
+import { gridCellBasis, GridRowWidthProvider, useGridRowWidth, useScreenGridRowWidth } from '../layout/gridRowWidth';
 
 // The Grid's columns are responsive (4 on a phone, as always - more on a tablet): see useCollectionTileColumns.
 
@@ -224,6 +225,8 @@ export function CollectionsScreen() {
   useToastBottomAnchor(tabBarHeight);
   const { viewMode, changeViewMode } = useViewModePreference('categoryViewMode', 'grid');
   const gridColumns = useCollectionTileColumns();
+  // The tile row's width - the content width less the list's padding - for the tiles and their skeletons (see gridRowWidth).
+  const gridRowWidth = useScreenGridRowWidth(styles.content);
 
   const [filter, setFilter] = useState<CategoryFilter>(DEFAULT_FILTER);
   const filterRef = useRef<CategoryFilter>(DEFAULT_FILTER);
@@ -767,7 +770,7 @@ export function CollectionsScreen() {
     viewMode === 'grid' ? (
       <View style={styles.skeletonGrid} testID={testID}>
         {Array.from({ length: rows * gridColumns }, (_, index) => (
-          <CollectionCardSkeleton gridBasis={columnBasis(gridColumns)} key={index} testID="collections-skeleton" variant="grid" />
+          <CollectionCardSkeleton gridBasis={gridCellBasis(gridRowWidth, gridColumns)} key={index} testID="collections-skeleton" variant="grid" />
         ))}
       </View>
     ) : (
@@ -860,6 +863,7 @@ export function CollectionsScreen() {
       {collectionSelection.topBar}
       {/* Header: title + add and the four filters scroll away with the cards; the search / view switch stays at the top.
           The field moves with the list: the suggestion panel follows it (one measurement per scroll event). */}
+      <GridRowWidthProvider value={gridRowWidth}>
       <CollapsibleHeaderLayout
         collapsible={
           <View style={styles.collapsibleTop}>
@@ -1019,6 +1023,7 @@ export function CollectionsScreen() {
             />
         )}
       </CollapsibleHeaderLayout>
+      </GridRowWidthProvider>
 
       {panelFrame ? (
         <CollectionSuggestionPanel
@@ -1105,11 +1110,12 @@ function CollectionTile({
   const { t } = useTranslation();
   const [starTap, bumpStar] = useStarTap();
   const gridColumns = useCollectionTileColumns();
+  const rowWidth = useGridRowWidth();
 
   // Only what tells Collections apart at a glance: icon (or photo), name, and the lock / shared /
   // favorite markers - link counts and participant names live on the Collection's own screen.
   return (
-    <View style={[styles.gridCell, { flexBasis: columnBasis(gridColumns) }]}>
+    <View style={[styles.gridCell, { flexBasis: gridCellBasis(rowWidth, gridColumns) }]}>
       <Pressable
         accessibilityActions={[{ name: 'options', label: t('collections.collectionActionsA11y') }]}
         accessibilityLabel={attentionLabel(collection, t)}
@@ -1168,6 +1174,7 @@ interface PendingJoinEntry {
 function PendingJoinCard({ join, onPress, variant }: { readonly join: MyJoinRequest; readonly onPress: () => void; readonly variant: 'grid' | 'list' }) {
   const { t } = useTranslation();
   const gridColumns = useCollectionTileColumns();
+  const rowWidth = useGridRowWidth();
   const label = t('collections.joinPending');
   const a11yLabel = `${join.name}, ${label}`;
   if (variant === 'list') {
@@ -1185,7 +1192,7 @@ function PendingJoinCard({ join, onPress, variant }: { readonly join: MyJoinRequ
     );
   }
   return (
-    <View style={[styles.gridCell, { flexBasis: columnBasis(gridColumns) }]}>
+    <View style={[styles.gridCell, { flexBasis: gridCellBasis(rowWidth, gridColumns) }]}>
       {/* Like every other Collection tile, the press shows on the 56pt icon only - never as a rectangle over the whole cell. */}
       <Pressable accessibilityLabel={a11yLabel} accessibilityRole="button" onPress={onPress} pressFeedback={false} style={styles.tilePressable} testID={`collection-join-pending-${join.requestId}`}>
         {({ pressed }) => <>

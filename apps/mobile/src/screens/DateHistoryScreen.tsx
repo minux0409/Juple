@@ -24,7 +24,7 @@ import { SavedLinkRow } from '../components/SavedLinkRow';
 import { SavedLinkImageRow,
   type SavedLinkImageSwipeActions } from '../components/SavedLinkImageTile';
 import { SavedLinkGridCell, useSavedLinkGridCellStyle } from '../components/SavedLinkGridCard';
-import { useSavedLinkColumns, type SavedLinkColumns } from '../layout/responsiveGrid';
+import { gridListKey, useSavedLinkColumns, type SavedLinkColumns } from '../layout/responsiveGrid';
 import { ViewModeToggle } from '../components/ViewModeToggle';
 import { AnimatedFlatList, CollapsibleHeaderLayout } from '../components/CollapsibleHeaderLayout';
 import { SearchField } from '../components/SearchField';
@@ -50,6 +50,7 @@ import { useViewModePreference, type SavedLinkViewMode } from '../settings/viewM
 import { ScreenTitle } from '../components/ScreenTitle';
 import { screenIcons } from '../navigation/screenIcons';
 import { isHandledSubscriptionRefusal } from '../billing/subscriptionRequired';
+import { GridRowWidthProvider, useScreenGridRowWidth } from '../layout/gridRowWidth';
 
 function getHistoryDeleteErrorMessage(error: unknown, t: TFunction): string {
   if (isHandledSubscriptionRefusal(error)) {
@@ -91,7 +92,9 @@ export function DateHistoryScreen() {
   const { viewMode, changeViewMode } = useViewModePreference('historyViewMode');
   // Responsive Grid: the rows are built for the window's column count (phone: 2 cards / 3 image tiles, as always).
   const columns = useSavedLinkColumns();
-  const gridCellStyle = useSavedLinkGridCellStyle();
+  // The grid's row width - the content width less this list's padding - for the cards and the fillers alike (see gridRowWidth).
+  const gridRowWidth = useScreenGridRowWidth(styles.content);
+  const gridCellStyle = useSavedLinkGridCellStyle(gridRowWidth);
 
   // AppToastHost renders above NavigationContainer (root coordinate space), so unlike a
   // screen-local Toast this needs the actual bottom tab bar height, not 0 - otherwise the Toast
@@ -295,6 +298,7 @@ export function DateHistoryScreen() {
       {linkSelection.topBar}
       {/* Header: the title + view switch scroll away together with the links; the search stays at the top on its own (the switch never moves
           next to it). A view-mode change starts the list at its top and resets the header with the same key, so no gap can open under it. */}
+      <GridRowWidthProvider value={gridRowWidth}>
       <CollapsibleHeaderLayout
         collapsible={
           <View style={styles.collapsibleTop}>
@@ -327,12 +331,15 @@ export function DateHistoryScreen() {
             ) : null}
           </View>
         )}
-        resetKey={viewMode}
+        resetKey={gridListKey(viewMode, viewMode === 'grid', columns.grid)}
         testID="history-fixed-header"
       >
         {list => (
             <AnimatedFlatList
-              key={viewMode}
+              // The Grid's column count is in the key, like every other grid list: a fold, unfold or rotation that changes it
+              // regroups the rows, and the row and cell views the list already had mounted kept their percentage widths resolved
+              // against the old row width - cards of two widths in one row, the grid filling only part of the new width.
+              key={gridListKey(viewMode, viewMode === 'grid', columns.grid)}
               ref={list.listRef}
               onScroll={list.onScroll}
               scrollEventThrottle={list.scrollEventThrottle}
@@ -363,6 +370,7 @@ export function DateHistoryScreen() {
             />
         )}
       </CollapsibleHeaderLayout>
+      </GridRowWidthProvider>
       {itemCardOpen.dialog}
       {linkActions.element}
       {linkSelection.element}

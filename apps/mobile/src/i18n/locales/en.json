@@ -499,7 +499,7 @@
   },
   "item": {
     "copyLink": "Copy link",
-    "linkCopied": "Link copied",
+    "linkCopied": "Link copied.",
     "linkCopyFailed": "Couldn't copy the link",
     "lockedLinkPlaceholder": "This link is locked.",
     "fallbackInstagramPost": "Instagram post",

@@ -258,7 +258,7 @@ export function CollectionLinkShareSheet({
           <Pressable accessibilityElementsHidden importantForAccessibility="no-hide-descendants" onPress={onClose} style={StyleSheet.absoluteFill} />
           <Animated.View
             accessibilityViewIsModal
-            style={[styles.sheet, { paddingBottom: spacing.lg + insets.bottom, transform: [{ translateY: gesture.dragY }] }]}
+            style={[styles.sheet, { paddingBottom: spacing.lg + insets.bottom, paddingLeft: spacing.lg + insets.left, paddingRight: spacing.lg + insets.right, transform: [{ translateY: gesture.dragY }] }]}
             testID="link-share-sheet"
           >
             <SheetHeader

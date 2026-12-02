@@ -83,8 +83,10 @@ import {
 import { takeItemOpenGrant } from '../items/itemOpenGrant';
 import type { RootStackParamList } from '../navigation/RootStack';
 import { colors, minTouchTarget, radii, spacing, themedStyles } from '../theme/tokens';
+import { centeredSurfaceSideInsets } from '../layout/safeAreaSides';
 import { isDefinitiveLoadError, LoadFailureState } from '../components/LoadFailureState';
 import { isHandledSubscriptionRefusal } from '../billing/subscriptionRequired';
+import { CopyLinkButton } from '../components/CopyLinkButton';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'ItemDetails'>;
 
@@ -798,7 +800,8 @@ export function ItemDetailsScreen({ route, navigation }: Props) {
         ref={sheetRef}
         style={[
           styles.sheet,
-          { height: sheetHeight, paddingBottom: insets.bottom, transform: [{ translateY: Animated.add(Animated.add(sheetEnterY, sheetShiftY), sheetGesture.dragY) }] },
+          // Clear of a band the system reserves along a side edge (iPhone Duo's status cluster) wherever the sheet reaches it.
+          { height: sheetHeight, paddingBottom: insets.bottom, ...sheetSidePadding(centeredSurfaceSideInsets(windowWidth, SHEET_MAX_WIDTH, insets)), transform: [{ translateY: Animated.add(Animated.add(sheetEnterY, sheetShiftY), sheetGesture.dragY) }] },
         ]}
         testID="item-details-sheet"
       >
@@ -891,9 +894,12 @@ export function ItemDetailsScreen({ route, navigation }: Props) {
               />
               <SourceRow
                 trailing={
-                  <Pressable accessibilityLabel={t('item.goToUrlA11y')} accessibilityRole="button" onPress={openOriginalUrl} style={styles.iconButton} testID="item-details-open-url">
-                    <ExternalLinkIcon color={colors.brandText} size={20} />
-                  </Pressable>
+                  <View style={styles.linkActions}>
+                    <CopyLinkButton color={colors.brandText} iconSize={20} testID="item-details-copy-url" url={item.url} variant="row" />
+                    <Pressable accessibilityLabel={t('item.goToUrlA11y')} accessibilityRole="button" onPress={openOriginalUrl} style={styles.iconButton} testID="item-details-open-url">
+                      <ExternalLinkIcon color={colors.brandText} size={20} />
+                    </Pressable>
+                  </View>
                 }
                 url={item.url}
               />
@@ -1112,6 +1118,10 @@ export function ItemDetailsScreen({ route, navigation }: Props) {
 const SHEET_INITIAL_HEIGHT_RATIO = 0.62;
 /** The widest the sheet gets on a large screen (tablet / unfolded) - centered there. */
 const SHEET_MAX_WIDTH = 640;
+
+function sheetSidePadding({ left, right }: { readonly left: number; readonly right: number }) {
+  return { paddingLeft: left, paddingRight: right };
+}
 const SHEET_ENTER_DURATION_MS = 250;
 /** The gap kept between the field being edited and the top of the keyboard. */
 export const KEYBOARD_FIELD_GAP = 16;
@@ -1201,6 +1211,8 @@ const styles = themedStyles(() => ({
   },
   // Icon-only, the full touch target around a compact icon (same treatment as the other row actions).
   iconButton: { alignItems: 'center', justifyContent: 'center', minHeight: minTouchTarget, minWidth: minTouchTarget },
+  // 링크 복사 then 바로가기 (the open button), side by side at the source row's end.
+  linkActions: { alignItems: 'center', flexDirection: 'row', flexShrink: 0 },
   memoBlock: {
     backgroundColor: colors.background,
     borderColor: colors.inputBorder,

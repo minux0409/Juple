@@ -128,7 +128,7 @@ export function CategoryEditorDialog({
   return (
     <Modal animationType="fade" onRequestClose={onCancel} transparent visible={visible}>
       <KeyboardFieldScope>
-      <View style={[styles.overlay, { paddingTop: spacing.xl + insets.top, paddingBottom: spacing.xl + insets.bottom }]}>
+      <View style={[styles.overlay, { paddingTop: spacing.xl + insets.top, paddingBottom: spacing.xl + insets.bottom, paddingLeft: spacing.xl + insets.left, paddingRight: spacing.xl + insets.right }]}>
         <Pressable
           accessibilityElementsHidden
           importantForAccessibility="no-hide-descendants"

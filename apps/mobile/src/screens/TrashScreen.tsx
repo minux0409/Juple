@@ -37,6 +37,7 @@ import { useViewModePreference } from '../settings/viewModePreference';
 import { useTheme } from '../theme/ThemeContext';
 import { colors, minTouchTarget, spacing, themedStyles } from '../theme/tokens';
 import { isHandledSubscriptionRefusal } from '../billing/subscriptionRequired';
+import { GridRowWidthProvider, useScreenGridRowWidth } from '../layout/gridRowWidth';
 
 /** Adapts an ItemTrashEntry to SavedLinkRow's expected shape - deletedAtUtc stands in for savedAtUtc (the row's own time display), matching the same display-shape-adapter pattern CollectionDetailsScreen already uses for its own Item list. */
 function toSavedLinkRowItem(entry: ItemTrashEntry): ItemHistoryEntry {
@@ -90,7 +91,9 @@ export function TrashScreen() {
   const { viewMode, changeViewMode } = useViewModePreference('trashViewMode');
   // Responsive Grid (phone: 2 cards / 3 image tiles, as always) - see layout/responsiveGrid.
   const columns = useSavedLinkColumns();
-  const gridCellStyle = useSavedLinkGridCellStyle();
+  // The grid's row width - the content width less this list's padding - for the cards and the fillers alike (see gridRowWidth).
+  const gridRowWidth = useScreenGridRowWidth(styles.content);
+  const gridCellStyle = useSavedLinkGridCellStyle(gridRowWidth);
   // The deleted link whose action popup (링크 열기 / 복구 / 영구 삭제) is open. A deleted link has no
   // ItemDetails, so tapping or long-pressing it opens this instead.
   const [actionItem, setActionItem] = useState<ItemTrashEntry | null>(null);
@@ -224,6 +227,7 @@ export function TrashScreen() {
   };
 
   return (
+    <GridRowWidthProvider value={gridRowWidth}>
     <StackScreenSafeArea style={styles.screen}>
       {items.length > 0 ? (
         <View style={styles.controlsRow}>
@@ -396,6 +400,7 @@ export function TrashScreen() {
       {/* Emptying a large trash can take a while: the screen is blocked (no repeat, no other action) until it settles. */}
       <BlockingProgressOverlay message={t('trash.deleting')} testID="trash-empty-progress" visible={isEmptyingTrash} />
     </StackScreenSafeArea>
+    </GridRowWidthProvider>
   );
 }
 

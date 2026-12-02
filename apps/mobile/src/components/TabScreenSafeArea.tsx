@@ -14,17 +14,22 @@ interface TabScreenSafeAreaProps extends Pick<ViewProps, 'onTouchStart' | 'testI
  * when the screen first renders - so the very first frame is laid out at the final position. The native `SafeAreaView` used before
  * measured its own inset only once its view was attached to the window and then applied it a frame later: every tab mounts lazily
  * on its first visit, so after each cold start every tab's header first appeared one status-bar height too high and then dropped
- * into place (once per tab). Only the top edge: the tab bar below already reserves the bottom inset, and the stack screens use
- * StackScreenSafeArea.
+ * into place (once per tab). The top, left and right edges: the tab bar below already reserves the bottom inset, and the stack
+ * screens use StackScreenSafeArea. The side insets are the system's own: on iPhone Duo (iOS 27.1 SDK) the status cluster and
+ * camera sit in a band along the right edge that the system reports as the right safe-area inset with a top inset of 0, so a
+ * header laid out by the top inset alone put its trailing buttons under the clock and Wi-Fi. Elsewhere they are 0 in portrait.
  *
- * A paddingTop in `style` is kept and the inset added to it (the same as SafeAreaView's padding mode).
+ * A padding in `style` on any of those edges is kept and the inset added to it (the same as SafeAreaView's padding mode).
  */
 export function TabScreenSafeArea({ children, style, onTouchStart, testID }: TabScreenSafeAreaProps) {
-  const { top } = useSafeAreaInsets();
-  const ownPaddingTop = StyleSheet.flatten(style)?.paddingTop;
-  const paddingTop = top + (typeof ownPaddingTop === 'number' ? ownPaddingTop : 0);
+  const { top, left, right } = useSafeAreaInsets();
+  const own = StyleSheet.flatten(style);
+  const ownPadding = (edge: unknown) => (typeof edge === 'number' ? edge : 0);
+  const paddingTop = top + ownPadding(own?.paddingTop);
+  const paddingLeft = left + ownPadding(own?.paddingLeft);
+  const paddingRight = right + ownPadding(own?.paddingRight);
   return (
-    <View onTouchStart={onTouchStart} style={[style, { paddingTop }]} testID={testID}>
+    <View onTouchStart={onTouchStart} style={[style, { paddingTop, paddingLeft, paddingRight }]} testID={testID}>
       {children}
     </View>
   );

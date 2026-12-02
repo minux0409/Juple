@@ -15,6 +15,7 @@ import { OpenOriginalLinkButton } from './OpenOriginalLinkButton';
 import type { ItemAdderDisplay } from '../collections/itemAdder';
 import { SavedLinkMetaRow, type SavedLinkDateDisplayMode } from './SavedLinkMetaRow';
 import { LockIcon } from '../icons/LockIcon';
+import { CopyLinkButton } from './CopyLinkButton';
 
 interface SavedLinkRowProps {
   readonly item: ItemHistoryEntry;
@@ -123,6 +124,8 @@ export function SavedLinkRow({
         <SavedLinkMetaRow adderTrailing={reactions} addedBy={addedBy} dateDisplayMode={dateDisplayMode} savedAtUtc={item.savedAtUtc} showTime={showTime} style={styles.metaRow} url={item.url} />
         {addedBy ? null : reactions}
       </View>
+      {/* 링크 복사 directly before 바로가기: two 44dp cells after the text column, which gives way (it is flex: 1, minWidth: 0). */}
+      {onOpenOriginal ? <CopyLinkButton url={item.url} variant="row" /> : null}
       {onOpenOriginal ? <OpenOriginalLinkButton onPress={onOpenOriginal} variant="row" /> : null}
       {trailingAction ? <Pressable accessibilityLabel={trailingAction.accessibilityLabel} accessibilityRole="button" hitSlop={8} onPress={event => { event?.stopPropagation(); trailingAction.onPress(); }} style={styles.trailingAction}><MoreIcon color={colors.textSecondary} size={20} /></Pressable> : null}
     </View>

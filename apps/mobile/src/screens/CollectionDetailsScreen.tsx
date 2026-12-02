@@ -116,6 +116,7 @@ import { colors, minTouchTarget, spacing, themedStyles } from '../theme/tokens';
 import { KeyboardSafeView } from '../components/KeyboardSafeView';
 import { isHandledSubscriptionRefusal } from '../billing/subscriptionRequired';
 import { useLeaveWhenCollectionLost } from '../collections/useLeaveWhenCollectionLost';
+import { GridRowWidthProvider, useScreenGridRowWidth } from '../layout/gridRowWidth';
 
 /** In the 컬렉션 tab's own stack (see CollectionsStack), inside MainTabs, inside the root stack - the link sheet, sharing and the other full-screen flows are root screens. */
 type Props = CompositeScreenProps<
@@ -372,7 +373,9 @@ export function CollectionDetailsScreen({ route, navigation }: Props) {
   const { viewMode, changeViewMode } = useViewModePreference('collectionDetailsViewMode');
   // Responsive Grid: more columns on a wider window (phone: 2 cards / 3 image tiles, as always) - see layout/responsiveGrid.
   const columns = useSavedLinkColumns();
-  const gridCellStyle = useSavedLinkGridCellStyle();
+  // The grid's row width - the content width less this list's padding - for the cards and the fillers alike (see gridRowWidth).
+  const gridRowWidth = useScreenGridRowWidth(styles.content);
+  const gridCellStyle = useSavedLinkGridCellStyle(gridRowWidth);
   const [searchText, setSearchText] = useState('');
   const layoutMode: SavedLinkViewMode = viewMode;
   // The Collection's links are ONE list, always newest added first (the server's order: added time, then id), a page at a
@@ -1411,6 +1414,7 @@ export function CollectionDetailsScreen({ route, navigation }: Props) {
       {linkSelection.topBar ?? toolbar}
       {/* Only the password prompt of a locked Collection takes text here - it must stay above the keyboard. */}
       <KeyboardSafeView enabled={isContentLocked}>
+      <GridRowWidthProvider value={gridRowWidth}>
       <CollapsibleHeaderLayout
         backgroundColor={pageBackground}
         collapsible={collapsibleDetails}
@@ -1508,6 +1512,7 @@ export function CollectionDetailsScreen({ route, navigation }: Props) {
           </>
         )}
       </CollapsibleHeaderLayout>
+      </GridRowWidthProvider>
       </KeyboardSafeView>
       {linkSelection.element}
       <CategoryEditorDialog

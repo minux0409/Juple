@@ -70,6 +70,7 @@ import { SectionHeaderRow } from '../components/SectionHeaderRow';
 import { AnimatedFlatList, CollapsibleHeaderLayout } from '../components/CollapsibleHeaderLayout';
 import { ClockIcon } from '../icons/ClockIcon';
 import { isHandledSubscriptionRefusal } from '../billing/subscriptionRequired';
+import { GridRowWidthProvider, useScreenGridRowWidth } from '../layout/gridRowWidth';
 
 /** Image view's line of up to three links (see chunkIntoImageLines) - one row of the Home list. */
 interface ImageLine {
@@ -170,7 +171,9 @@ export function DailyInboxScreen() {
   const { viewMode, changeViewMode } = useViewModePreference('homeViewMode');
   // Responsive Grid: more columns on a wider window (phone: 2 cards / 3 image tiles, as always) - see layout/responsiveGrid.
   const columns = useSavedLinkColumns();
-  const gridCellStyle = useSavedLinkGridCellStyle();
+  // The grid's row width - the content width less this list's padding - for the cards and the fillers alike (see gridRowWidth).
+  const gridRowWidth = useScreenGridRowWidth(styles.content);
+  const gridCellStyle = useSavedLinkGridCellStyle(gridRowWidth);
   // AppToastHost renders above NavigationContainer (root coordinate space), so unlike a
   // screen-local Toast this needs the actual bottom tab bar height, not 0 - otherwise the Toast
   // sits under the tab bar, over the Android system navigation area.
@@ -544,6 +547,7 @@ export function DailyInboxScreen() {
           switch is the list's first row, so it scrolls away too - no second switch is ever drawn beside the URL field. Changing the view
           mode re-creates the list at its top, so the header is reset with the same key - otherwise it would stay collapsed over a list
           that starts at 0 (the gap). */}
+      <GridRowWidthProvider value={gridRowWidth}>
       <CollapsibleHeaderLayout
         collapsible={
           <View style={styles.collapsibleTop}>
@@ -566,6 +570,11 @@ export function DailyInboxScreen() {
                         autoCapitalize="none"
                         autoCorrect={false}
                         keyboardType="url"
+                        // iOS: textAlign / writingDirection give the text a paragraph style whose default line break mode is word
+                        // wrapping, and a UITextField that is not being edited draws by it - a long URL broke onto a second line once the
+                        // keyboard closed. Tail truncation (UITextField's own resting behavior) keeps it on one line inside the field's
+                        // width ('clip' drew past the field, under the magnifier); only the drawing is shortened, never the value.
+                        lineBreakModeIOS="tail"
                         onChangeText={setUrl}
                         onSubmitEditing={openReview}
                         placeholder={t('inbox.urlPlaceholder')}
@@ -679,6 +688,7 @@ export function DailyInboxScreen() {
             />
         )}
       </CollapsibleHeaderLayout>
+      </GridRowWidthProvider>
       {itemCardOpen.dialog}
       {linkActions.element}
       {linkSelection.element}

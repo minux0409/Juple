@@ -27,10 +27,14 @@ interface StackScreenSafeAreaProps extends Pick<ViewProps, 'testID'> {
  * of scroll position or content length. The padding band itself is filled by this same container's
  * own opaque background, so it reads as a solid,
  * fully separate area rather than translucent app content showing through the system bar.
+ *
+ * The left and right edges too: iPhone Duo (iOS 27.1 SDK) reports the band along its right edge that holds the status cluster and
+ * camera as the right inset, and content laid out to the full width sat under the clock and Wi-Fi there. Elsewhere they are 0 in
+ * portrait, so nothing moves.
  */
 export function StackScreenSafeArea({ children, style, testID }: StackScreenSafeAreaProps) {
   return (
-    <SafeAreaView edges={['bottom']} style={[styles.screen, style]} testID={testID}>
+    <SafeAreaView edges={['bottom', 'left', 'right']} style={[styles.screen, style]} testID={testID}>
       {children}
     </SafeAreaView>
   );

@@ -55,7 +55,8 @@ import { useBlockPersonFlow } from '../safety/useBlockPersonFlow';
 import { collectionFilterColors, colors, ltrTextStyle, minTouchTarget, radii, spacing, themedStyles } from '../theme/tokens';
 import { TOUR_TARGETS } from '../tour/tourGuides';
 import { useTourTarget } from '../tour/tourTargets';
-import { columnBasis, gridListKey, useSavedLinkColumns } from '../layout/responsiveGrid';
+import { gridListKey, useSavedLinkColumns } from '../layout/responsiveGrid';
+import { gridCellBasis, GridRowWidthProvider, useGridRowWidth, useScreenGridRowWidth } from '../layout/gridRowWidth';
 
 const PAGE_LIMIT = 50;
 const SEARCH_DEBOUNCE_MS = 300;
@@ -335,11 +336,14 @@ export function FriendsScreen() {
   const outgoing = requests.filter(request => request.direction === 'outgoing');
 
   const { refreshControl } = usePullToRefresh(isRefreshing, refresh);
+  // The friends grid's row width - the content width less the list's padding (see gridRowWidth).
+  const friendsRowWidth = useScreenGridRowWidth(styles.friendsListContent);
   const retryBlock = (onRetry: () => void, testID: string, failure: unknown) => (
     <LoadFailureState error={failure} onRetry={onRetry} testID={testID} />
   );
 
   const renderFriendsList = (list: CollapsibleListBinding) => (
+    <GridRowWidthProvider value={friendsRowWidth}>
     <AnimatedFlatList
       ref={list.listRef}
       onScroll={list.onScroll}
@@ -395,6 +399,7 @@ export function FriendsScreen() {
       )}
       testID="friends-list"
     />
+    </GridRowWidthProvider>
   );
 
   // Fixed under the tabs (never inside the scrolling list): the friend search and the List / Grid switch stay put while the friends scroll.
@@ -649,6 +654,7 @@ function FriendRow({ friend, layout, onPress, onLongPress, onSwipeDelete }: {
 }) {
   const { fontScale } = useWindowDimensions();
   const { grid: gridColumns } = useSavedLinkColumns();
+  const rowWidth = useGridRowWidth();
   const hasNickname = !!friend.displayName?.trim();
   const isGrid = layout === 'grid';
   const avatar = <UserAvatar displayName={friend.displayName} imageUrl={friend.profileImageUrl} imageVersion={friend.profileImageVersion} jupleId={friend.jupleId} size={isGrid ? 56 : 44} />;
@@ -677,7 +683,7 @@ function FriendRow({ friend, layout, onPress, onLongPress, onSwipeDelete }: {
   );
   if (isGrid) {
     return (
-      <View style={[styles.tileCell, { flexBasis: columnBasis(gridColumns), maxWidth: columnBasis(gridColumns) }]}>
+      <View style={[styles.tileCell, { flexBasis: gridCellBasis(rowWidth, gridColumns), maxWidth: gridCellBasis(rowWidth, gridColumns) }]}>
         <Pressable
           accessibilityLabel={friendPrimaryLabel(friend)}
           accessibilityRole="button"

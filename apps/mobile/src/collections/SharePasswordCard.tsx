@@ -17,6 +17,7 @@ import { EyeIcon } from '../icons/EyeIcon';
 import { EyeOffIcon } from '../icons/EyeOffIcon';
 import { KeyIcon } from '../icons/KeyIcon';
 import { colors, ltrTextStyle, minTouchTarget, radii, spacing, themedStyles } from '../theme/tokens';
+import { useSideInsets } from '../layout/safeAreaSides';
 import {
   getSharePasswordStatus,
   removeSharePassword,
@@ -446,11 +447,13 @@ function SharePasswordDialog({ mode, isSaving, onSubmit, onCancel }: SharePasswo
   };
 
   const label = t(mode === 'change' ? 'collections.sharePasswordChangeLabel' : 'collections.sharePasswordNewLabel');
+  // Clear of a band the system reserves along a side edge (iPhone Duo's status cluster); 0 elsewhere in portrait.
+  const sides = useSideInsets();
 
   return (
     <Modal animationType="fade" onRequestClose={onCancel} transparent visible={mode !== null}>
       <KeyboardFieldScope>
-      <KeyboardSafeView style={styles.overlay}>
+      <KeyboardSafeView style={[styles.overlay, { paddingLeft: spacing.xl + sides.left, paddingRight: spacing.xl + sides.right }]}>
         <View style={styles.dialog} testID="share-password-dialog">
           <Text accessibilityRole="header" style={styles.dialogTitle}>
             {t(mode === 'change' ? 'collections.sharePasswordChangeTitle' : 'collections.sharePasswordSetTitle')}

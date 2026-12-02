@@ -9,12 +9,14 @@ import { resolveSavedLinkDisplayTitle } from '../items/savedLinkPrimaryText';
 import { resolveSiteInfo } from '../items/resolveSiteInfo';
 import { colors, ltrTextStyle, radii, spacing, themedStyles } from '../theme/tokens';
 import { columnBasis, useSavedLinkColumns } from '../layout/responsiveGrid';
+import { gridCellWidth, useGridRowWidth } from '../layout/gridRowWidth';
 import type { ItemAdderDisplay } from '../collections/itemAdder';
 import { GRID_CARD_PADDING_H, GRID_CELL_PADDING_H } from './savedLinkLayout';
 import { SavedLinkMetaRow, type SavedLinkDateDisplayMode } from './SavedLinkMetaRow';
 import { SwipeableItemRow, type RowSelection } from './SwipeableItemRow';
 import { LockIcon } from '../icons/LockIcon';
 import { OpenOriginalLinkButton } from './OpenOriginalLinkButton';
+import { CopyLinkButton } from './CopyLinkButton';
 
 export const SAVED_LINK_GRID_TITLE_MAX_LINES = 2;
 const TITLE_LINE_HEIGHT = 18;
@@ -81,7 +83,7 @@ export function SavedLinkGridCard({ item, isActionInFlight, preferEffectiveThumb
     <Text numberOfLines={SAVED_LINK_GRID_TITLE_MAX_LINES} style={[styles.title, { minHeight: TITLE_LINE_HEIGHT * SAVED_LINK_GRID_TITLE_MAX_LINES * fontScale }, displayTitle.isTechnicalIdentifier && ltrTextStyle]}>{displayTitle.text}</Text>
     {/* The meta line (site icon / adder) and, at its end, the 바로가기 button - its own cell, so it never overlaps the picture or the title. */}
     <View style={styles.metaLine}>
-      <SavedLinkMetaRow adderTrailing={reactions} addedBy={addedBy} dateDisplayMode={dateDisplayMode} savedAtUtc={item.savedAtUtc} showTime={showTime} style={[styles.meta, styles.metaFill, { minHeight: META_LINE_HEIGHT * fontScale }]} trailingAction={onOpenOriginal ? <OpenOriginalLinkButton onPress={onOpenOriginal} variant="card" /> : undefined} url={item.url} />
+      <SavedLinkMetaRow adderTrailing={reactions} addedBy={addedBy} dateDisplayMode={dateDisplayMode} savedAtUtc={item.savedAtUtc} showTime={showTime} style={[styles.meta, styles.metaFill, { minHeight: META_LINE_HEIGHT * fontScale }]} trailingAction={onOpenOriginal ? <View style={styles.linkActions}><CopyLinkButton url={item.url} variant="card" /><OpenOriginalLinkButton onPress={onOpenOriginal} variant="card" /></View> : undefined} url={item.url} />
     </View>
     {addedBy ? null : reactions}
   </View>;
@@ -120,9 +122,16 @@ export function SavedLinkGridCell({ column, disabled, onPress, onDelete, onShare
  * A Grid cell's frame at the current window width: savedLinkGridLayout.cell with its share of the row set from the responsive column
  * count (2 on a phone = 50%, exactly the old fixed value). Every screen that draws its own cell uses this instead of `.cell`.
  */
-export function useSavedLinkGridCellStyle() {
+export function useSavedLinkGridCellStyle(screenRowWidth?: number) {
   const { grid } = useSavedLinkColumns();
-  return useMemo(() => [savedLinkGridLayout.cell, { flexBasis: columnBasis(grid), maxWidth: columnBasis(grid) }], [grid]);
+  // Inside a screen that provides its row width (or the screen itself, passing it): a number, laid out again whenever the width
+  // changes (see gridRowWidth).
+  const providedRowWidth = useGridRowWidth();
+  const rowWidth = screenRowWidth ?? providedRowWidth;
+  return useMemo(() => {
+    const share = rowWidth === null ? columnBasis(grid) : gridCellWidth(rowWidth, grid);
+    return [savedLinkGridLayout.cell, { flexBasis: share, maxWidth: share }];
+  }, [grid, rowWidth]);
 }
 
 /**
@@ -151,4 +160,6 @@ const styles = themedStyles(() => ({
   meta: { marginTop: 2 },
   metaLine: { alignItems: 'center', flexDirection: 'row' },
   metaFill: { flex: 1, minWidth: 0 },
+  // 링크 복사 then 바로가기 at the meta line's end; the date before them shrinks and ellipsizes first.
+  linkActions: { alignItems: 'center', flexDirection: 'row' },
 }));

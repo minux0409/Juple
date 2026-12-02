@@ -72,7 +72,13 @@ export function ConfirmDialog({
   // a large accessibility font scrolls INSIDE the card, so the buttons always stay on screen.
   const insets = useContext(InsetsContext);
   const frame = Platform.OS === 'ios' && insets
-    ? { paddingTop: Math.max(spacing.xl, insets.top + spacing.md), paddingBottom: Math.max(spacing.xl, insets.bottom + spacing.md) }
+    ? {
+        paddingTop: Math.max(spacing.xl, insets.top + spacing.md),
+        paddingBottom: Math.max(spacing.xl, insets.bottom + spacing.md),
+        // A side edge too: iPhone Duo reserves a band on the right for its status cluster (0 elsewhere in portrait).
+        paddingLeft: Math.max(spacing.xl, insets.left + spacing.md),
+        paddingRight: Math.max(spacing.xl, insets.right + spacing.md),
+      }
     : null;
   const isShown = visible && !isEmptyNotice;
   const onConfirmRef = useRef(onConfirm);

@@ -1,6 +1,8 @@
-import { useRef, useState, type ComponentRef, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import {
+  Keyboard,
   KeyboardAvoidingView,
+  Platform,
   StyleSheet,
   View,
   type LayoutChangeEvent,
@@ -44,7 +46,31 @@ interface KeyboardSafeViewProps extends Pick<ViewProps, 'pointerEvents' | 'testI
  * ScrollViews in here should keep keyboardShouldPersistTaps="handled" so the action button under a
  * focused input still takes the first tap. Final behavior needs a real device (see the round's report).
  */
+/**
+ * iOS: whether a keyboard with a real height is on screen. iOS 27.1 posts keyboardWillShow / keyboardWillHide pairs with a
+ * ZERO-height frame on every fold / unfold of iPhone Duo (once a keyboard has been used), sometimes placed mid-window. React Native's
+ * KeyboardAvoidingView pads by "view bottom - keyboard top" for any keyboardWillShow and works that out asynchronously, so the hide
+ * could land first: the bottom stayed padded by a phantom keyboard (Save and the memo lifted to mid-screen, an empty band below,
+ * the content squeezed). A zero-height keyboard covers nothing, so it never turns the avoidance on.
+ */
+function useIsKeyboardOnScreen(): boolean {
+  const [onScreen, setOnScreen] = useState(() => Keyboard.isVisible() && (Keyboard.metrics()?.height ?? 0) > 0);
+  useEffect(() => {
+    const update = (event: { readonly endCoordinates: { readonly height: number } }) => setOnScreen(event.endCoordinates.height > 0);
+    const subscriptions = [
+      Keyboard.addListener('keyboardWillShow', update),
+      Keyboard.addListener('keyboardWillChangeFrame', update),
+      Keyboard.addListener('keyboardWillHide', () => setOnScreen(false)),
+    ];
+    return () => subscriptions.forEach(subscription => subscription.remove());
+  }, []);
+  return onScreen;
+}
+
 export function KeyboardSafeView({ style, children, enabled = true, pointerEvents, testID }: KeyboardSafeViewProps) {
+  // Android keeps its keyboardDidShow-driven avoidance exactly as before.
+  const keyboardOnScreen = useIsKeyboardOnScreen();
+  const avoidanceEnabled = enabled && (Platform.OS !== 'ios' || keyboardOnScreen);
   const ref = useRef<ComponentRef<typeof View>>(null);
   const [verticalOffset, setVerticalOffset] = useState(0);
   const { backgroundColor, ...innerStyle } = StyleSheet.flatten(style) ?? {};
@@ -62,7 +88,7 @@ export function KeyboardSafeView({ style, children, enabled = true, pointerEvent
   return (
     <KeyboardAvoidingView
       behavior="padding"
-      enabled={enabled}
+      enabled={avoidanceEnabled}
       keyboardVerticalOffset={verticalOffset}
       onLayout={handleLayout}
       pointerEvents={pointerEvents}
