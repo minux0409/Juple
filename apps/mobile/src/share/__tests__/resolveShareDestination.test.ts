@@ -73,3 +73,11 @@ describe('validateClaimedDestination - the one decision for every path that pres
     expect(await validateClaimedDestination(jest.fn(), 7)).toEqual({ collectionId: 7, unavailable: false });
   });
 });
+
+it('a missing Terms agreement is not an unusable Collection: the check fails and the claim is kept', async () => {
+  const refused = new ApiError('forbidden', 403, 'termsAcceptanceRequired');
+  jest.mocked(getCollection).mockRejectedValue(refused);
+  const request = jest.fn();
+  await expect(resolveShareDestination(request, 5)).rejects.toBe(refused);
+  await expect(validateClaimedDestination(request, 5)).resolves.toEqual({ collectionId: 5, unavailable: false });
+});

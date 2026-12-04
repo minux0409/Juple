@@ -342,9 +342,11 @@ builder.Services.AddScoped<Microsoft.AspNetCore.Authorization.IAuthorizationHand
 // A block between two people stops an interaction wherever a service raises UserBlockedException (comments, hearts, reactions, invitations,
 // joins): one mapping for all controllers instead of a catch in each.
 builder.Services.AddSingleton<Juple.Api.Safety.TermsAcceptanceCache>();
+builder.Services.AddSingleton<Juple.Api.Diagnostics.RequestFailureLogThrottle>();
 builder.Services.AddControllers(options =>
 {
     options.Filters.Add<RequestCapacityExceptionFilter>();
+    options.Filters.Add<Juple.Api.Diagnostics.ErrorCodeCaptureFilter>();
     options.Filters.Add<Juple.Api.Safety.UserBlockedExceptionFilter>();
     // Every authenticated endpoint needs the current Terms (Agreement screen after sign-in); the allowlist is AllowWithoutTermsAcceptance.
     options.Filters.Add<Juple.Api.Safety.RequireTermsAcceptanceFilter>();
@@ -572,6 +574,8 @@ if (requestTimingEnabled)
     app.UseMiddleware<RequestTimingMiddleware>();
 }
 
+// Outermost of the request pipeline, so refusals by authentication, rate limits and timeouts are recorded too.
+app.UseMiddleware<Juple.Api.Diagnostics.RequestFailureLogMiddleware>();
 app.UseHttpsRedirection();
 app.UseCors();
 // Two clock reads around authentication (RequestTimingMarks) - they never run it and change nothing about it.

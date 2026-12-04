@@ -1,6 +1,7 @@
 import { getValidAccessToken } from '../auth/session/authSessionManager';
 import { ApiError } from './ApiError';
 import { requestApi, type ApiRequest, type ApiResponse } from './apiClient';
+import { isTermsRequiredError, reportTermsRequired } from '../safety/termsGate';
 
 /**
  * Authenticated Juple API access with no React dependency, so it can be called
@@ -19,9 +20,16 @@ export type AuthenticatedApiRequest = <T>(
 export async function requestAuthenticatedApi<T>(
   request: Omit<ApiRequest, 'accessToken'>,
 ): Promise<ApiResponse<T>> {
-  // The Terms are accepted once, on the Agreement screen right after sign-in (see safety/useTermsOnboarding): there is no
-  // per-request Terms handling here, and a 403 termsAcceptanceRequired is an ordinary refusal for the caller.
-  return requestAuthenticatedApiOnce<T>(request);
+  // A 403 termsAcceptanceRequired is still the caller's failure - nothing is retried, so a write is never sent twice. It is only
+  // reported, so the Agreement can come back without restarting the app (see safety/useTermsOnboarding).
+  try {
+    return await requestAuthenticatedApiOnce<T>(request);
+  } catch (error) {
+    if (isTermsRequiredError(error)) {
+      reportTermsRequired();
+    }
+    throw error;
+  }
 }
 
 async function requestAuthenticatedApiOnce<T>(

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AppState } from 'react-native';
 import { ApiError } from '../api/ApiError';
+import { isTermsRequiredError } from '../safety/termsGate';
 import { useAuthenticatedApi } from '../api/useAuthenticatedApi';
 import { getCollection } from '../collections/api/collectionsApi';
 import { ConfirmDialog } from '../components/ConfirmDialog';
@@ -37,7 +38,8 @@ export function CollectionShortcutRouter() {
     try {
       await getCollection(request, collectionId);
     } catch (caughtError) {
-      if (caughtError instanceof ApiError && (caughtError.kind === 'notFound' || caughtError.kind === 'forbidden')) {
+      // A missing Terms agreement must never remove the person's shortcut: the Collection is still theirs.
+      if (caughtError instanceof ApiError && (caughtError.kind === 'notFound' || caughtError.kind === 'forbidden') && !isTermsRequiredError(caughtError)) {
         collectionShortcutService.unpin(collectionId).catch(() => undefined);
         setNotice(SHORTCUT_NOTICE_OPEN_UNAVAILABLE);
         return;

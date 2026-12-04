@@ -4,6 +4,7 @@ import { ApiError } from '../api/ApiError';
 import { useAuthenticatedApi } from '../api/useAuthenticatedApi';
 import { acceptTerms, getPublishedTerms, getTermsStatus } from './safetyApi';
 import type { PublishedTermsDocument } from './termsDocument';
+import { setTermsGate, subscribeTermsRequired } from './termsGate';
 
 /**
  * Where the signed-in person stands with the CURRENT Terms (the server's account state, never a device flag):
@@ -26,11 +27,18 @@ export interface TermsOnboarding {
   readonly accept: () => Promise<void>;
   readonly retry: () => void;
   /**
+   * Accepted earlier, but the server now refuses requests for the current Terms (a new version, or enforcement switched on while
+   * the app stayed open). `status` stays 'accepted' so no screen is unmounted; the Agreement is shown over them.
+   */
+  readonly reconsent: boolean;
+  /**
    * Only when no approved text exists in the app language: the person explicitly chooses to read - and then agree to - the Korean
    * original. The Korean document is fetched and shown; the agreement carries its own version, hash and language ('ko').
    */
   readonly readKoreanOriginal: () => void;
 }
+
+const RECHECK_MIN_INTERVAL_MS = 10_000;
 
 export function useTermsOnboarding(enabled: boolean): TermsOnboarding {
   const { i18n } = useTranslation();
@@ -47,6 +55,9 @@ export function useTermsOnboarding(enabled: boolean): TermsOnboarding {
   const version = useRef<string | null>(null);
   const saving = useRef(false);
   const lifetime = useRef({ active: false });
+  const [reconsent, setReconsent] = useState(false);
+  const rechecking = useRef(false);
+  const lastRecheckAt = useRef(0);
   // Read (not depended on) by the status check: the language only decides which TEXT of a still-required version is shown (the
   // effect below). Re-running the status check on a language change used to drop an already-accepted account back to 'checking',
   // which tore down and re-mounted every signed-in screen (RootStack's group) - jumping to Home and crashing Android's native
@@ -60,6 +71,9 @@ export function useTermsOnboarding(enabled: boolean): TermsOnboarding {
     version.current = null;
     saving.current = false;
     setIsSaving(false);
+    setReconsent(false);
+    rechecking.current = false;
+    lastRecheckAt.current = 0;
     if (!enabled) {
       setDocument(null);
       version.current = null;
@@ -104,7 +118,7 @@ export function useTermsOnboarding(enabled: boolean): TermsOnboarding {
   // document of the current language), and a failed fetch is an error exactly like the first one.
   useEffect(() => {
     const current = version.current;
-    if (status !== 'required' || !current || document?.requestedLanguage === language) {
+    if ((status !== 'required' && !reconsent) || !current || document?.requestedLanguage === language) {
       return undefined;
     }
     let active = true;
@@ -116,7 +130,13 @@ export function useTermsOnboarding(enabled: boolean): TermsOnboarding {
         }
       })
       .catch(() => {
-        if (active) {
+        if (!active) {
+          return;
+        }
+        // Mid-session the open screens are never replaced by an error page: the next refusal asks again.
+        if (reconsent) {
+          setReconsent(false);
+        } else {
           setStatus('error');
         }
       });
@@ -125,7 +145,52 @@ export function useTermsOnboarding(enabled: boolean): TermsOnboarding {
     };
     // `document` is deliberately left out: setting it here must not start another fetch.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [status, request, language]);
+  }, [status, request, language, reconsent]);
+
+  // One check at a time, and not again right after one: a burst of 403s shows one Agreement and never loops (the status and
+  // acceptance requests themselves are exempt from the gate on the server).
+  const recheck = useCallback(
+    async (force: boolean) => {
+      const run = lifetime.current;
+      if (!run.active || rechecking.current || (!force && Date.now() - lastRecheckAt.current < RECHECK_MIN_INTERVAL_MS)) {
+        return;
+      }
+      rechecking.current = true;
+      lastRecheckAt.current = Date.now();
+      try {
+        const next = await getTermsStatus(request);
+        if (!next || next.isAccepted) {
+          if (run.active && next) setReconsent(false);
+          return;
+        }
+        const published = await getPublishedTerms(request, next.currentVersion, languageRef.current);
+        if (!run.active || lifetime.current !== run) return;
+        version.current = next.currentVersion;
+        setDocument(published);
+        setSaveFailed(false);
+        setReconsent(true);
+      } catch {
+        // Offline or a server hiccup: nothing changes on screen, the next refusal tries again.
+      } finally {
+        if (lifetime.current === run) rechecking.current = false;
+      }
+    },
+    [request],
+  );
+
+  useEffect(() => {
+    if (status !== 'accepted' || reconsent) {
+      return undefined;
+    }
+    return subscribeTermsRequired(() => {
+      recheck(false).catch(() => undefined);
+    });
+  }, [status, reconsent, recheck]);
+
+  useEffect(() => {
+    setTermsGate({ cleared: status === 'accepted' && !reconsent, reconsent });
+  }, [status, reconsent]);
+  useEffect(() => () => setTermsGate({ cleared: false, reconsent: false }), []);
 
   const accept = useCallback(async () => {
     const current = version.current;
@@ -141,9 +206,11 @@ export function useTermsOnboarding(enabled: boolean): TermsOnboarding {
       if (!run.active || lifetime.current !== run || version.current !== current) return;
       if (result.currentVersion !== current) {
         // The policy changed while this screen was open. Retry fetches the new text/version instead of resending stale consent.
-        setStatus('error');
+        if (reconsent) recheck(true).catch(() => undefined);
+        else setStatus('error');
       } else if (result.isAccepted) {
         setStatus('accepted');
+        setReconsent(false);
       } else {
         setSaveFailed(true);
       }
@@ -151,7 +218,8 @@ export function useTermsOnboarding(enabled: boolean): TermsOnboarding {
       if (!run.active || lifetime.current !== run) return;
       if (error instanceof ApiError && error.kind === 'badRequest') {
         // In particular, a stale Terms version must not trap the member on an endlessly failing submit button.
-        setStatus('error');
+        if (reconsent) recheck(true).catch(() => undefined);
+        else setStatus('error');
       } else {
         setSaveFailed(true);
       }
@@ -161,11 +229,11 @@ export function useTermsOnboarding(enabled: boolean): TermsOnboarding {
         setIsSaving(false);
       }
     }
-  }, [request, document, enabled, language]);
+  }, [request, document, enabled, language, reconsent, recheck]);
 
   const retry = useCallback(() => setAttempt(value => value + 1), []);
   const readKoreanOriginal = useCallback(() => setKoreanOriginal(true), []);
   useEffect(() => setKoreanOriginal(false), [appLanguage]);
 
-  return { status, isSaving, saveFailed, accept, retry, readKoreanOriginal, document };
+  return { status, reconsent, isSaving, saveFailed, accept, retry, readKoreanOriginal, document };
 }

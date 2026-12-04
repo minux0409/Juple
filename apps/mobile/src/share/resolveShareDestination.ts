@@ -1,4 +1,5 @@
 import { ApiError } from '../api/ApiError';
+import { isTermsRequiredError } from '../safety/termsGate';
 import type { AuthenticatedApiRequest } from '../api/useAuthenticatedApi';
 import { getCollection, type Collection } from '../collections/api/collectionsApi';
 import { canAddItemsTo, contentGateOf } from '../collections/collectionAccess';
@@ -24,7 +25,8 @@ export async function resolveShareDestination(request: AuthenticatedApiRequest, 
   try {
     collection = await getCollection(request, collectionId);
   } catch (caughtError) {
-    if (caughtError instanceof ApiError && (caughtError.kind === 'notFound' || caughtError.kind === 'forbidden')) {
+    // A missing Terms agreement says nothing about the Collection: the check simply failed, and the claim is kept.
+    if (caughtError instanceof ApiError && (caughtError.kind === 'notFound' || caughtError.kind === 'forbidden') && !isTermsRequiredError(caughtError)) {
       return { status: 'unusable' };
     }
     throw caughtError;

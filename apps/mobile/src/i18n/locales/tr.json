@@ -1396,7 +1396,8 @@
       "retentionBody": "Hesabınızı tuttuğunuz sürece saklanır; hesabı silmek profil, bağlantılar, koleksiyonlar vb. siler. Bazı kayıtlar (işletim günlükleri en fazla 30 gün, bildirim geçmişi 90 gün vb.) yalnızca Gizlilik Politikası'nda belirtilen süreler boyunca saklanır ve sonra silinir.",
       "refusalTitle": "Reddetme hakkı",
       "refusalBody": "Reddedebilirsiniz. Ancak bu madde hizmetin sunulması için gereklidir; kabul etmezseniz Juple'ı kullanamazsınız."
-    }
+    },
+    "shareTermsRequired": "Kaydetmek için Juple uygulamasında koşulları kabul edin. Paylaştığınız bağlantı saklandı."
   },
   "appearance": {
     "title": "Görünüm",

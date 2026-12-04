@@ -1396,7 +1396,8 @@
       "retentionBody": "Conservées tant que vous gardez votre compte ; la suppression du compte efface votre profil, vos liens, vos collections, etc. Certains enregistrements (journaux de fonctionnement jusqu'à 30 jours, historique des notifications 90 jours, etc.) ne sont conservés que pendant les durées indiquées dans la Politique de confidentialité, puis supprimés.",
       "refusalTitle": "Droit de refus",
       "refusalBody": "Vous pouvez refuser. Toutefois, cet élément est nécessaire à la fourniture du service : sans votre accord, vous ne pouvez pas utiliser Juple."
-    }
+    },
+    "shareTermsRequired": "Pour enregistrer, acceptez les conditions dans l’application Juple. Le lien partagé a été conservé."
   },
   "appearance": {
     "title": "Apparence",

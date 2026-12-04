@@ -1396,7 +1396,8 @@
       "retentionBody": "Mantidos enquanto você mantiver a conta; ao excluir a conta, seu perfil, links, coleções e mais são excluídos. Alguns registros (registros de operação por até 30 dias, histórico de notificações por 90 dias etc.) são mantidos apenas pelos períodos informados na Política de Privacidade e depois excluídos.",
       "refusalTitle": "Direito de recusa",
       "refusalBody": "Você pode recusar. No entanto, este item é necessário para prestar o serviço, portanto, sem o seu aceite você não pode usar o Juple."
-    }
+    },
+    "shareTermsRequired": "Para salvar, aceite os termos no app Juple. O link compartilhado foi guardado."
   },
   "appearance": {
     "title": "Aparência",

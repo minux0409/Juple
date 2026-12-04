@@ -1396,7 +1396,8 @@
       "retentionBody": "Conservati finché mantieni l'account; eliminando l'account vengono eliminati profilo, link, raccolte e altro. Alcuni registri (registri di funzionamento fino a 30 giorni, cronologia delle notifiche 90 giorni, ecc.) sono conservati solo per i periodi indicati nell'Informativa sulla privacy e poi eliminati.",
       "refusalTitle": "Diritto di rifiuto",
       "refusalBody": "Puoi rifiutare. Tuttavia questo elemento è necessario per fornire il servizio, quindi senza il tuo consenso non puoi usare Juple."
-    }
+    },
+    "shareTermsRequired": "Per salvare, accetta i termini nell’app Juple. Il link condiviso è stato conservato."
   },
   "appearance": {
     "title": "Aspetto",

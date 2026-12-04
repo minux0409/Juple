@@ -14,6 +14,7 @@ import { usePullToRefresh } from '../components/PullRefreshControl';
 import { ThemedTextInput } from '../components/ThemedTextInput';
 import { TabScreenSafeArea } from '../components/TabScreenSafeArea';
 import { ApiError } from '../api/ApiError';
+import { isTermsRequiredError } from '../safety/termsGate';
 import { useAuthenticatedApi } from '../api/useAuthenticatedApi';
 import { CenteredEmptyState } from '../components/CenteredEmptyState';
 import { ConfirmDialog } from '../components/ConfirmDialog';
@@ -104,7 +105,8 @@ function todayWindowStartUtc(now: Date): string {
 }
 
 function getInboxErrorMessage(error: unknown, isSave: boolean, t: TFunction): string {
-  if (isHandledSubscriptionRefusal(error)) {
+  // The subscription and Terms refusals are explained by their own screens; what was typed stays as it is.
+  if (isHandledSubscriptionRefusal(error) || isTermsRequiredError(error)) {
     return '';
   }
   if (error instanceof ApiError) {
@@ -129,7 +131,8 @@ function getInboxErrorMessage(error: unknown, isSave: boolean, t: TFunction): st
 }
 
 function getDeleteErrorMessage(error: unknown, t: TFunction): string {
-  if (isHandledSubscriptionRefusal(error)) {
+  // The subscription and Terms refusals are explained by their own screens; what was typed stays as it is.
+  if (isHandledSubscriptionRefusal(error) || isTermsRequiredError(error)) {
     return '';
   }
   if (error instanceof ApiError && error.kind === 'unauthorized') {

@@ -20,6 +20,7 @@ import {
 import { isFcmPlatform } from './fcmPlatform';
 import { emitSocialPushEvent, parseSocialPushEvent } from './pushEvents';
 import { consumePendingPushTarget, setPendingPushTarget } from './pendingPushTarget';
+import { useTermsCleared } from '../safety/termsGate';
 
 /** A tapped Push's data payload as it arrives (untyped, possibly stale or malformed). */
 export type PushTapPayload = Readonly<Record<string, unknown>>;
@@ -50,7 +51,9 @@ export function usePushMessageHandling(): void {
   const { isAuthenticated, userBootstrapStatus } = useAuth();
   const { i18n } = useTranslation();
   const request = useAuthenticatedApi();
-  const isReady = isAuthenticated && userBootstrapStatus === 'ready';
+  // Nothing is read for a member who has not accepted the current Terms: the server would only refuse it (403) every minute.
+  const isTermsCleared = useTermsCleared();
+  const isReady = isAuthenticated && userBootstrapStatus === 'ready' && isTermsCleared;
   const isReadyRef = useRef(isReady);
   isReadyRef.current = isReady;
   const localeRef = useRef(i18n.language);

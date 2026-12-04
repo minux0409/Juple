@@ -1396,7 +1396,8 @@
       "retentionBody": "Được lưu trong thời gian bạn giữ tài khoản; xóa tài khoản sẽ xóa hồ sơ, liên kết, bộ sưu tập, v.v. Một số bản ghi (nhật ký vận hành tối đa 30 ngày, lịch sử thông báo 90 ngày, v.v.) chỉ được lưu trong thời hạn nêu trong Chính sách quyền riêng tư rồi bị xóa.",
       "refusalTitle": "Quyền từ chối",
       "refusalBody": "Bạn có thể từ chối. Tuy nhiên mục này cần thiết để cung cấp dịch vụ, nên nếu không đồng ý bạn không thể dùng Juple."
-    }
+    },
+    "shareTermsRequired": "Hãy đồng ý với điều khoản trong ứng dụng Juple để lưu. Liên kết bạn chia sẻ đã được giữ lại."
   },
   "appearance": {
     "title": "Giao diện",

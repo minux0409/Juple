@@ -1,3 +1,4 @@
+import { setTermsGate } from '../../safety/termsGate';
 import ReactTestRenderer, { act } from 'react-test-renderer';
 import { Platform } from 'react-native';
 import { getMessaging } from '@react-native-firebase/messaging';
@@ -90,6 +91,8 @@ const originalOS = Platform.OS;
 const authenticatedRequest = jest.fn() as unknown as AuthenticatedApiRequest;
 
 beforeEach(() => {
+  // Signed in AND the current Terms accepted: the state in which the bell is read.
+  setTermsGate({ cleared: true, reconsent: false });
   Object.defineProperty(Platform, 'OS', { value: 'ios', configurable: true });
   jest.spyOn(console, 'info').mockImplementation(() => undefined);
 });

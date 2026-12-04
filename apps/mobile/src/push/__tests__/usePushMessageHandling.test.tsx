@@ -1,3 +1,4 @@
+import { setTermsGate } from '../../safety/termsGate';
 import ReactTestRenderer, { act } from 'react-test-renderer';
 import { Platform } from 'react-native';
 import { getInitialNotification, getMessaging, onMessage, onNotificationOpenedApp } from '@react-native-firebase/messaging';
@@ -88,6 +89,8 @@ function readCalls() {
 const originalOS = Platform.OS;
 
 beforeEach(() => {
+  // Signed in AND the current Terms accepted: the state in which the bell is read.
+  setTermsGate({ cleared: true, reconsent: false });
   Object.defineProperty(Platform, 'OS', { value: 'android', configurable: true });
 });
 
@@ -400,5 +403,32 @@ describe('usePushMessageHandling', () => {
     act(() => tapHandler()(coldStart));
     await flush();
     expect(navigationRef.navigate).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('usePushMessageHandling before the Terms are accepted', () => {
+  it('reads no bell count - at start or on the minute - and reads it once after the agreement', async () => {
+    jest.useFakeTimers();
+    setTermsGate({ cleared: false, reconsent: false });
+    mockRequest.mockClear();
+    const counts = () => mockRequest.mock.calls.filter(([request]) => request.path === '/api/v1/notifications/unread-count').length;
+    function Harness() {
+      usePushMessageHandling();
+      return null;
+    }
+    let renderer!: ReactTestRenderer.ReactTestRenderer;
+    await act(async () => {
+      renderer = ReactTestRenderer.create(<Harness />);
+    });
+    await act(async () => {
+      jest.advanceTimersByTime(180_000);
+    });
+    expect(counts()).toBe(0);
+    await act(async () => {
+      setTermsGate({ cleared: true, reconsent: false });
+    });
+    expect(counts()).toBe(1);
+    await act(async () => renderer.unmount());
+    jest.useRealTimers();
   });
 });

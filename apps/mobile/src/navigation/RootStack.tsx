@@ -27,7 +27,8 @@ import { MyCollectionSubmissionsScreen } from '../screens/MyCollectionSubmission
 import { headerTitleWithIcon, screenIcons } from './screenIcons';
 import { Platform } from 'react-native';
 import { flatStackPageOptions, iosHeaderOptions } from './sheetHeader';
-import { TermsAgreementScreen } from '../safety/TermsAgreementScreen';
+import { TermsAgreement } from '../safety/TermsAgreement';
+import { TermsReconsentOverlay } from '../safety/TermsReconsentOverlay';
 import { TermsUnavailable } from '../safety/TermsUnavailable';
 import { useTermsOnboarding } from '../safety/useTermsOnboarding';
 import { FriendsScreen } from '../screens/FriendsScreen';
@@ -308,12 +309,7 @@ export function RootStack() {
         ) : isTermsRequired ? (
           <Stack.Screen name="TermsAgreement" options={{ headerShown: false, gestureEnabled: false }}>
             {() => (
-              <TermsAgreementScreen key={termsOnboarding.document ? termsOnboarding.document.version + termsOnboarding.document.contentHash + termsOnboarding.document.requestedLanguage : "unavailable"} document={termsOnboarding.document}
-                isSaving={termsOnboarding.isSaving}
-                onAccept={() => { termsOnboarding.accept().catch(() => undefined); }}
-                onReadKoreanOriginal={termsOnboarding.readKoreanOriginal}
-                saveFailed={termsOnboarding.saveFailed}
-              />
+              <TermsAgreement terms={termsOnboarding} />
             )}
           </Stack.Screen>
         ) : isBootstrapComplete && termsOnboarding.status === 'error' ? (
@@ -339,12 +335,7 @@ export function RootStack() {
               {...props}
               ready={isReady || (!isInitializing && !isAuthenticated)}
               fallback={isTermsRequired ? (
-                <TermsAgreementScreen key={termsOnboarding.document ? termsOnboarding.document.version + termsOnboarding.document.contentHash + termsOnboarding.document.requestedLanguage : "unavailable"} document={termsOnboarding.document}
-                  isSaving={termsOnboarding.isSaving}
-                  onAccept={() => { termsOnboarding.accept().catch(() => undefined); }}
-                  onReadKoreanOriginal={termsOnboarding.readKoreanOriginal}
-                  saveFailed={termsOnboarding.saveFailed}
-                />
+                <TermsAgreement terms={termsOnboarding} />
               ) : isBootstrapComplete && termsOnboarding.status === 'error' ? (
                 <TermsUnavailable onRetry={termsOnboarding.retry} onSignOut={() => { signOut().catch(() => undefined); }} />
               ) : <StartupProgressScreen />}
@@ -359,7 +350,8 @@ export function RootStack() {
         children), so it's a plain sibling here instead. Gated on isReady because it navigates to
         NewLinkReview, a screen that only exists in the tree above once isReady is true.
       */}
-      {isReady ? <IncomingShareRouter /> : null}
+      {/* A share that arrives while the Agreement is up waits in its queue until it is accepted. */}
+      {isReady && !termsOnboarding.reconsent ? <IncomingShareRouter /> : null}
       {isReady ? <CollectionShortcutRouter /> : null}
       {isReady ? <OnboardingTourLauncher /> : null}
       {isReady ? <TourHost /> : null}
@@ -368,6 +360,7 @@ export function RootStack() {
           welcomed to or to run out of, and nothing extra is requested. */}
       {isReady && isSubscriptionProgramLive ? <WelcomeTrialPrompt /> : null}
       {isReady && isSubscriptionProgramLive ? <TrialEndedPrompt /> : null}
+      {isReady && termsOnboarding.reconsent ? <TermsReconsentOverlay terms={termsOnboarding} /> : null}
     </>
   );
 }

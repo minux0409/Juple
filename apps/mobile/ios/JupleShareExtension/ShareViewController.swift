@@ -287,6 +287,13 @@ final class ShareViewController: UIViewController {
       await MainActor.run {
         picker.setCollections(collections, failed: true)
         picker.setSelected(selected)
+        if Self.isTermsRequired(error) {
+          // Not a Collection problem: say what is needed, and let closing keep the link for the app.
+          saveFailed = true
+          errorLabel.text = ShareStrings.termsRequired
+          errorLabel.isHidden = false
+          closeButton.accessibilityLabel = ShareStrings.closeForLater
+        }
       }
     }
   }
@@ -451,6 +458,7 @@ final class ShareViewController: UIViewController {
 
   private static func createErrorText(_ error: Error) -> String {
     if let error = error as? ShareAPIError {
+      if isTermsRequired(error) { return ShareStrings.termsRequired }
       if error.status == 403, error.code == "subscriptionRequired" { return ShareStrings.subscriptionRequired }
       if error.status == 429 { return ShareStrings.tooManyAttempts }
     }
@@ -518,9 +526,15 @@ final class ShareViewController: UIViewController {
     saveButton.accessibilityTraits = enabled ? .button : [.button, .notEnabled]
   }
 
+  private static func isTermsRequired(_ error: Error) -> Bool {
+    guard let error = error as? ShareAPIError else { return false }
+    return error.status == 403 && error.code == "termsAcceptanceRequired"
+  }
+
   private static func saveErrorText(_ error: Error) -> String {
     if let error = error as? ShareAPIError {
       switch (error.status, error.code) {
+      case (403, "termsAcceptanceRequired"): return ShareStrings.termsRequired
       case (401, _): return ShareStrings.sessionExpired
       case (403, "subscriptionRequired"), (403, "collectionOwnerSubscriptionRequired"): return ShareStrings.subscriptionRequired
       case (429, _): return ShareStrings.tooManyAttempts

@@ -28,6 +28,38 @@ enum SharePalette {
 }
 
 enum ShareStrings {
+  /// 17 languages in code: the extension ships only ko / en .strings files, and the app's other languages must read this one too.
+  /// The same words as the app's agreement.shareTermsRequired.
+  static var termsRequired: String {
+    let preferred = Locale.preferredLanguages.first ?? "en"
+    if preferred.hasPrefix("zh") {
+      let traditional = ["Hant", "-TW", "-HK", "-MO"].contains { preferred.contains($0) }
+      return termsRequiredByLanguage[traditional ? "zh-Hant" : "zh-Hans"]!
+    }
+    let code = String(preferred.prefix(2))
+    return termsRequiredByLanguage[code == "pt" ? "pt-BR" : code] ?? termsRequiredByLanguage["en"]!
+  }
+
+  private static let termsRequiredByLanguage: [String: String] = [
+    "ko": "Juple 앱에서 약관에 동의해야 저장할 수 있어요. 공유한 링크는 보관해 두었어요.",
+    "en": "Agree to the Terms in the Juple app to save. Your shared link has been kept.",
+    "ja": "保存するには、Jupleアプリで利用規約に同意してください。共有したリンクは保管しています。",
+    "zh-Hans": "请在 Juple 应用中同意条款后再保存。你分享的链接已保留。",
+    "zh-Hant": "請在 Juple 應用程式中同意條款後再儲存。你分享的連結已保留。",
+    "es": "Para guardar, acepta los términos en la app de Juple. Hemos conservado el enlace compartido.",
+    "fr": "Pour enregistrer, acceptez les conditions dans l’application Juple. Le lien partagé a été conservé.",
+    "de": "Stimme zum Speichern den Bedingungen in der Juple-App zu. Dein geteilter Link wurde aufbewahrt.",
+    "it": "Per salvare, accetta i termini nell’app Juple. Il link condiviso è stato conservato.",
+    "pt-BR": "Para salvar, aceite os termos no app Juple. O link compartilhado foi guardado.",
+    "vi": "Hãy đồng ý với điều khoản trong ứng dụng Juple để lưu. Liên kết bạn chia sẻ đã được giữ lại.",
+    "th": "โปรดยอมรับข้อกำหนดในแอป Juple เพื่อบันทึก ลิงก์ที่คุณแชร์ถูกเก็บไว้แล้ว",
+    "id": "Setujui ketentuan di aplikasi Juple untuk menyimpan. Tautan yang Anda bagikan sudah disimpan sementara.",
+    "ru": "Чтобы сохранить, примите условия в приложении Juple. Отправленная ссылка не потеряна.",
+    "tr": "Kaydetmek için Juple uygulamasında koşulları kabul edin. Paylaştığınız bağlantı saklandı.",
+    "ar": "للحفظ، وافق على الشروط في تطبيق Juple. تم الاحتفاظ بالرابط الذي شاركته.",
+    "hi": "सहेजने के लिए Juple ऐप में शर्तें स्वीकार करें। आपका शेयर किया गया लिंक सुरक्षित रखा गया है।",
+  ]
+
   static let reading = NSLocalizedString("share.reading", comment: "")
   static let connecting = NSLocalizedString("share.connecting", comment: "")
   static let saving = NSLocalizedString("share.saving", comment: "")

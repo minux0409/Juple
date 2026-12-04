@@ -1396,7 +1396,8 @@
       "retentionBody": "Kept while you keep your account; deleting your account deletes your profile, links, collections, and more. Some records (operation logs up to 30 days, notification history 90 days, and so on) are kept only for the periods stated in the Privacy Policy and then deleted.",
       "refusalTitle": "Right to refuse",
       "refusalBody": "You may refuse. However, this item is required to provide the service, so you cannot use Juple without agreeing."
-    }
+    },
+    "shareTermsRequired": "Agree to the Terms in the Juple app to save. Your shared link has been kept."
   },
   "appearance": {
     "title": "Appearance",

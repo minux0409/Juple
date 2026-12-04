@@ -1396,7 +1396,8 @@
       "retentionBody": "Disimpan selama Anda mempertahankan akun; menghapus akun akan menghapus profil, tautan, koleksi, dan lainnya. Beberapa catatan (log operasional hingga 30 hari, riwayat notifikasi 90 hari, dll.) hanya disimpan selama periode yang tercantum dalam Kebijakan Privasi lalu dihapus.",
       "refusalTitle": "Hak untuk menolak",
       "refusalBody": "Anda dapat menolak. Namun, butir ini diperlukan untuk menyediakan layanan, sehingga tanpa persetujuan Anda tidak dapat menggunakan Juple."
-    }
+    },
+    "shareTermsRequired": "Setujui ketentuan di aplikasi Juple untuk menyimpan. Tautan yang Anda bagikan sudah disimpan sementara."
   },
   "appearance": {
     "title": "Tampilan",

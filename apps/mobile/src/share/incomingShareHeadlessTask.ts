@@ -1,4 +1,7 @@
-import { AppRegistry } from 'react-native';
+import { AppRegistry, Platform, ToastAndroid } from 'react-native';
+import i18n from '../i18n';
+import { loadLanguagePreference, resolveLanguageForPreference } from '../i18n/languagePreference';
+import { isTermsRequiredError } from '../safety/termsGate';
 import NativeIncomingShare from './specs/NativeIncomingShare';
 import { notifyAutoSaveSettled } from './autoSaveInFlight';
 import { resolveIncomingShare } from './resolveIncomingShare';
@@ -65,6 +68,10 @@ type AttemptOutcome =
  * further than this.
  */
 function classifySaveFailure(error: unknown): AttemptOutcome {
+  // Nothing is lost: the share stays queued and opens for review once the Terms are accepted in the app. Never saved by itself.
+  if (isTermsRequiredError(error)) {
+    return 'reviewRequired';
+  }
   if (error instanceof ApiError) {
     // The server's Collection-share-link invariant: nothing to retry or give up on - the app opens the Collection.
     if (error.kind === 'badRequest' && error.code === COLLECTION_SHARE_URL_NOT_SAVABLE_CODE) {
@@ -114,6 +121,15 @@ async function reportOutcome(
   await NativeIncomingShare.reportAttemptOutcome(pendingShareId, outcome);
   // Not saved: the share may now be shown for review (see autoSaveInFlight.ts).
   notifyAutoSaveSettled();
+}
+
+/** Quick Save has no screen of its own, so a short system message says why nothing was saved. In the app's chosen language. */
+async function announceTermsRequired(error: unknown): Promise<void> {
+  if (!isTermsRequiredError(error) || Platform.OS !== 'android') {
+    return;
+  }
+  const t = i18n.getFixedT(resolveLanguageForPreference(await loadLanguagePreference()));
+  ToastAndroid.show(t('agreement.shareTermsRequired'), ToastAndroid.LONG);
 }
 
 /**
@@ -202,6 +218,7 @@ async function incomingShareHeadlessTask(
         errorStatus: error instanceof ApiError ? error.status : undefined,
       });
       await reportOutcome(pendingShareId, classifySaveFailure(error));
+      await announceTermsRequired(error);
       return;
     }
   }
@@ -212,6 +229,7 @@ async function incomingShareHeadlessTask(
     savedEntryId = savedEntry.id;
   } catch (error) {
     const outcome = classifySaveFailure(error);
+    await announceTermsRequired(error);
     // Always on, including Production - API kind/status and the resulting failure classification
     // are the privacy-reviewed allowlist for this log; deliberately no pendingShareId, no raw error
     // message (which could otherwise carry more than kind/status for an unexpected error type), and

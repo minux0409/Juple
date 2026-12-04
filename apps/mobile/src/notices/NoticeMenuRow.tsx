@@ -1,3 +1,4 @@
+import { isTermsReconsentPending } from '../safety/termsGate';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useCallback, useState } from 'react';
@@ -21,7 +22,7 @@ export function NoticeMenuRow() {
       let active = true;
       let generation = 0;
       const refresh = () => {
-        if (AppState.currentState !== 'active') return;
+        if (AppState.currentState !== 'active' || isTermsReconsentPending()) return;
         const own = ++generation;
         noticeGet<{ hasUnread: boolean }>(
           request,

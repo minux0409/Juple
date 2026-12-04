@@ -11,6 +11,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 // back to a non-cryptographic Math.random() on Hermes.
 import { v4 as uuidv4 } from 'uuid';
 import { ApiError } from '../api/ApiError';
+import { isTermsRequiredError } from '../safety/termsGate';
 import { formatSaveOutcomeMessage, needsSaveOutcomeDialog } from '../collections/saveOutcomeMessage';
 import { useAuthenticatedApi } from '../api/useAuthenticatedApi';
 import { validateClaimedDestination } from '../share/resolveShareDestination';
@@ -71,7 +72,8 @@ function isKnownYouTubePlaceholderTitle(url: string, title: string): boolean {
 type Props = NativeStackScreenProps<RootStackParamList, 'NewLinkReview'>;
 
 function getSaveErrorMessage(error: unknown, t: TFunction): string {
-  if (isHandledSubscriptionRefusal(error)) {
+  // The subscription and Terms refusals are explained by their own screens; what was typed stays as it is.
+  if (isHandledSubscriptionRefusal(error) || isTermsRequiredError(error)) {
     return '';
   }
   if (error instanceof ApiError) {

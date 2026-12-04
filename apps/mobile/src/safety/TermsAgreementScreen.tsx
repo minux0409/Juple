@@ -22,6 +22,13 @@ interface TermsAgreementScreenProps {
   readonly onAccept: () => void;
   /** No approved text in the app language: the person chooses to read and agree to the Korean original instead (never automatic). */
   readonly onReadKoreanOriginal?: () => void;
+  /** A link shared from another app is waiting: say that it is kept until the agreement is given. */
+  readonly hasPendingShare?: boolean;
+  /**
+   * Shows the detail inside this screen instead of a system modal: on iOS the mid-session Agreement lives in a full-window overlay,
+   * which a modal cannot be presented from.
+   */
+  readonly inlineDetail?: boolean;
 }
 
 /**
@@ -30,7 +37,7 @@ interface TermsAgreementScreenProps {
  * There is no skip and no way around it (no X, no back to the app): 다음 stays disabled until both are checked. One acceptance (the Terms version) is recorded
  * by the server for the account, so another device or a later sign-in never asks again.
  */
-export function TermsAgreementScreen({ isSaving, saveFailed, onAccept, onReadKoreanOriginal, document }: TermsAgreementScreenProps) {
+export function TermsAgreementScreen({ isSaving, saveFailed, onAccept, onReadKoreanOriginal, document, hasPendingShare, inlineDetail }: TermsAgreementScreenProps) {
   const { t, i18n } = useTranslation();
   const [termsChecked, setTermsChecked] = useState(false);
   const [privacyChecked, setPrivacyChecked] = useState(false);
@@ -57,6 +64,7 @@ export function TermsAgreementScreen({ isSaving, saveFailed, onAccept, onReadKor
         <JupleBrandMark size="medium" style={styles.brand} />
         <Text accessibilityRole="header" style={styles.title}>{t('agreement.title')}</Text>
         <Text style={styles.subtitle}>{t('agreement.subtitle')}</Text>
+        {hasPendingShare ? <Text accessibilityRole="alert" style={styles.subtitle} testID="agreement-pending-share">{t('agreement.shareTermsRequired')}</Text> : null}
         {document && !document.canAccept ? <Text accessibilityRole="alert" style={styles.subtitle}>{t('agreement.documentUnavailable')}</Text> : null}
         {document && !document.canAccept && document.requestedLanguage !== 'ko' && onReadKoreanOriginal ? (
           <Pressable accessibilityRole="button" disabled={isSaving} onPress={onReadKoreanOriginal} style={styles.koreanOriginal} testID="agreement-korean-original">
@@ -129,27 +137,50 @@ export function TermsAgreementScreen({ isSaving, saveFailed, onAccept, onReadKor
         </Pressable>
       </View>
 
-      <AppModal
-        onClose={() => setDetail(null)}
-        size="large"
-        testID="agreement-detail"
-        title={detail === 'privacy' ? t('agreement.privacyName') : t('agreement.termsName')}
-        visible={detail !== null}
-        footer={
-          <Pressable
-            accessibilityRole="link"
-            onPress={() => openFull(legalDocumentLink(detail === 'privacy' ? legalLinks.privacyUrl : legalLinks.termsUrl, document?.requestedLanguage ?? i18n.resolvedLanguage ?? i18n.language, detail === 'terms' ? document?.version : undefined))}
-            style={styles.fullLink}
-            testID="agreement-detail-full"
-          >
-            <Text style={styles.fullLinkLabel}>{detail === 'privacy' ? t('safety.termsViewPrivacy') : t('safety.termsViewTerms')}</Text>
-          </Pressable>
-        }
-      >
-        <ScrollView style={styles.detailScroll}>
-          {detail === 'privacy' ? <PrivacyDetail /> : <TermsDetail document={document} />}
-        </ScrollView>
-      </AppModal>
+      {inlineDetail ? (
+        detail !== null ? (
+          <SafeAreaView style={styles.inlineDetail} testID="agreement-detail">
+            <ScrollView contentContainerStyle={styles.content} style={styles.scroll}>
+              {detail === 'privacy' ? <PrivacyDetail /> : <TermsDetail document={document} />}
+            </ScrollView>
+            <View style={styles.footer}>
+              <Pressable
+                accessibilityRole="link"
+                onPress={() => openFull(legalDocumentLink(detail === 'privacy' ? legalLinks.privacyUrl : legalLinks.termsUrl, document?.requestedLanguage ?? i18n.resolvedLanguage ?? i18n.language, detail === 'terms' ? document?.version : undefined))}
+                style={styles.fullLink}
+                testID="agreement-detail-full"
+              >
+                <Text style={styles.fullLinkLabel}>{detail === 'privacy' ? t('safety.termsViewPrivacy') : t('safety.termsViewTerms')}</Text>
+              </Pressable>
+              <Pressable accessibilityRole="button" onPress={() => setDetail(null)} style={styles.fullLink} testID="agreement-detail-close">
+                <Text style={styles.fullLinkLabel}>{t('common.close')}</Text>
+              </Pressable>
+            </View>
+          </SafeAreaView>
+        ) : null
+      ) : (
+        <AppModal
+          onClose={() => setDetail(null)}
+          size="large"
+          testID="agreement-detail"
+          title={detail === 'privacy' ? t('agreement.privacyName') : t('agreement.termsName')}
+          visible={detail !== null}
+          footer={
+            <Pressable
+              accessibilityRole="link"
+              onPress={() => openFull(legalDocumentLink(detail === 'privacy' ? legalLinks.privacyUrl : legalLinks.termsUrl, document?.requestedLanguage ?? i18n.resolvedLanguage ?? i18n.language, detail === 'terms' ? document?.version : undefined))}
+              style={styles.fullLink}
+              testID="agreement-detail-full"
+            >
+              <Text style={styles.fullLinkLabel}>{detail === 'privacy' ? t('safety.termsViewPrivacy') : t('safety.termsViewTerms')}</Text>
+            </Pressable>
+          }
+        >
+          <ScrollView style={styles.detailScroll}>
+            {detail === 'privacy' ? <PrivacyDetail /> : <TermsDetail document={document} />}
+          </ScrollView>
+        </AppModal>
+      )}
     </SafeAreaView>
   );
 }
@@ -266,6 +297,7 @@ const styles = themedStyles(() => ({
   nextDisabled: { opacity: 0.4 },
   nextLabel: { color: colors.onBrand, fontSize: 16, fontWeight: '700', textAlign: 'center' },
   detailScroll: { flexShrink: 1 },
+  inlineDetail: { backgroundColor: colors.surface, bottom: 0, left: 0, position: 'absolute', right: 0, top: 0 },
   section: { marginBottom: spacing.md },
   sectionTitle: { color: colors.textPrimary, fontSize: 15, fontWeight: '700' },
   sectionBody: { color: colors.textPrimary, fontSize: 14, lineHeight: 21, marginTop: spacing.xs },

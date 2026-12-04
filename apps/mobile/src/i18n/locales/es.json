@@ -1396,7 +1396,8 @@
       "retentionBody": "Se conservan mientras mantengas tu cuenta; al eliminarla se borran tu perfil, enlaces, colecciones y más. Algunos registros (registros de funcionamiento hasta 30 días, historial de notificaciones 90 días, etc.) se conservan solo durante los plazos indicados en la Política de privacidad y luego se eliminan.",
       "refusalTitle": "Derecho a rechazar",
       "refusalBody": "Puedes rechazar. Sin embargo, este punto es necesario para prestar el servicio, por lo que no podrás usar Juple sin aceptarlo."
-    }
+    },
+    "shareTermsRequired": "Para guardar, acepta los términos en la app de Juple. Hemos conservado el enlace compartido."
   },
   "appearance": {
     "title": "Apariencia",

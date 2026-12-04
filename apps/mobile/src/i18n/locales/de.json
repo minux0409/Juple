@@ -1396,7 +1396,8 @@
       "retentionBody": "Gespeichert, solange du dein Konto behältst; mit dem Löschen des Kontos werden Profil, Links, Sammlungen usw. gelöscht. Einige Aufzeichnungen (Betriebsprotokolle bis zu 30 Tage, Benachrichtigungsverlauf 90 Tage usw.) werden nur für die in der Datenschutzerklärung genannten Zeiträume aufbewahrt und danach gelöscht.",
       "refusalTitle": "Recht zur Ablehnung",
       "refusalBody": "Du kannst ablehnen. Dieser Punkt ist jedoch für die Bereitstellung des Dienstes erforderlich; ohne Zustimmung kannst du Juple nicht nutzen."
-    }
+    },
+    "shareTermsRequired": "Stimme zum Speichern den Bedingungen in der Juple-App zu. Dein geteilter Link wurde aufbewahrt."
   },
   "appearance": {
     "title": "Darstellung",
