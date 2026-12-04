@@ -19,9 +19,11 @@ const nextConfig: NextConfig = {
 
   async headers() {
     return [
-      // Everything is link-only and noindex, except the public legal pages (Google Play needs to open and index them) and the
-      // MSAL redirect bridge (same headers, but frameable by this origin for silent token renewal - see securityHeaders.ts).
-      { source: `/:path((?!(?:${legalPathGroup}|${authCallbackPath})(?:/|$)).*)`, headers: [...securityHeaders] },
+      // Everything is link-only and noindex, except the public home "/" and the public legal pages (search engines and Google Play
+      // need to open and index them) and the MSAL redirect bridge (same headers, but frameable by this origin for silent token
+      // renewal - see securityHeaders.ts). `.+` keeps "/" itself out of the first rule; it gets the indexable headers below.
+      { source: `/:path((?!(?:${legalPathGroup}|${authCallbackPath})(?:/|$)).+)`, headers: [...securityHeaders] },
+      { source: '/', headers: [...legalSecurityHeaders] },
       ...legalPages.map(page => ({ source: `/${page}`, headers: [...legalSecurityHeaders] })),
       { source: `/${authCallbackPath}`, headers: [...authCallbackSecurityHeaders] },
     ];

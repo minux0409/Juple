@@ -1,10 +1,11 @@
 import type { Metadata } from 'next';
 import { cookies, headers } from 'next/headers';
 import { LANGUAGE_COOKIE } from '../../lib/appI18n';
-import { getDictionary, resolvePublicLocale } from '../../lib/i18n';
+import { DEFAULT_GOOGLE_PLAY_URL } from '../../lib/appDownload';
+import { resolvePublicLocale } from '../../lib/i18n';
 import { resolveClientPlatform } from '../../lib/platform';
 import { planLandingStore } from '../../lib/publicLanding';
-import { buildSiteMetadata } from '../../lib/siteMetadata';
+import { buildHomeMetadata, buildHomeStructuredData } from '../../lib/siteMetadata';
 import { storeConfig } from '../../lib/storeConfig';
 import { JupleLanding } from '../_components/JupleLanding';
 
@@ -14,14 +15,20 @@ import { JupleLanding } from '../_components/JupleLanding';
  */
 export const dynamic = 'force-dynamic';
 
+// The same indexable home metadata as "/" (it is "/" in public-only mode; canonical "/", and robots.txt keeps /welcome itself uncrawled).
 export async function generateMetadata(): Promise<Metadata> {
-  const dict = getDictionary(resolvePublicLocale((await cookies()).get(LANGUAGE_COOKIE)?.value, (await headers()).get('accept-language')));
-  return buildSiteMetadata(dict.landingDescription, '/');
+  return buildHomeMetadata(resolvePublicLocale((await cookies()).get(LANGUAGE_COOKIE)?.value, (await headers()).get('accept-language')));
 }
 
 export default async function WelcomePage() {
   const requestHeaders = await headers();
   const locale = resolvePublicLocale((await cookies()).get(LANGUAGE_COOKIE)?.value, requestHeaders.get('accept-language'));
   const store = planLandingStore({ platform: resolveClientPlatform(requestHeaders.get('user-agent')), googlePlayUrl: storeConfig.googlePlayUrl });
-  return <JupleLanding locale={locale} store={store} />;
+  const structuredData = buildHomeStructuredData({ googlePlayUrl: storeConfig.googlePlayUrl ?? DEFAULT_GOOGLE_PLAY_URL, appStoreUrl: storeConfig.appStoreUrl ?? null });
+  return (
+    <>
+      <script dangerouslySetInnerHTML={{ __html: structuredData }} type="application/ld+json" />
+      <JupleLanding locale={locale} store={store} />
+    </>
+  );
 }

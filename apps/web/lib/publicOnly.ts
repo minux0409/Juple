@@ -24,6 +24,7 @@ const PUBLIC_EXACT_PATHS = new Set([
   '/terms',
   '/account-deletion',
   '/robots.txt',
+  '/sitemap.xml',
   '/icon.png',
   '/apple-icon.png',
   '/favicon.ico',

@@ -483,7 +483,7 @@ export function AppRoot({
       return <CenteredMessage message={dictionary.configMissingMessage} title={dictionary.configMissingTitle} />;
     }
     if (status === 'signedOut') {
-      return <Landing businessFacts={businessFacts} dictionary={dictionary} language={language} notice={notice} onSignIn={signIn} />;
+      return <Landing businessFacts={businessFacts} dictionary={dictionary} download={appDownload} language={language} notice={notice} onSignIn={signIn} />;
     }
     if (status === 'bootstrapFailed') {
       return (

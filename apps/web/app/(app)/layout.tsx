@@ -6,7 +6,9 @@ import { readWebAppConfig, WEB_APP_CONFIG_ENV } from '../../lib/webAppConfig';
 import { readLegalOperatorConfig } from '../../lib/legalConfig';
 import { localizedBusinessFacts } from '../../lib/businessFacts';
 import { isInAppBrowser, resolveAppDownload, resolveMobileOs } from '../../lib/appDownload';
+import { buildHomeStructuredData } from '../../lib/siteMetadata';
 import { AppRoot } from './AppRoot';
+import { HomeStructuredData } from './HomeStructuredData';
 
 /**
  * The signed-in Juple Web app (/, /archive, /collections, /items, /me). Rendered per request so the sign-in configuration is read from
@@ -35,18 +37,21 @@ export default async function SignedInAppLayout({ children, modal }: { children:
   const mobileOs = resolveMobileOs(requestHeaders.get('user-agent'));
 
   return (
-    <AppRoot
-      appDownload={appDownload}
-      inAppBrowser={isInAppBrowser(requestHeaders.get('user-agent'))}
-      mobileOs={mobileOs}
-      config={result.ok ? result.config : null}
-      dictionary={dictionary}
-      language={language}
-      languagePreference={preference}
-      businessFacts={businessFacts}
-    >
-      {children}
-      {modal}
-    </AppRoot>
+    <>
+      <HomeStructuredData json={buildHomeStructuredData(appDownload)} />
+      <AppRoot
+        appDownload={appDownload}
+        inAppBrowser={isInAppBrowser(requestHeaders.get('user-agent'))}
+        mobileOs={mobileOs}
+        config={result.ok ? result.config : null}
+        dictionary={dictionary}
+        language={language}
+        languagePreference={preference}
+        businessFacts={businessFacts}
+      >
+        {children}
+        {modal}
+      </AppRoot>
+    </>
   );
 }

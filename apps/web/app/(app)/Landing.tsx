@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
+import type { AppDownload } from '../../lib/appDownload';
 import type { AppDictionary, AppLanguage } from '../../lib/appI18n';
 import { legalDocumentLink } from '../../lib/legalDocumentPolicy.generated';
 import { BrandIcon } from './BrandIcon';
@@ -21,12 +22,15 @@ export function Landing({
   onSignIn,
   businessFacts,
   language = 'ko',
+  download,
 }: {
   readonly dictionary: AppDictionary;
   readonly notice: string | null;
   readonly onSignIn: () => void;
   readonly businessFacts: readonly BusinessFact[];
   readonly language?: AppLanguage;
+  /** The official store listings (lib/appDownload.ts): plain links in the footer, so visitors and crawlers can reach both apps. */
+  readonly download?: AppDownload;
 }) {
   const [businessOpen, setBusinessOpen] = useState(false);
   const features = [
@@ -69,6 +73,8 @@ export function Landing({
             <Link href={legalDocumentLink('/privacy', language)!}>{dictionary.privacyLink}</Link>
             <Link href={legalDocumentLink('/terms', language)!}>{dictionary.termsLink}</Link>
             <Link href={legalDocumentLink('/account-deletion', language)!}>{dictionary.accountDeletionLink}</Link>
+            {download ? <a data-store="google-play" href={download.googlePlayUrl} rel="noopener noreferrer" target="_blank">{dictionary.appGooglePlay}</a> : null}
+            {download?.appStoreUrl ? <a data-store="app-store" href={download.appStoreUrl} rel="noopener noreferrer" target="_blank">{dictionary.appAppStore}</a> : null}
             {businessFacts.length > 0 ? <button onClick={() => setBusinessOpen(true)} type="button">{dictionary.businessInfo}</button> : null}
           </nav>
         </footer>

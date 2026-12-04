@@ -14,7 +14,10 @@ export const securityHeaders: readonly { readonly key: string; readonly value: s
   { key: 'Strict-Transport-Security', value: 'max-age=31536000' },
 ];
 
-/** The public legal pages (/privacy, /terms, /account-deletion) are meant to be found, so they get every header above EXCEPT the noindex one. */
+/**
+ * The public home "/" and the legal pages (/privacy, /terms, /account-deletion) are meant to be found, so they get every header above
+ * EXCEPT the noindex one.
+ */
 export const legalSecurityHeaders: readonly { readonly key: string; readonly value: string }[] = securityHeaders.filter(
   header => header.key !== 'X-Robots-Tag',
 );
