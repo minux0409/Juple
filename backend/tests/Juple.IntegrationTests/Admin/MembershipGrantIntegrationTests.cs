@@ -95,6 +95,60 @@ public sealed class MembershipGrantIntegrationTests
     }
 
     [Fact]
+    public async Task Active_grant_survives_a_refunded_store_purchase_and_an_ended_trial()
+    {
+        // The reported account's shape: official trial ended, the store purchase was refunded, an operator grant runs until 2070.
+        var now = new DateTimeOffset(2026, 12, 7, 3, 0, 0, TimeSpan.Zero);
+        var trialStart = now.AddDays(-40);
+        var trialEnd = now.AddDays(-10);
+        var grantEnd = new DateTimeOffset(2070, 11, 30, 15, 19, 0, TimeSpan.Zero);
+        await using var db = Open();
+        await using var transaction = await db.Database.BeginTransactionAsync();
+        var target = new User("ko-KR", "Asia/Seoul", null, trialStart, trialStart);
+        var owner = new User("ko-KR", "Asia/Seoul", null, now, now);
+        db.Users.AddRange(target, owner);
+        await db.SaveChangesAsync();
+        db.AdminUsers.Add(new AdminUser(owner.Id, AdminRole.Owner, null, now));
+        await db.Users.Where(user => user.Id == target.Id).ExecuteUpdateAsync(set => set
+            .SetProperty(user => user.MembershipTrialStartedAtUtc, trialStart)
+            .SetProperty(user => user.MembershipTrialEndsAtUtc, trialEnd));
+        var refunded = new StorePurchase(target.Id, StoreSource.AppStore, "juple_monthly",
+            System.Security.Cryptography.RandomNumberGenerator.GetBytes(32), [1], trialStart);
+        refunded.ApplyVerified(new(StorePurchaseState.Revoked, EntitlementReason.Refunded, now.AddDays(-3), false, false, now.AddDays(1)), "monthly", now.AddDays(-20), now.AddDays(-3));
+        db.StorePurchases.Add(refunded);
+        await db.SaveChangesAsync();
+        var grants = new MembershipGrantStore(db);
+        Assert.Equal(MembershipWriteResult.Saved, await grants.GrantAsync(
+            new(Guid.NewGuid(), target.Id, MembershipGrantKind.Complimentary, owner.Id, now.AddDays(-1), now.AddDays(-1), grantEnd, "Support"), default));
+
+        var options = new BillingOptions { ProgramEnabled = true, ProgramStartAtUtc = trialStart,
+            TrialIdentityHashKey = Convert.ToBase64String(System.Security.Cryptography.RandomNumberGenerator.GetBytes(32)) };
+        var accessStore = new EntitlementStore(db);
+        var entitlement = await new EntitlementService(options, accessStore, new TrialIdentityHasher(options), new FixedClock(now), grants)
+            .GetForUserAsync(target.Id);
+
+        // The server already treats the account as live: writes are allowed and the grant end is sent to the app.
+        Assert.Equal(EntitlementStatus.Active, entitlement.Status);
+        Assert.True(entitlement.CanWrite);
+        Assert.Null(entitlement.AccessFrozenAtUtc);
+        Assert.Equal(grantEnd, entitlement.ComplimentaryAccessEndsAtUtc);
+        Assert.Equal(trialEnd, entitlement.TrialEndsAtUtc);
+
+        // The Admin's effective line agrees and names the grant as the source.
+        var summary = EffectiveAccessSummary.Describe(true, new TrialWindow(trialStart, trialEnd),
+            await accessStore.GetPurchaseAccessAsync(target.Id), await grants.GetComplimentaryAsync(target.Id, now, default), now);
+        Assert.Equal(EntitlementStatus.Active, summary.Status);
+        Assert.Equal(EffectiveAccessSource.Complimentary, summary.Source);
+        Assert.Equal(grantEnd, summary.AccessEndsAtUtc);
+
+        // Nothing was rewritten: the refund stays a refund, the trial keeps its window.
+        var purchase = Assert.Single(await accessStore.GetOwnedPurchasesAsync(target.Id));
+        Assert.Equal(StorePurchaseState.Revoked, purchase.State);
+        var stored = await db.Users.AsNoTracking().SingleAsync(user => user.Id == target.Id);
+        Assert.Equal((trialStart, trialEnd), (stored.MembershipTrialStartedAtUtc, stored.MembershipTrialEndsAtUtc));
+    }
+
+    [Fact]
     public async Task Owner_can_manage_own_preview_but_cannot_grant_or_revoke_own_complimentary_access()
     {
         var now = DateTimeOffset.UtcNow;

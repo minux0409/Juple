@@ -59,6 +59,8 @@ export function getResponsiveColumnCount(window: WindowSize, surface: GridSurfac
 export const SAVED_LINK_GRID_SURFACE: GridSurface = { phone: 2, minTabletColumns: 3, maxColumns: 6, minCellWidth: 180 };
 export const SAVED_LINK_IMAGE_SURFACE: GridSurface = { phone: 3, minTabletColumns: 5, maxColumns: 8, minCellWidth: 110 };
 export const COLLECTION_TILE_SURFACE: GridSurface = { phone: 4, minTabletColumns: 5, maxColumns: 8, minCellWidth: 110 };
+/** Large Collection cards (the Collections tab's third view): phone 2 - each picture about the area of 2 x 2 small tiles; >= 180dp, 3..6. */
+export const COLLECTION_LARGE_SURFACE: GridSurface = { phone: 2, minTabletColumns: 3, maxColumns: 6, minCellWidth: 180 };
 
 /** The link-column counts a row builder lays its lines out with (pure builders take this instead of reading the window). */
 export interface SavedLinkColumns {
@@ -93,6 +95,12 @@ export function useSavedLinkColumns(): SavedLinkColumns {
 export function useCollectionTileColumns(maxContentWidth: number = Number.POSITIVE_INFINITY): number {
   const { width, height, contentWidth } = useLayoutWindow();
   return getResponsiveColumnCount({ width, height }, COLLECTION_TILE_SURFACE, Math.min(maxContentWidth, contentWidth));
+}
+
+/** The large Collection cards' columns (see COLLECTION_LARGE_SURFACE), from the same window and content width as the small tiles. */
+export function useCollectionLargeColumns(): number {
+  const { width, height, contentWidth } = useLayoutWindow();
+  return getResponsiveColumnCount({ width, height }, COLLECTION_LARGE_SURFACE, contentWidth);
 }
 
 /** One cell's width as a share of its row: `100 / columns` percent (2 -> '50%', exactly what the 2-column cells always used). */

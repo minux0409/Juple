@@ -20,6 +20,7 @@ namespace Juple.Api.Controllers.Admin;
 public sealed class AdminMembershipController(
     IAdminMembershipStore membership,
     IEntitlementStore entitlements,
+    IMembershipGrantReader grants,
     BillingOptions options,
     TimeProvider timeProvider) : ControllerBase
 {
@@ -72,6 +73,7 @@ public sealed class AdminMembershipController(
         var configuredPreview = options.PurchasePreviewUserIds.Contains(target.UserId);
         var managedPreview = history.Any(row => row.Kind == "preview" && row.Status == "active");
         var store = StoreSubscriptionOwnership.From(await entitlements.GetOwnedPurchasesAsync(target.UserId, cancellationToken), now);
+        var effective = await DescribeEffectiveAsync(target.UserId, now, cancellationToken);
         var actor = AdminRequestContext.GetRequired(HttpContext);
         return Ok(new
         {
@@ -82,6 +84,26 @@ public sealed class AdminMembershipController(
             membershipOffered = options.ProgramEnabled || configuredPreview || managedPreview,
             complimentaryEndsAtUtc = history.Where(row => row.Kind == "complimentary" && row.Status == "active").Max(row => row.EndsAtUtc),
             storeSubscription = CurrentUserBootstrapController.StoreSubscriptionResponse.From(store),
+            effectiveAccess = new
+            {
+                status = effective.Status switch
+                {
+                    EntitlementStatus.Trial => "trial",
+                    EntitlementStatus.Active => "active",
+                    EntitlementStatus.GracePeriod => "gracePeriod",
+                    EntitlementStatus.Expired => "expired",
+                    _ => null,
+                },
+                canWrite = effective.CanWrite,
+                source = effective.Source switch
+                {
+                    EffectiveAccessSource.StoreSubscription => "storeSubscription",
+                    EffectiveAccessSource.Complimentary => "complimentary",
+                    EffectiveAccessSource.Trial => "trial",
+                    _ => null,
+                },
+                accessEndsAtUtc = effective.AccessEndsAtUtc,
+            },
             canEdit = actor.Role == AdminRole.Owner && actor.UserId != target.UserId,
             canEditPreview = actor.Role == AdminRole.Owner,
             canEditComplimentary = actor.Role == AdminRole.Owner && actor.UserId != target.UserId,
@@ -137,6 +159,16 @@ public sealed class AdminMembershipController(
     }
 
     public sealed record RevokeRequest(string? Reason);
+
+    /// <summary>The same access decision the person's app receives, read without settling a trial or writing anything.</summary>
+    private async Task<EffectiveAccessSummary> DescribeEffectiveAsync(long userId, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        var state = await entitlements.GetUserStateAsync(userId, cancellationToken);
+        TrialWindow? trial = state is { MembershipTrialStartedAtUtc: { } started, MembershipTrialEndsAtUtc: { } ends } ? new TrialWindow(started, ends) : null;
+        var purchases = await entitlements.GetPurchaseAccessAsync(userId, cancellationToken);
+        var complimentary = await grants.GetComplimentaryAsync(userId, now, cancellationToken);
+        return EffectiveAccessSummary.Describe(options.ProgramEnabled, trial, purchases, complimentary, now);
+    }
 
     private static bool ValidReason(string? reason) => reason is { Length: > 0 and <= 512 };
 

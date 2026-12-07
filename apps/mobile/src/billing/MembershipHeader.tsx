@@ -3,7 +3,7 @@ import { Text, View } from 'react-native';
 import { GradientPill } from '../components/GradientPill';
 import { ProgressBar } from '../components/ProgressBar';
 import { cardShadow, colors, radii, spacing, themedStyles } from '../theme/tokens';
-import type { MembershipBadge, TrialProgress } from './membershipModel';
+import type { ComplimentaryProgress, MembershipBadge, TrialProgress } from './membershipModel';
 
 /** "Juple Membership", its line, and the one status badge (when there is a status to show). */
 export function MembershipHeader({ badge }: { readonly badge: MembershipBadge | null }) {
@@ -13,8 +13,8 @@ export function MembershipHeader({ badge }: { readonly badge: MembershipBadge | 
       <Text accessibilityRole="header" lineBreakStrategyIOS="hangul-word" maxFontSizeMultiplier={1.5} style={styles.heroTitle}>{t('membership.heroTitle')}</Text>
       <Text lineBreakStrategyIOS="hangul-word" style={styles.heroSubtitle}>{t('membership.heroSubtitle')}</Text>
       {badge ? (
-        <View style={[styles.badge, badge === 'member' || badge === 'trial' ? styles.badgeLive : badge === 'pending' ? styles.badgePending : styles.badgeEnded]} testID={`membership-badge-${badge}`}>
-          <Text lineBreakStrategyIOS="hangul-word" numberOfLines={2} style={[styles.badgeLabel, badge === 'member' || badge === 'trial' ? styles.badgeLabelLive : styles.badgeLabelQuiet]}>{t(`membership.badge.${badge}`)}</Text>
+        <View style={[styles.badge, badge === 'member' || badge === 'trial' || badge === 'complimentary' ? styles.badgeLive : badge === 'pending' ? styles.badgePending : styles.badgeEnded]} testID={`membership-badge-${badge}`}>
+          <Text lineBreakStrategyIOS="hangul-word" numberOfLines={2} style={[styles.badgeLabel, badge === 'member' || badge === 'trial' || badge === 'complimentary' ? styles.badgeLabelLive : styles.badgeLabelQuiet]}>{t(`membership.badge.${badge}`)}</Text>
         </View>
       ) : null}
     </View>
@@ -49,6 +49,24 @@ export function TrialPeriodCard({ trial }: { readonly trial: TrialProgress }) {
       </View>
       <Text lineBreakStrategyIOS="hangul-word" style={styles.trialEnds} testID="membership-trial-ends">{t('membership.trialCard.endsOn', { date: endsOn })}</Text>
       <Text lineBreakStrategyIOS="hangul-word" style={styles.trialBody}>{t('membership.trialCard.body')}</Text>
+    </View>
+  );
+}
+
+/**
+ * The free membership Juple granted (Admin): how many days are left and the day it ends, in the person's language (grouped digits, so a
+ * grant that runs for decades still reads naturally). Kept apart from the trial card so the two are never confused.
+ */
+export function ComplimentaryAccessCard({ access }: { readonly access: ComplimentaryProgress }) {
+  const { t, i18n } = useTranslation();
+  const endsOn = new Intl.DateTimeFormat(i18n.language, { year: 'numeric', month: 'long', day: 'numeric' }).format(new Date(access.endsAtUtc));
+  const days = new Intl.NumberFormat(i18n.language).format(access.daysLeft);
+  return (
+    <View style={styles.trialCard} testID="membership-complimentary-card">
+      <Text lineBreakStrategyIOS="hangul-word" style={styles.trialDays} testID="membership-complimentary-days">
+        {access.daysLeft > 1 ? t('membership.complimentaryCard.daysLeft', { days }) : t('membership.complimentaryCard.oneDayLeft')}
+      </Text>
+      <Text lineBreakStrategyIOS="hangul-word" style={styles.trialEnds} testID="membership-complimentary-ends">{t('membership.complimentaryCard.endsOn', { date: endsOn })}</Text>
     </View>
   );
 }

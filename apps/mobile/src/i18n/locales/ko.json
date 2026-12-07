@@ -16,6 +16,7 @@
     "viewGrid": "그리드 보기",
     "viewImage": "이미지 보기",
     "viewCompact": "촘촘한 그리드 보기",
+    "viewLargeGrid": "큰 그리드 보기",
     "save": "저장",
     "saving": "저장 중...",
     "cancel": "취소",
@@ -1763,7 +1764,8 @@
       "member": "멤버십 이용 중",
       "trialEnded": "무료 이용 종료",
       "expired": "구독 만료",
-      "pending": "결제 확인 중"
+      "pending": "결제 확인 중",
+      "complimentary": "무료 멤버십 활성"
     },
     "trialCard": {
       "title": "Juple 무료 체험",
@@ -1773,6 +1775,11 @@
       "endsOn": "무료 이용 종료일: {{date}}",
       "body": "남은 기간 동안 Juple의 기능을 자유롭게 이용하세요.",
       "progressA11y": "무료 이용 기간 {{percent}}% 지남"
+    },
+    "complimentaryCard": {
+      "daysLeft": "무료 이용 기간이 {{days}}일 남았어요!",
+      "oneDayLeft": "무료 이용 기간이 1일 남았어요!",
+      "endsOn": "{{date}}까지 무료로 이용할 수 있어요."
     },
     "noPaymentNeeded": {
       "title": "지금은 결제하지 않아도 괜찮아요",

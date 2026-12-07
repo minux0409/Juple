@@ -2,10 +2,10 @@ import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View, type StyleProp, type ViewStyle } from 'react-native';
 import { Pressable } from './Pressable';
-import type { SavedLinkViewMode, TrashViewMode } from '../settings/viewModePreference';
+import type { CollectionViewMode, SavedLinkViewMode, TrashViewMode } from '../settings/viewModePreference';
 import { colors, radii, themedStyles } from '../theme/tokens';
 
-type ToggleMode = SavedLinkViewMode | TrashViewMode;
+type ToggleMode = SavedLinkViewMode | TrashViewMode | CollectionViewMode;
 
 interface ViewModeToggleProps<Mode extends ToggleMode> {
   readonly value: Mode;
@@ -14,6 +14,8 @@ interface ViewModeToggleProps<Mode extends ToggleMode> {
   readonly showImage?: boolean;
   /** Adds the third, compact 3-column Grid option (deleted links only), drawn with the same nine-block glyph as Image view. */
   readonly showCompact?: boolean;
+  /** Adds the third, large 2-column Grid option (the Collections tab only), drawn with the same nine-block glyph as Image view. */
+  readonly showLarge?: boolean;
   /** Use the Home/Archive option width and stretch to the adjacent search field's natural height. */
   readonly matchSearchHeight?: boolean;
   /** Keeps the grouped container, but marks the chosen option with a soft-brand background (unchosen ones stay bare icons). */
@@ -35,9 +37,9 @@ function ImageGlyph({ selected }: { readonly selected: boolean }) {
 }
 
 /** Compact List / Grid (/ Image) presentation switch shared by link and Collection screens. */
-export function ViewModeToggle<Mode extends ToggleMode = ToggleMode>({ value, onChange, showImage = false, showCompact = false, matchSearchHeight = false, tinted = false, style }: ViewModeToggleProps<Mode>) {
+export function ViewModeToggle<Mode extends ToggleMode = ToggleMode>({ value, onChange, showImage = false, showCompact = false, showLarge = false, matchSearchHeight = false, tinted = false, style }: ViewModeToggleProps<Mode>) {
   const { t } = useTranslation();
-  const hasThird = showImage || showCompact;
+  const hasThird = showImage || showCompact || showLarge;
   const option = (mode: ToggleMode, label: string, glyph: ReactElement) => (
     <Pressable
       accessibilityLabel={label}
@@ -55,6 +57,7 @@ export function ViewModeToggle<Mode extends ToggleMode = ToggleMode>({ value, on
     {option('grid', t('common.viewGrid'), <GridGlyph selected={value === 'grid'} />)}
     {showImage ? option('image', t('common.viewImage'), <ImageGlyph selected={value === 'image'} />) : null}
     {showCompact ? option('compact', t('common.viewCompact'), <ImageGlyph selected={value === 'compact'} />) : null}
+    {showLarge ? option('large', t('common.viewLargeGrid'), <ImageGlyph selected={value === 'large'} />) : null}
   </View>;
 }
 

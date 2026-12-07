@@ -59,7 +59,7 @@ import { useToastBottomAnchor } from '../components/useToastBottomAnchor';
 import { ViewModeToggle } from '../components/ViewModeToggle';
 import { AddIconButton } from '../components/AddIconButton';
 import { AnimatedFlatList, CollapsibleHeaderLayout } from '../components/CollapsibleHeaderLayout';
-import { useViewModePreference } from '../settings/viewModePreference';
+import { useViewModePreference, type CollectionViewMode } from '../settings/viewModePreference';
 import { DEFAULT_COLLECTION_COLOR, type CollectionColorValue } from '../collections/collectionColors';
 import { DEFAULT_COLLECTION_ICON, type CollectionIconKey } from '../collections/collectionIcons';
 import { CollectionNameLabel } from '../collections/CollectionNameLabel';
@@ -71,7 +71,12 @@ import type { CollectionsStackParamList } from '../navigation/CollectionsStack';
 import { cardShadow, collectionFilterColors, colors, minTouchTarget, radii, spacing, themedStyles } from '../theme/tokens';
 import { TOUR_TARGETS } from '../tour/tourGuides';
 import { useTourTarget } from '../tour/tourTargets';
-import { gridListKey, useCollectionTileColumns } from '../layout/responsiveGrid';
+import { gridListKey, useCollectionLargeColumns, useCollectionTileColumns } from '../layout/responsiveGrid';
+import { CollectionParticipantStrip } from '../collections/CollectionParticipantStrip';
+import type { SelfParticipant } from '../collections/participantsWithSelf';
+import { getMyProfile, type UserProfile } from '../api/profileApi';
+import { COLLECTION_LARGE_PEOPLE, COLLECTION_LARGE_PICTURE_RADIUS, collectionLargeCardStyles, collectionLargeCellPadding, collectionLargePictureSize } from '../collections/collectionLargeCard';
+import { useLayoutWindow } from '../layout/safeAreaSides';
 import { SearchField } from '../components/SearchField';
 import { useAppToast } from '../components/AppToast';
 import { isHttpUrl } from '../share/resolveIncomingShare';
@@ -224,7 +229,48 @@ export function CollectionsScreen() {
   const tabBarHeight = useBottomTabBarHeight();
   useToastBottomAnchor(tabBarHeight);
   const { viewMode, changeViewMode } = useViewModePreference('categoryViewMode', 'grid');
+  // The signed-in person's profile, read at most ONCE per visit of this screen and shared by everything here that needs it (the large
+  // cards' people row and the long-press hint's person key): the first caller starts the existing profile read, later callers get the
+  // same request or its answer. Forgotten when the screen loses focus (the next visit reads again - the usual refresh), and it lives
+  // only in this screen instance, which is unmounted on sign-out, so another account never sees it. A failed read stays failed for the
+  // visit (no retry loop); both users just go without it.
+  const profileReadRef = useRef<Promise<UserProfile> | null>(null);
+  const readMyProfile = useCallback(() => {
+    profileReadRef.current ??= getMyProfile(authenticatedRequest);
+    return profileReadRef.current;
+  }, [authenticatedRequest]);
+  useFocusEffect(
+    useCallback(() => () => {
+      profileReadRef.current = null;
+    }, []),
+  );
+  // The large cards draw the signed-in person among a shared Collection's people (as the Web does), from that one read - never per
+  // Collection; without it only the others are drawn.
+  const [selfProfile, setSelfProfile] = useState<SelfParticipant | null>(null);
+  const isLargeView = viewMode === 'large';
+  useFocusEffect(
+    useCallback(() => {
+      if (!isLargeView) {
+        return undefined;
+      }
+      let isActive = true;
+      readMyProfile()
+        .then(profile => {
+          if (isActive) {
+            setSelfProfile(profile);
+          }
+        })
+        .catch(() => undefined);
+      return () => {
+        isActive = false;
+      };
+    }, [isLargeView, readMyProfile]),
+  );
   const gridColumns = useCollectionTileColumns();
+  const largeColumns = useCollectionLargeColumns();
+  // List: one card per line; Grid: the small tiles; 큰 그리드: the large cards - one column count per mode, never mixed.
+  const listColumns = viewMode === 'grid' ? gridColumns : viewMode === 'large' ? largeColumns : 1;
+  const isMultiColumn = viewMode !== 'list';
   // The tile row's width - the content width less the list's padding - for the tiles and their skeletons (see gridRowWidth).
   const gridRowWidth = useScreenGridRowWidth(styles.content);
 
@@ -588,7 +634,7 @@ export function CollectionsScreen() {
     if (suggestionsOpen) {
       measureOverlay();
     }
-  }, [suggestionsOpen, measureOverlay, filter, viewMode, gridColumns, searchTerm]);
+  }, [suggestionsOpen, measureOverlay, filter, viewMode, gridColumns, largeColumns, searchTerm]);
 
   useEffect(() => {
     const show = Keyboard.addListener('keyboardDidShow', event => setKeyboardTop(event.endCoordinates.screenY));
@@ -767,7 +813,19 @@ export function CollectionsScreen() {
   const isActiveInitialLoading = !activeList.isLoaded && isLoading && !error;
   // Where cards are about to appear - only while that request is actually on its way.
   const renderSkeletons = (rows: number, testID: string) =>
-    viewMode === 'grid' ? (
+    viewMode === 'large' ? (
+      <View style={styles.skeletonGrid} testID={testID}>
+        {Array.from({ length: rows * largeColumns }, (_, index) => (
+          <CollectionCardSkeleton
+            gridBasis={gridCellBasis(gridRowWidth, largeColumns)}
+            key={index}
+            large={{ column: index % largeColumns, columns: largeColumns, pictureSize: gridRowWidth === null ? undefined : collectionLargePictureSize(gridRowWidth, largeColumns) }}
+            testID="collections-skeleton"
+            variant="large"
+          />
+        ))}
+      </View>
+    ) : viewMode === 'grid' ? (
       <View style={styles.skeletonGrid} testID={testID}>
         {Array.from({ length: rows * gridColumns }, (_, index) => (
           <CollectionCardSkeleton gridBasis={gridCellBasis(gridRowWidth, gridColumns)} key={index} testID="collections-skeleton" variant="grid" />
@@ -845,7 +903,7 @@ export function CollectionsScreen() {
 
   // The long-press hint: only with at least one real Collection on screen (a pending-approval placeholder is not one);
   // starting selection is the taught gesture.
-  const longPressHint = useOneTimeHint('collectionLongPress', listData.some(entry => !('pendingJoin' in entry)));
+  const longPressHint = useOneTimeHint('collectionLongPress', listData.some(entry => !('pendingJoin' in entry)), readMyProfile);
   const { markPerformed: markLongPressPerformed } = longPressHint;
   const openCollectionMenu = (collection: Collection) => {
     markLongPressPerformed();
@@ -934,7 +992,7 @@ export function CollectionsScreen() {
                   />
                 </View>
                 <View {...viewModeTarget} style={styles.viewModeControls} testID="collections-view-controls">
-                  <ViewModeToggle matchSearchHeight onChange={changeViewMode} value={viewMode} />
+                  <ViewModeToggle matchSearchHeight onChange={changeViewMode} showLarge value={viewMode} />
                 </View>
               </View>
               {/* A changed term is being read: the cards stay, a small spinner says so. */}
@@ -943,7 +1001,7 @@ export function CollectionsScreen() {
 
           </View>
         }
-        resetKey={`${filter}:${gridListKey(viewMode, viewMode === 'grid', gridColumns)}`}
+        resetKey={`${filter}:${gridListKey(viewMode, isMultiColumn, listColumns)}`}
         testID="collections-fixed-header"
       >
         {list => (
@@ -951,7 +1009,7 @@ export function CollectionsScreen() {
               ref={list.listRef}
               onScroll={list.onScroll}
               // A new filter or view mode starts the list at its top - and resets the header with the same key (see resetKey above).
-              key={`${filter}:${gridListKey(viewMode, viewMode === 'grid', gridColumns)}`}
+              key={`${filter}:${gridListKey(viewMode, isMultiColumn, listColumns)}`}
               extraData={collectionSelection.selection}
               contentContainerStyle={[styles.content, list.contentInset(listData.length > 0)]}
               // A tap on a card while the keyboard is up opens it at once (and the suggestions step aside as the list is dragged).
@@ -963,10 +1021,10 @@ export function CollectionsScreen() {
               onEndReached={loadMore}
               onEndReachedThreshold={0.5}
               refreshControl={list.withRefreshOffset(pullToRefresh.refreshControl)}
-              numColumns={viewMode === 'grid' ? gridColumns : 1}
+              numColumns={listColumns}
               // With columns these count rows (a row of tiles each), not cards.
-              initialNumToRender={viewMode === 'grid' ? 5 : 10}
-              maxToRenderPerBatch={viewMode === 'grid' ? 3 : 10}
+              initialNumToRender={isMultiColumn ? 5 : 10}
+              maxToRenderPerBatch={isMultiColumn ? 3 : 10}
               windowSize={7}
               // Android: cards scrolled far away drop their native views (and photos) entirely.
               removeClippedSubviews={Platform.OS === 'android'}
@@ -995,7 +1053,7 @@ export function CollectionsScreen() {
               }
               ListEmptyComponent={
                 isActiveInitialLoading ? (
-                  renderSkeletons(viewMode === 'grid' ? FIRST_PAGE_SKELETON_GRID_ROWS : FIRST_PAGE_SKELETON_LIST_ROWS, 'collections-first-page-loading')
+                  renderSkeletons(isMultiColumn ? FIRST_PAGE_SKELETON_GRID_ROWS : FIRST_PAGE_SKELETON_LIST_ROWS, 'collections-first-page-loading')
                 ) : error ? (
                   <LoadFailureState onRetry={() => load(filter, 'initial')} testID="collections-list-error" />
                 ) : (
@@ -1006,8 +1064,20 @@ export function CollectionsScreen() {
                   </View>
                 )
               }
-              renderItem={({ item }) => 'pendingJoin' in item ? (
-                <PendingJoinCard join={item.pendingJoin} onPress={() => setJoinToWithdraw(item.pendingJoin)} variant={viewMode} />
+              renderItem={({ item, index }) => 'pendingJoin' in item ? (
+                <PendingJoinCard column={index % listColumns} join={item.pendingJoin} onPress={() => setJoinToWithdraw(item.pendingJoin)} variant={viewMode} />
+              ) : viewMode === 'large' ? (
+                <CollectionLargeTile
+                  collection={item}
+                  column={index % listColumns}
+                  isFavoriteToggleDisabled={togglingFavoriteId !== null}
+                  isTogglingFavorite={togglingFavoriteId === item.id}
+                  onLongPress={() => openCollectionMenu(item)}
+                  onPress={() => openCollection(item)}
+                  onToggleFavorite={() => toggleFavoriteAction(item)}
+                  selection={collectionSelection.cardSelection(item)}
+                  self={selfProfile}
+                />
               ) : viewMode === 'grid' ? (
                 <CollectionTile
                   collection={item}
@@ -1019,7 +1089,7 @@ export function CollectionsScreen() {
                   selection={collectionSelection.cardSelection(item)}
                 />
               ) : <CollectionListRow collection={item} selection={collectionSelection.cardSelection(item)} isFavoriteToggleDisabled={togglingFavoriteId !== null} isTogglingFavorite={togglingFavoriteId === item.id} onLongPress={() => openCollectionMenu(item)} onPress={() => openCollection(item)} onToggleFavorite={() => toggleFavoriteAction(item)} />}
-              ListFooterComponent={isLoadingMore ? renderSkeletons(viewMode === 'grid' ? 1 : NEXT_PAGE_SKELETON_LIST_ROWS, 'collections-next-page-loading') : undefined}
+              ListFooterComponent={isLoadingMore ? renderSkeletons(isMultiColumn ? 1 : NEXT_PAGE_SKELETON_LIST_ROWS, 'collections-next-page-loading') : undefined}
             />
         )}
       </CollapsibleHeaderLayout>
@@ -1161,6 +1231,86 @@ function CollectionTile({
   );
 }
 
+/** The row the large cards share - measured when known, otherwise the window's content width less the list's own side padding. */
+function useLargeCardGeometry(column: number) {
+  const columns = useCollectionLargeColumns();
+  const measured = useGridRowWidth();
+  const { contentWidth } = useLayoutWindow();
+  const rowWidth = measured ?? Math.max(0, contentWidth - spacing.xl * 2);
+  const basis = gridCellBasis(measured, columns);
+  return {
+    // The link grid's cell: its share of the row (also its max, so a short last line never stretches) and its edge-aligned padding.
+    cellStyle: [collectionLargeCardStyles.cell, { flexBasis: basis, maxWidth: basis }, collectionLargeCellPadding(column, columns)],
+    pictureSize: collectionLargePictureSize(rowWidth, columns),
+  };
+}
+
+/**
+ * The large card (큰 그리드), in the 보관함 2-column link card's frame (same surface, hairline border, radius, inner padding and gaps -
+ * see collectionLargeCard): the Collection's picture (or its folder glyph) as a square filling the card's width with the link card's
+ * image radius, the caller's favorite star on its top end corner, the name on one line under it and the people row under the name -
+ * picture, name and people starting at one edge. The whole card opens the Collection; the same markers and touch rules as
+ * CollectionTile (a nested star that never opens the Collection, long-press = selection, attention count on the picture's bottom end
+ * corner); the shared mark moves from the picture's corner to the front of the people row. No shadow.
+ */
+function CollectionLargeTile({
+  collection,
+  column,
+  isFavoriteToggleDisabled,
+  isTogglingFavorite,
+  onLongPress,
+  onPress,
+  onToggleFavorite,
+  selection,
+  self,
+}: CollectionTileProps & { readonly column: number; readonly self: SelfParticipant | null }) {
+  const { t } = useTranslation();
+  const [starTap, bumpStar] = useStarTap();
+  const { cellStyle, pictureSize } = useLargeCardGeometry(column);
+
+  return (
+    <View style={cellStyle} testID={`collection-large-${collection.id}`}>
+        <Pressable
+          accessibilityActions={[{ name: 'options', label: t('collections.collectionActionsA11y') }]}
+          accessibilityLabel={attentionLabel(collection, t)}
+          accessibilityRole="button"
+          delayLongPress={350}
+          onAccessibilityAction={event => { if (event.nativeEvent.actionName === 'options') { onLongPress(); } }}
+          onLongPress={onLongPress}
+          onPress={onPress}
+          pressFeedback={false}
+          style={collectionLargeCardStyles.card}
+          testID={`collection-large-card-${collection.id}`}
+        >
+          {({ pressed }) => <>
+          <View style={[collectionLargeCardStyles.picture, { height: pictureSize, width: pictureSize }]}>
+            <CategoryIconTile collectionId={collection.id} color={collection.color} cornerRadius={COLLECTION_LARGE_PICTURE_RADIUS} icon={collection.icon} imageUrl={collection.iconImageUrl} imageVersion={collection.iconImageVersion} size={pictureSize} />
+            {selection ? <SelectionImageFrame borderRadius={COLLECTION_LARGE_PICTURE_RADIUS} selected={selection.selected} /> : null}
+            <CountBadge count={collection.attentionCount ?? 0} style={styles.largeAttention} testID={`collection-attention-${collection.id}`} />
+            <Pressable
+              accessibilityLabel={collection.isFavorite ? t('collections.removeFavorite') : t('collections.addFavorite')}
+              accessibilityRole="button"
+              accessibilityState={{ disabled: isFavoriteToggleDisabled, busy: isTogglingFavorite }}
+              hitSlop={8}
+              onPress={() => { if (isFavoriteToggleDisabled) return; bumpStar(); onToggleFavorite(); }}
+              style={styles.largeStarBadge}
+              testID={`collection-large-star-${collection.id}`}
+            >
+              <FavoriteStar active={collection.isFavorite} playToken={starTap} size={15} />
+            </Pressable>
+          </View>
+          <CollectionNameLabel isLocked={isCollectionLocked(collection)} lockSize={13} name={collection.name} style={collectionLargeCardStyles.name} textStyle={styles.largeLabel} />
+          <View style={collectionLargeCardStyles.people}>
+            <CollectionParticipantStrip collection={collection} self={self} />
+          </View>
+          {pressed ? <View pointerEvents="none" style={[collectionLargeCardStyles.cardLayer, styles.largePressedLayer]} testID="collection-large-pressed-layer" /> : null}
+          </>}
+        </Pressable>
+      {selection ? <SelectionTouchLayer accessibilityLabel={attentionLabel(collection, t) ?? collection.name} onToggle={selection.onToggle} selected={selection.selected} /> : null}
+    </View>
+  );
+}
+
 /** A waiting join request drawn among the Collections. */
 interface PendingJoinEntry {
   readonly pendingJoin: MyJoinRequest;
@@ -1171,12 +1321,37 @@ interface PendingJoinEntry {
  * centered progress and a readable status - never the blue/active styling, no favorite, no menu, and tapping it does NOT open the
  * Collection (it opens the private link's status screen). It is not a membership; it disappears once the request is answered.
  */
-function PendingJoinCard({ join, onPress, variant }: { readonly join: MyJoinRequest; readonly onPress: () => void; readonly variant: 'grid' | 'list' }) {
+function PendingJoinCard({ column, join, onPress, variant }: { readonly column: number; readonly join: MyJoinRequest; readonly onPress: () => void; readonly variant: CollectionViewMode }) {
   const { t } = useTranslation();
   const gridColumns = useCollectionTileColumns();
   const rowWidth = useGridRowWidth();
   const label = t('collections.joinPending');
   const a11yLabel = `${join.name}, ${label}`;
+  const large = useLargeCardGeometry(column);
+  if (variant === 'large') {
+    return (
+      <View style={large.cellStyle}>
+        <Pressable accessibilityLabel={a11yLabel} accessibilityRole="button" onPress={onPress} pressFeedback={false} style={collectionLargeCardStyles.card} testID={`collection-join-pending-${join.requestId}`}>
+          {({ pressed }) => <>
+            <View style={[collectionLargeCardStyles.picture, { height: large.pictureSize, width: large.pictureSize }]}>
+              <View style={styles.pendingJoinDim}>
+                <CategoryIconTile collectionId={shareEntryTileKey(join.publicId)} color={join.color} cornerRadius={COLLECTION_LARGE_PICTURE_RADIUS} icon={join.icon as Collection['icon']} imageUrl={join.iconImageUrl ?? null} imageVersion={join.iconImageVersion ?? null} size={large.pictureSize} />
+              </View>
+              <View pointerEvents="none" style={styles.pendingJoinOverlay}>
+                <ActivityIndicator color={colors.textSecondary} />
+              </View>
+            </View>
+            <Text numberOfLines={1} style={[styles.largeLabel, collectionLargeCardStyles.name, styles.pendingJoinName]}>{join.name}</Text>
+            {/* In the people row's place (its height), so a waiting card is as tall as its neighbours. */}
+            <View style={[collectionLargeCardStyles.people, styles.largePendingRow]}>
+              <Text numberOfLines={1} style={[styles.pendingJoinLabel, styles.largePendingLabel]}>{label}</Text>
+            </View>
+            {pressed ? <View pointerEvents="none" style={[collectionLargeCardStyles.cardLayer, styles.largePressedLayer]} /> : null}
+          </>}
+        </Pressable>
+      </View>
+    );
+  }
   if (variant === 'list') {
     return (
       <Pressable accessibilityLabel={a11yLabel} accessibilityRole="button" onPress={onPress} style={[styles.listRow, styles.pendingJoinRow]} testID={`collection-join-pending-${join.requestId}`}>
@@ -1383,6 +1558,28 @@ const styles = themedStyles(() => ({
     zIndex: 5,
     ...cardShadow,
   },
+  // 큰 그리드: the card frame and cell are collectionLargeCardStyles (the link card's); these are the card's own markers.
+  largePressedLayer: { backgroundColor: colors.pressedOverlay },
+  // The attention count on the picture's bottom end corner, inside the picture (the card's frame is right outside it).
+  largeAttention: { bottom: spacing.sm, end: spacing.sm, position: 'absolute', zIndex: 5 },
+  largePendingRow: { justifyContent: 'center', minHeight: COLLECTION_LARGE_PEOPLE.rowHeight },
+  // The small tile's star, a little larger for the larger picture - same top end corner, same nested touch rule.
+  largeStarBadge: {
+    alignItems: 'center',
+    backgroundColor: colors.surface,
+    borderRadius: 14,
+    height: 28,
+    justifyContent: 'center',
+    position: 'absolute',
+    right: spacing.sm,
+    top: spacing.sm,
+    width: 28,
+    zIndex: 5,
+    ...cardShadow,
+  },
+  // The link card's title type (SavedLinkGridCard styles.title), on one line.
+  largeLabel: { color: colors.textPrimary, fontSize: 14, fontWeight: '600' },
+  largePendingLabel: { textAlign: 'auto' },
   tileLabel: {
     color: colors.textPrimary,
     fontSize: 13,

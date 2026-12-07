@@ -16,6 +16,7 @@
     "viewGrid": "Izgara görünümü",
     "viewImage": "Görsel görünümü",
     "viewCompact": "Kompakt ızgara görünümü",
+    "viewLargeGrid": "Büyük ızgara görünümü",
     "save": "Kaydet",
     "saving": "Kaydediliyor...",
     "cancel": "İptal",
@@ -1763,7 +1764,8 @@
       "member": "Üye",
       "trialEnded": "Ücretsiz dönem bitti",
       "expired": "Abonelik sona erdi",
-      "pending": "Ödeme onaylanıyor"
+      "pending": "Ödeme onaylanıyor",
+      "complimentary": "Ücretsiz üyelik etkin"
     },
     "trialCard": {
       "title": "Juple ücretsiz denemeniz",
@@ -1773,6 +1775,11 @@
       "endsOn": "Ücretsiz dönemin bitişi: {{date}}",
       "body": "Kalan süre boyunca Juple’ın tüm özelliklerini özgürce kullan.",
       "progressA11y": "Ücretsiz dönemin %{{percent}} kadarı geçti"
+    },
+    "complimentaryCard": {
+      "daysLeft": "{{days}} gün ücretsiz kullanım kaldı!",
+      "oneDayLeft": "1 gün ücretsiz kullanım kaldı!",
+      "endsOn": "Juple'ı {{date}} tarihine kadar ücretsiz kullanabilirsiniz."
     },
     "noPaymentNeeded": {
       "title": "Şimdi ödeme yapman gerekmiyor",

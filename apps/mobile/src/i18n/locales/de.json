@@ -16,6 +16,7 @@
     "viewGrid": "Rasteransicht",
     "viewImage": "Bildansicht",
     "viewCompact": "Kompakte Rasteransicht",
+    "viewLargeGrid": "Große Rasteransicht",
     "save": "Speichern",
     "saving": "Wird gespeichert...",
     "cancel": "Abbrechen",
@@ -1763,7 +1764,8 @@
       "member": "Mitglied",
       "trialEnded": "Gratiszeitraum beendet",
       "expired": "Abo abgelaufen",
-      "pending": "Zahlung wird geprüft"
+      "pending": "Zahlung wird geprüft",
+      "complimentary": "Kostenlose Mitgliedschaft aktiv"
     },
     "trialCard": {
       "title": "Deine kostenlose Juple-Testphase",
@@ -1773,6 +1775,11 @@
       "endsOn": "Gratiszeitraum endet: {{date}}",
       "body": "Nutze Juple für den Rest deines Gratiszeitraums ganz frei.",
       "progressA11y": "{{percent}} % des Gratiszeitraums vergangen"
+    },
+    "complimentaryCard": {
+      "daysLeft": "Noch {{days}} Tage kostenloser Zugang!",
+      "oneDayLeft": "Noch 1 Tag kostenloser Zugang!",
+      "endsOn": "Du kannst Juple bis zum {{date}} kostenlos nutzen."
     },
     "noPaymentNeeded": {
       "title": "Du musst jetzt nichts bezahlen",

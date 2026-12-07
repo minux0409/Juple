@@ -16,6 +16,7 @@
     "viewGrid": "グリッド表示",
     "viewImage": "画像表示",
     "viewCompact": "コンパクトグリッド表示",
+    "viewLargeGrid": "大きいグリッド表示",
     "save": "保存",
     "saving": "保存中...",
     "cancel": "キャンセル",
@@ -1763,7 +1764,8 @@
       "member": "メンバーシップ利用中",
       "trialEnded": "無料期間終了",
       "expired": "サブスクリプション期限切れ",
-      "pending": "決済確認中"
+      "pending": "決済確認中",
+      "complimentary": "無料メンバーシップ有効"
     },
     "trialCard": {
       "title": "Jupleの無料体験",
@@ -1773,6 +1775,11 @@
       "endsOn": "無料期間の終了日：{{date}}",
       "body": "残りの期間、Juple の機能を自由にお使いください。",
       "progressA11y": "無料期間の{{percent}}%が経過"
+    },
+    "complimentaryCard": {
+      "daysLeft": "無料期間は残り{{days}}日です！",
+      "oneDayLeft": "無料期間は残り1日です！",
+      "endsOn": "{{date}}まで無料でご利用いただけます。"
     },
     "noPaymentNeeded": {
       "title": "今はお支払いの必要はありません",

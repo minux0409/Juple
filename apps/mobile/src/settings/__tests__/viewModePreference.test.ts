@@ -104,3 +104,39 @@ describe('useViewModePreference - the Image view', () => {
     expect(AsyncStorage.setItem).toHaveBeenCalledWith('juple.trashViewMode', 'list');
   });
 });
+
+describe('useViewModePreference - the Collections tab large grid', () => {
+  const React = require('react');
+  const ReactTestRenderer = require('react-test-renderer');
+  const { useViewModePreference } = require('../viewModePreference');
+
+  const mount = async (key: string, stored: string | null) => {
+    jest.mocked(AsyncStorage.getItem).mockResolvedValue(stored);
+    jest.mocked(AsyncStorage.setItem).mockClear();
+    jest.mocked(AsyncStorage.setItem).mockResolvedValue(undefined);
+    let seen = '';
+    function Probe() {
+      seen = useViewModePreference(key, 'grid').viewMode;
+      return null;
+    }
+    await ReactTestRenderer.act(async () => {
+      ReactTestRenderer.create(React.createElement(Probe));
+    });
+    return seen;
+  };
+
+  it('restores a saved large grid on the Collections tab without rewriting it', async () => {
+    expect(await mount('categoryViewMode', 'large')).toBe('large');
+    expect(AsyncStorage.setItem).not.toHaveBeenCalled();
+  });
+
+  it('keeps an existing List / Grid choice of the Collections tab untouched', async () => {
+    expect(await mount('categoryViewMode', 'list')).toBe('list');
+    expect(await mount('categoryViewMode', 'grid')).toBe('grid');
+    expect(AsyncStorage.setItem).not.toHaveBeenCalled();
+  });
+
+  it('never accepts "large" on another surface', async () => {
+    expect(await mount('categoryPickerViewMode', 'large')).toBe('grid');
+  });
+});

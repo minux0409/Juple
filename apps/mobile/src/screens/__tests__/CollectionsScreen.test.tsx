@@ -45,6 +45,12 @@ import { emitCollectionNewLinksRead } from '../../notifications/notificationStat
 import { HeartIcon } from '../../icons/HeartIcon';
 import { ChevronIcon } from '../../icons/ChevronIcon';
 import { FolderIcon } from '../../icons/FolderIcon';
+import { getMyProfile } from '../../api/profileApi';
+import { UserAvatar } from '../../components/UserAvatar';
+import { OwnerCrown } from '../../collections/OwnerCrown';
+import { PARTICIPANT_STACK_GEOMETRY } from '../../components/ParticipantAvatarStack';
+import { edgeAlignedCellPadding, savedLinkGridLayout } from '../../components/SavedLinkGridCard';
+import { GRID_CARD_PADDING_H } from '../../components/savedLinkLayout';
 
 // A module-level mock (not a fresh `jest.fn()` returned from the factory on every call) so tests
 // can assert on it directly - matches the pattern already used for route-prop screens
@@ -75,6 +81,11 @@ jest.mock('react-native-safe-area-context', () => ({
 }));
 
 jest.mock('../../collections/api/collectionsApi');
+// The signed-in person's own profile (the existing My Page read) - the large cards add them to a shared Collection's people.
+jest.mock('../../api/profileApi', () => ({
+  ...jest.requireActual('../../api/profileApi'),
+  getMyProfile: jest.fn().mockResolvedValue({ jupleId: 'ME000001', displayName: '나', profileImageUrl: null, profileImageVersion: null }),
+}));
 jest.mock('../../collections/api/collaborationApi', () => ({
   ...jest.requireActual('../../collections/api/collaborationApi'),
   getReceivedCollectionInvitations: jest.fn().mockResolvedValue([]),
@@ -2483,5 +2494,265 @@ describe('CollectionsScreen - long-press starts multi-selection (no centered men
     expect(overlays(renderer)).toHaveLength(2);
     await act(async () => overlays(renderer)[1].props.onPress());
     expect(renderer.root.findByProps({ testID: 'selection-count' }).props.children).toBe(i18n.t('selection.selectedCount', { count: 2 }));
+  });
+});
+
+describe('CollectionsScreen - the large grid (third view)', () => {
+  beforeEach(() => {
+    mockNavigate.mockClear();
+    setUpGetCollectionsMock();
+  });
+  afterEach(() => jest.clearAllMocks());
+
+  const largeCards = (renderer: ReactTestRenderer.ReactTestRenderer) =>
+    renderer.root.findAll(node => typeof node.type === 'string' && /^collection-large-\d+$/.test(String(node.props.testID)));
+  const hostById = (renderer: ReactTestRenderer.ReactTestRenderer, testID: string) =>
+    renderer.root.findAll(node => node.props.testID === testID && typeof node.type === 'string');
+
+  async function openLarge() {
+    const renderer = await renderScreen();
+    await selectFilter(renderer, 'all');
+    await act(async () => renderer.root.findByType(ViewModeToggle).props.onChange('large'));
+    return renderer;
+  }
+
+  it('the toggle offers list, grid and the large grid in that order; picking it lays two large cards per row on a phone', async () => {
+    const renderer = await renderScreen();
+    await selectFilter(renderer, 'all');
+    const toggle = renderer.root.findByType(ViewModeToggle);
+    expect(toggle.props.showLarge).toBe(true);
+    const labels = toggle.findAll(node => node.props.accessibilityRole === 'button' && typeof node.props.onPress === 'function').map(node => node.props.accessibilityLabel);
+    expect(labels).toEqual([i18n.t('common.viewList'), i18n.t('common.viewGrid'), i18n.t('common.viewLargeGrid')]);
+
+    await act(async () => toggle.props.onChange('large'));
+
+    expect(renderer.root.findByType(FlatList).props.numColumns).toBe(2);
+    expect(largeCards(renderer)).toHaveLength(2);
+  });
+
+  it('switching to the large grid asks the server for nothing new - no per-Collection request', async () => {
+    const renderer = await renderScreen();
+    await selectFilter(renderer, 'all');
+    const collectionsCalls = jest.mocked(getCollections).mock.calls.length;
+    const api = jest.requireMock('../../collections/api/collectionsApi') as Record<string, jest.Mock>;
+    const otherCalls = () => Object.entries(api).filter(([name, fn]) => name !== 'getCollections' && typeof fn?.mock === 'object').reduce((sum, [, fn]) => sum + fn.mock.calls.length, 0);
+    const otherBefore = otherCalls();
+
+    await act(async () => renderer.root.findByType(ViewModeToggle).props.onChange('large'));
+
+    expect(jest.mocked(getCollections).mock.calls.length).toBe(collectionsCalls);
+    expect(otherCalls()).toBe(otherBefore);
+  });
+
+  it('the profile is read at most once per visit: the long-press hint and the large cards share one request and its answer', async () => {
+    jest.mocked(getMyProfile).mockClear();
+    const renderer = await renderScreen();
+    await selectFilter(renderer, 'all');
+    // The hint (there are Collections to long-press) has made the screen's one read.
+    expect(getMyProfile).toHaveBeenCalledTimes(1);
+
+    await act(async () => renderer.root.findByType(ViewModeToggle).props.onChange('large'));
+    await act(async () => renderer.root.findByType(ViewModeToggle).props.onChange('grid'));
+    await act(async () => renderer.root.findByType(ViewModeToggle).props.onChange('large'));
+
+    // Its answer is reused - the signed-in person is drawn, and no second request went out.
+    expect(hostById(renderer, 'collection-large-person-ME000001').length).toBeGreaterThan(0);
+    expect(getMyProfile).toHaveBeenCalledTimes(1);
+  });
+
+  it('a read still on its way is joined, not repeated: both users get the one answer when it arrives', async () => {
+    let resolveProfile!: (profile: { jupleId: string; displayName: string; profileImageUrl: null; profileImageVersion: null }) => void;
+    jest.mocked(getMyProfile).mockClear();
+    jest.mocked(getMyProfile).mockImplementationOnce(() => new Promise(resolve => { resolveProfile = resolve as typeof resolveProfile; }) as ReturnType<typeof getMyProfile>);
+    const renderer = await renderScreen();
+    await selectFilter(renderer, 'all');
+    await act(async () => renderer.root.findByType(ViewModeToggle).props.onChange('large'));
+    expect(getMyProfile).toHaveBeenCalledTimes(1);
+    expect(hostById(renderer, 'collection-large-person-ME000001')).toHaveLength(0);
+
+    await act(async () => resolveProfile({ jupleId: 'ME000001', displayName: '나', profileImageUrl: null, profileImageVersion: null }));
+
+    expect(hostById(renderer, 'collection-large-person-ME000001').length).toBeGreaterThan(0);
+    expect(getMyProfile).toHaveBeenCalledTimes(1);
+  });
+
+  it('a new visit of the screen (e.g. after signing in as someone else) reads again and never shows the previous person', async () => {
+    const first = await openLarge();
+    expect(hostById(first, 'collection-large-person-ME000001').length).toBeGreaterThan(0);
+    act(() => first.unmount());
+
+    jest.mocked(getMyProfile).mockClear();
+    jest.mocked(getMyProfile).mockResolvedValue({ jupleId: 'OTHER002', displayName: '다른 사람', profileImageUrl: null, profileImageVersion: null });
+    try {
+      const second = await openLarge();
+      expect(getMyProfile).toHaveBeenCalledTimes(1);
+      expect(hostById(second, 'collection-large-person-ME000001')).toHaveLength(0);
+      expect(hostById(second, 'collection-large-person-OTHER002').length).toBeGreaterThan(0);
+    } finally {
+      jest.mocked(getMyProfile).mockResolvedValue({ jupleId: 'ME000001', displayName: '나', profileImageUrl: null, profileImageVersion: null });
+    }
+  });
+
+  it('a shared card shows no shared mark - the people the list already reported, then +N; a personal card keeps an empty row of the same height', async () => {
+    const renderer = await openLarge();
+
+    const sharedRow = hostById(renderer, 'collection-large-people-2')[0];
+    const order = sharedRow.findAll(node => typeof node.type === 'string' && /^collection-large-(shared|person-.+|more)$/.test(String(node.props.testID)))
+      .map(node => node.props.testID);
+    // A Contributor: the others (Owner first), then the signed-in person last - the Web's order.
+    expect(order).toEqual(['collection-large-person-K7MP4Q8N', 'collection-large-person-CNTRB234', 'collection-large-person-ME000001', 'collection-large-more']);
+    // 4 others + me = 5 people, three drawn -> +2.
+    expect(sharedRow.findAll(node => node.type === Text && node.props.testID === 'collection-large-more')[0].props.children).toEqual(['+', 2]);
+    expect(sharedRow.findAll(node => node.props.testID === 'collection-large-owner-crown').length).toBeGreaterThan(0);
+
+    const personalRow = hostById(renderer, 'collection-large-people-1')[0];
+    expect(personalRow.findAll(node => typeof node.type === 'string' && node.props.testID !== 'collection-large-people-1')).toHaveLength(0);
+    expect(StyleSheet.flatten(personalRow.props.style).height).toBe(StyleSheet.flatten(sharedRow.props.style).height);
+    // Decorative: the card's own label speaks for it.
+    expect(sharedRow.props.importantForAccessibility).toBe('no-hide-descendants');
+  });
+
+  it('the Owner of a shared Collection leads the row (with the crown), and nobody is drawn twice', async () => {
+    const owned = makeCollection({
+      id: 7, name: 'Mine shared', accessRole: 'owner', hasCollaborators: true,
+      participantPreview: [{ jupleId: 'CNTRB234', displayName: null, role: 'contributor' }, { jupleId: 'ME000001', displayName: '나', role: 'owner' }],
+      otherParticipantCount: 1,
+    });
+    const ownedClean = makeCollection({ id: 8, name: 'Mine shared 2', accessRole: 'owner', hasCollaborators: true, participantPreview: [{ jupleId: 'CNTRB234', displayName: null, role: 'contributor' }], otherParticipantCount: 1 });
+    jest.mocked(getCollections).mockImplementation(async () => ({ items: [owned, ownedClean], nextCursor: null }));
+    const renderer = await openLarge();
+    const people = (id: number) => hostById(renderer, `collection-large-people-${id}`)[0]
+      .findAll(node => typeof node.type === 'string' && /^collection-large-(shared|person-.+|more)$/.test(String(node.props.testID))).map(node => node.props.testID);
+
+    expect(people(8)).toEqual(['collection-large-person-ME000001', 'collection-large-person-CNTRB234']);
+    expect(hostById(renderer, 'collection-large-person-ME000001')[1].findAll(node => node.props.testID === 'collection-large-owner-crown').length).toBeGreaterThan(0);
+    // A preview that already holds the signed-in person is not given a second circle for them.
+    expect(people(7).filter(id => id === 'collection-large-person-ME000001')).toHaveLength(1);
+  });
+
+  it('without the profile (its read failed) only the others are drawn - nothing else changes, and the failure is not retried in a loop', async () => {
+    jest.mocked(getMyProfile).mockClear();
+    jest.mocked(getMyProfile).mockRejectedValue(new Error('offline'));
+    try {
+      const renderer = await openLarge();
+      const ids = hostById(renderer, 'collection-large-people-2')[0].findAll(node => typeof node.type === 'string' && /^collection-large-person-/.test(String(node.props.testID))).map(node => node.props.testID);
+      expect(ids).toEqual(['collection-large-person-K7MP4Q8N', 'collection-large-person-CNTRB234']);
+      // The cards, their names and opening them are unaffected.
+      expect(largeCards(renderer)).toHaveLength(2);
+      const card = hostById(renderer, 'collection-large-1')[0];
+      await act(async () => card.findAll(node => node.props.accessibilityRole === 'button' && typeof node.props.onLongPress === 'function')[0].props.onPress());
+      expect(mockNavigate).toHaveBeenCalledWith('CollectionDetails', expect.objectContaining({ collectionId: 1 }));
+      expect(getMyProfile).toHaveBeenCalledTimes(1);
+    } finally {
+      jest.mocked(getMyProfile).mockResolvedValue({ jupleId: 'ME000001', displayName: '나', profileImageUrl: null, profileImageVersion: null });
+    }
+  });
+
+  it('the list and small grid add no profile read of their own', async () => {
+    const renderer = await renderScreen();
+    await selectFilter(renderer, 'all');
+    const profileBefore = jest.mocked(getMyProfile).mock.calls.length;
+    await act(async () => renderer.root.findByType(ViewModeToggle).props.onChange('list'));
+    await act(async () => renderer.root.findByType(ViewModeToggle).props.onChange('grid'));
+    expect(jest.mocked(getMyProfile).mock.calls.length).toBe(profileBefore);
+  });
+
+  it('the people row starts where the picture and the name start: no indent, no centering', async () => {
+    const renderer = await openLarge();
+    const row = StyleSheet.flatten(hostById(renderer, 'collection-large-people-2')[0].props.style);
+    expect(row.justifyContent ?? 'flex-start').toBe('flex-start');
+    expect(row.paddingStart ?? row.paddingLeft ?? row.paddingHorizontal ?? 0).toBe(0);
+    // Only the 1dp card-coloured ring of the first circle is pulled outside the start edge, so the visible face meets the edge.
+    expect(row.marginStart).toBe(-1);
+    // No shared mark in front: the first person is the row's first circle and is not pulled back by an overlap.
+    expect(hostById(renderer, 'collection-large-shared')).toHaveLength(0);
+    const first = hostById(renderer, 'collection-large-person-K7MP4Q8N')[0];
+    expect(StyleSheet.flatten(first.props.style).marginStart ?? 0).toBe(0);
+  });
+
+  it('each large card has the 보관함 2-column link card\'s frame, inner padding and gaps - no shadow', async () => {
+    const renderer = await openLarge();
+    const linkFrame = StyleSheet.flatten(savedLinkGridLayout.swipeContainer)!;
+    const linkCell = StyleSheet.flatten(savedLinkGridLayout.cell)!;
+    for (const [column, id] of [[0, 1], [1, 2]] as const) {
+      const cell = StyleSheet.flatten(hostById(renderer, `collection-large-${id}`)[0].props.style);
+      expect(cell.marginBottom).toBe(linkCell.marginBottom);
+      expect({ paddingStart: cell.paddingStart, paddingEnd: cell.paddingEnd }).toEqual(edgeAlignedCellPadding(column, 2));
+      const card = StyleSheet.flatten(hostById(renderer, `collection-large-card-${id}`)[0].props.style);
+      expect(card).toMatchObject({
+        backgroundColor: linkFrame.backgroundColor,
+        borderColor: linkFrame.borderColor,
+        borderRadius: linkFrame.borderRadius,
+        borderWidth: linkFrame.borderWidth,
+        paddingHorizontal: GRID_CARD_PADDING_H,
+      });
+      expect(card.shadowOpacity ?? 0).toBe(0);
+      expect(card.elevation ?? 0).toBe(0);
+    }
+  });
+
+  it('the people row is small - 16dp faces overlapping by 6dp in a 20dp row, a crown and +N to scale - while other screens keep 28dp', async () => {
+    const renderer = await openLarge();
+    const row = hostById(renderer, 'collection-large-people-2')[0];
+    expect(StyleSheet.flatten(row.props.style).height).toBe(20);
+    expect(row.findAllByType(UserAvatar).map(avatar => avatar.props.size)).toEqual([16, 16, 16]);
+    const second = hostById(renderer, 'collection-large-person-CNTRB234')[0];
+    expect(StyleSheet.flatten(second.props.style).marginStart).toBe(-6);
+    expect(row.findAllByType(OwnerCrown).map(crown => crown.props.glyphSize)).toEqual([8]);
+    const more = row.findAll(node => node.type === Text && node.props.testID === 'collection-large-more')[0];
+    expect(StyleSheet.flatten(more.props.style).fontSize).toBe(7);
+    // The shared stack used by the list and other screens is untouched.
+    expect(PARTICIPANT_STACK_GEOMETRY.avatarSize).toBe(28);
+    expect(PARTICIPANT_STACK_GEOMETRY.overlap).toBe(10);
+  });
+
+  it('the name is one ellipsized line, and no link count, date or description is added', async () => {
+    const renderer = await openLarge();
+    const card = hostById(renderer, 'collection-large-1')[0];
+    const name = card.findAll(node => node.type === Text && node.props.children === 'All A')[0];
+    expect(name.props.numberOfLines).toBe(1);
+    const words = card.findAll(node => node.type === Text).map(node => String(node.props.children));
+    expect(words).toEqual(['All A']);
+  });
+
+  it('tapping the star favorites without opening the Collection; tapping the card opens it', async () => {
+    jest.mocked(setCollectionFavorite).mockResolvedValue({ ...sharedCollection, isFavorite: true });
+    const renderer = await openLarge();
+
+    await act(async () => {
+      await renderer.root.findAll(node => node.props.testID === 'collection-large-star-2' && typeof node.props.onPress === 'function')[0].props.onPress();
+    });
+    expect(setCollectionFavorite).toHaveBeenCalledWith(expect.anything(), 2, true);
+    expect(mockNavigate).not.toHaveBeenCalled();
+
+    const card = hostById(renderer, 'collection-large-1')[0];
+    await act(async () => card.findAll(node => node.props.accessibilityRole === 'button' && typeof node.props.onLongPress === 'function')[0].props.onPress());
+    expect(mockNavigate).toHaveBeenCalledWith('CollectionDetails', expect.objectContaining({ collectionId: 1 }));
+  });
+
+  it('search results are drawn as large cards too', async () => {
+    jest.useFakeTimers();
+    try {
+      const renderer = await openLarge();
+      jest.mocked(getCollections).mockResolvedValue({ items: [sharedCollection], nextCursor: null });
+      await act(async () => {
+        renderer.root.findAllByType(ThemedTextInput).filter(input => input.props.testID === 'collections-search')[0].props.onChangeText('All B');
+      });
+      await act(async () => {
+        jest.advanceTimersByTime(300);
+      });
+      expect((jest.mocked(getCollections).mock.calls.at(-1)?.[1] as GetCollectionsOptions).search).toBe('All B');
+      expect(largeCards(renderer).map(node => node.props.testID)).toEqual(['collection-large-2']);
+      act(() => renderer.unmount());
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it.each(['favorites', 'owned', 'shared'] as const)('%s: the large grid stays on when the filter changes', async filter => {
+    const renderer = await openLarge();
+    await selectFilter(renderer, filter);
+    expect(renderer.root.findByType(ViewModeToggle).props.value).toBe('large');
+    expect(largeCards(renderer).length).toBeGreaterThan(0);
   });
 });

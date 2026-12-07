@@ -1,4 +1,4 @@
-import { Platform, Text } from 'react-native';
+import { AppState, Platform, Text } from 'react-native';
 import ReactTestRenderer, { act } from 'react-test-renderer';
 import i18n from '../../i18n';
 import { useAuth } from '../../auth/AuthContext';
@@ -115,6 +115,27 @@ describe('MembershipScreen', () => {
     expect(refreshEntitlement).toHaveBeenCalledTimes(1);
   });
 
+  it('coming back to the app while the screen is open re-reads the status once more - only on a return, never on a timer', async () => {
+    jest.replaceProperty(Platform, 'OS', 'ios');
+    jest.mocked(getAppleCatalog).mockResolvedValue({ enabled: false, productIds: [], appAccountToken: null });
+    mockAuth({ programEnabled: true, status: 'trial', trialEndsAtUtc: '2026-12-01T00:00:00Z', canWrite: true });
+    const listeners: ((state: string) => void)[] = [];
+    const remove = jest.fn();
+    // The preset's AppState mock, answered once for this screen's one registration (its default answer stays for every other test).
+    jest.mocked(AppState.addEventListener).mockImplementationOnce(((_type: string, listener: (state: string) => void) => {
+      listeners.push(listener);
+      return { remove };
+    }) as never);
+    const renderer = await render();
+    expect(refreshEntitlement).toHaveBeenCalledTimes(1);
+    await act(async () => listeners.forEach(listener => listener('background')));
+    expect(refreshEntitlement).toHaveBeenCalledTimes(1);
+    await act(async () => listeners.forEach(listener => listener('active')));
+    expect(refreshEntitlement).toHaveBeenCalledTimes(2);
+    act(() => renderer.unmount());
+    expect(remove).toHaveBeenCalled();
+  });
+
   it('the status page also shows "Juple Membership", the status badge and the free-month card from the server values', async () => {
     jest.replaceProperty(Platform, 'OS', 'ios');
     jest.mocked(getAppleCatalog).mockResolvedValue({ enabled: false, productIds: [], appAccountToken: null });
@@ -149,5 +170,63 @@ describe('MembershipScreen', () => {
       { state: 'active', autoRenewing: true, startedAtUtc: '2026-11-01T00:00:00Z', currentPeriodEndsAtUtc: '2026-12-01T00:00:00Z', endedState: null, endedAtUtc: null },
     );
     expect(allText(await render())).toContain('Your membership is active.');
+  });
+
+  describe('a free membership granted by Juple (Admin) - the qa account case', () => {
+    // What the server sends for that account: the grant is live (status active, canWrite), the store purchase was refunded, the
+    // official trial has ended. The store catalog is off for it (nothing to buy), so the read-only page is shown.
+    const granted = {
+      programEnabled: true, status: 'active', reason: null, trialStartedAtUtc: '2026-11-27T01:00:07Z', trialEndsAtUtc: '2026-12-27T01:00:07Z',
+      currentPeriodEndsAtUtc: null, accessFrozenAtUtc: null, canWrite: true, complimentaryAccessEndsAtUtc: '2070-11-30T15:19:00Z',
+      verifiedAtUtc: '2026-12-07T03:00:00Z',
+    };
+    const refunded = { state: 'none', platform: null, autoRenewing: null, startedAtUtc: null, currentPeriodEndsAtUtc: null, endedState: 'revoked', endedAtUtc: '2026-12-03T00:00:00Z' };
+    const days = new Intl.NumberFormat('en').format(Math.ceil((Date.parse(granted.complimentaryAccessEndsAtUtc) - Date.parse(granted.verifiedAtUtc)) / 86_400_000));
+
+    it.each(['ios', 'android'] as const)('%s: the grant is shown as active with its days and end - never "ended" or "cannot subscribe"', async os => {
+      jest.replaceProperty(Platform, 'OS', os);
+      jest.mocked(getAppleCatalog).mockResolvedValue({ enabled: false, productIds: [], appAccountToken: null });
+      jest.mocked(getGoogleCatalog).mockResolvedValue({ ...enabledCatalog, enabled: false });
+      mockAuth(granted, refunded);
+      const renderer = await render();
+      const text = allText(renderer);
+
+      expect(renderer.root.findAllByProps({ testID: 'membership-badge-complimentary' }).length).toBeGreaterThan(0);
+      expect(text).toContain('Free membership active');
+      expect(text).toContain(`${days} days of free access left!`);
+      // The date is the device's own calendar day of the instant (2070-12-01 00:19 in Seoul, 30 Nov in UTC), never a fixed zone.
+      const endsOn = new Intl.DateTimeFormat('en', { year: 'numeric', month: 'long', day: 'numeric' }).format(new Date(granted.complimentaryAccessEndsAtUtc));
+      expect(text).toContain(`You can use Juple for free until ${endsOn}.`);
+      expect(text).not.toContain('Subscription expired');
+      expect(text).not.toContain(i18n.t('membership.statusEnded'));
+      expect(renderer.root.findAllByProps({ testID: 'membership-cannot-subscribe' })).toHaveLength(0);
+    });
+
+    it('a store subscription that is live at the same time is still shown as active, with the grant beside it', async () => {
+      jest.replaceProperty(Platform, 'OS', 'ios');
+      jest.mocked(getAppleCatalog).mockResolvedValue({ enabled: false, productIds: [], appAccountToken: null });
+      mockAuth(granted, { state: 'active', autoRenewing: true, startedAtUtc: '2026-11-01T00:00:00Z', currentPeriodEndsAtUtc: '2027-01-01T00:00:00Z', endedState: null, endedAtUtc: null });
+      const renderer = await render();
+
+      expect(renderer.root.findAllByProps({ testID: 'membership-badge-member' }).length).toBeGreaterThan(0);
+      expect(allText(renderer)).toContain('Your membership is active.');
+      expect(renderer.root.findAllByProps({ testID: 'membership-complimentary-card' }).length).toBeGreaterThan(0);
+    });
+
+    it('less than a day left reads "1 day"', async () => {
+      jest.replaceProperty(Platform, 'OS', 'ios');
+      jest.mocked(getAppleCatalog).mockResolvedValue({ enabled: false, productIds: [], appAccountToken: null });
+      mockAuth({ ...granted, complimentaryAccessEndsAtUtc: '2026-12-07T05:00:00Z' }, refunded);
+      expect(allText(await render())).toContain('1 day of free access left!');
+    });
+
+    it('once the grant has ended (the server no longer sends it), an expired account reads as ended again', async () => {
+      jest.replaceProperty(Platform, 'OS', 'ios');
+      jest.mocked(getAppleCatalog).mockResolvedValue({ enabled: false, productIds: [], appAccountToken: null });
+      mockAuth({ ...granted, complimentaryAccessEndsAtUtc: null, status: 'expired', canWrite: false, accessFrozenAtUtc: '2026-12-07T00:00:00Z' }, refunded);
+      const renderer = await render();
+      expect(renderer.root.findAllByProps({ testID: 'membership-complimentary-card' })).toHaveLength(0);
+      expect(allText(renderer)).toContain(i18n.t('membership.statusEnded'));
+    });
   });
 });

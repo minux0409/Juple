@@ -16,6 +16,7 @@
     "viewGrid": "网格视图",
     "viewImage": "图片视图",
     "viewCompact": "紧凑网格视图",
+    "viewLargeGrid": "大网格视图",
     "save": "保存",
     "saving": "保存中...",
     "cancel": "取消",
@@ -1763,7 +1764,8 @@
       "member": "会员使用中",
       "trialEnded": "免费期已结束",
       "expired": "订阅已过期",
-      "pending": "正在确认付款"
+      "pending": "正在确认付款",
+      "complimentary": "免费会员已生效"
     },
     "trialCard": {
       "title": "Juple 免费体验",
@@ -1773,6 +1775,11 @@
       "endsOn": "免费期结束日期：{{date}}",
       "body": "在剩余期间内尽情使用 Juple 的所有功能吧。",
       "progressA11y": "免费期已过 {{percent}}%"
+    },
+    "complimentaryCard": {
+      "daysLeft": "免费使用期还剩 {{days}} 天！",
+      "oneDayLeft": "免费使用期还剩 1 天！",
+      "endsOn": "可免费使用至 {{date}}。"
     },
     "noPaymentNeeded": {
       "title": "现在无需付款",

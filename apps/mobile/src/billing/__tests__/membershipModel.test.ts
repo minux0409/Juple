@@ -1,4 +1,4 @@
-import { describeTrialProgress, isFreePeriodEnded, membershipBadge, otherStoreHolding } from '../membershipModel';
+import { describeComplimentaryAccess, describeTrialProgress, isFreePeriodEnded, membershipBadge, otherStoreHolding } from '../membershipModel';
 
 const trial = (overrides: Record<string, unknown> = {}) => ({
   programEnabled: true,
@@ -104,5 +104,31 @@ describe('otherStoreHolding', () => {
     expect(otherStoreHolding({ state: 'none', platform: 'google' }, 'ios')).toBeNull();
     expect(otherStoreHolding({ state: 'active', platform: null }, 'ios')).toBeNull();
     expect(otherStoreHolding(null, 'ios')).toBeNull();
+  });
+});
+
+describe('describeComplimentaryAccess - the free membership granted by Juple (Admin)', () => {
+  const verifiedAtUtc = '2026-12-07T03:00:00Z';
+
+  it('counts whole days to the grant end at the server instant, rounding up', () => {
+    expect(describeComplimentaryAccess({ complimentaryAccessEndsAtUtc: '2026-12-17T03:00:00Z', verifiedAtUtc })).toEqual({ daysLeft: 10, endsAtUtc: '2026-12-17T03:00:00Z' });
+    expect(describeComplimentaryAccess({ complimentaryAccessEndsAtUtc: '2026-12-17T04:00:00Z', verifiedAtUtc })?.daysLeft).toBe(11);
+  });
+
+  it('less than a day left still reads as 1 day', () => {
+    expect(describeComplimentaryAccess({ complimentaryAccessEndsAtUtc: '2026-12-07T03:30:00Z', verifiedAtUtc })?.daysLeft).toBe(1);
+  });
+
+  it('a grant that runs for decades (to 2070) is counted, not capped', () => {
+    const access = describeComplimentaryAccess({ complimentaryAccessEndsAtUtc: '2070-11-30T15:19:00Z', verifiedAtUtc });
+    expect(access?.daysLeft).toBeGreaterThan(16000);
+    expect(access?.daysLeft).toBe(Math.ceil((Date.parse('2070-11-30T15:19:00Z') - Date.parse(verifiedAtUtc)) / 86_400_000));
+  });
+
+  it('nothing without a live grant or readable server times', () => {
+    expect(describeComplimentaryAccess(null)).toBeNull();
+    expect(describeComplimentaryAccess({ verifiedAtUtc })).toBeNull();
+    expect(describeComplimentaryAccess({ complimentaryAccessEndsAtUtc: '2026-12-17T03:00:00Z', verifiedAtUtc: null })).toBeNull();
+    expect(describeComplimentaryAccess({ complimentaryAccessEndsAtUtc: '2026-12-01T00:00:00Z', verifiedAtUtc })).toBeNull();
   });
 });

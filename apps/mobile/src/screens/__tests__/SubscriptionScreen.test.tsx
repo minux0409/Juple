@@ -173,7 +173,9 @@ describe('SubscriptionScreen', () => {
     mockAuth({ ...programOff(), complimentaryAccessEndsAtUtc: '2026-12-01T00:00:00Z' });
     const renderer = await renderScreen();
 
-    expect(texts(renderer)).toContain(i18n.t('subscription.complimentary'));
+    expect(renderer.root.findAllByProps({ testID: 'membership-complimentary-card' }).length).toBeGreaterThan(0);
+    expect(texts(renderer)).toContain('61 days of free access left!');
+    expect(renderer.root.findAllByProps({ testID: 'membership-badge-complimentary' }).length).toBeGreaterThan(0);
     expect(byId(renderer, 'subscription-subscribe')).toHaveLength(0);
     expect(byId(renderer, 'subscription-restore').length).toBeGreaterThan(0);
     expect(store.loadPlans).not.toHaveBeenCalled();

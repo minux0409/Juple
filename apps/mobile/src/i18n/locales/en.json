@@ -16,6 +16,7 @@
     "viewGrid": "Grid view",
     "viewImage": "Image view",
     "viewCompact": "Compact grid view",
+    "viewLargeGrid": "Large grid view",
     "save": "Save",
     "saving": "Saving...",
     "cancel": "Cancel",
@@ -1763,7 +1764,8 @@
       "member": "Member",
       "trialEnded": "Free period ended",
       "expired": "Subscription expired",
-      "pending": "Confirming payment"
+      "pending": "Confirming payment",
+      "complimentary": "Free membership active"
     },
     "trialCard": {
       "title": "Your Juple free trial",
@@ -1773,6 +1775,11 @@
       "endsOn": "Free period ends: {{date}}",
       "body": "Enjoy everything Juple offers for the rest of your free period.",
       "progressA11y": "{{percent}}% of the free period used"
+    },
+    "complimentaryCard": {
+      "daysLeft": "{{days}} days of free access left!",
+      "oneDayLeft": "1 day of free access left!",
+      "endsOn": "You can use Juple for free until {{date}}."
     },
     "noPaymentNeeded": {
       "title": "No need to pay now",

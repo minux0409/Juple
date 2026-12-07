@@ -6,7 +6,7 @@ import { membershipStoreLinks } from '../../../lib/appDownload';
 import { resolveClientPlatform } from '../../../lib/platform';
 import { formatMessage } from '../../../lib/appI18n';
 import { DATA_EXPORT_PATH, dataExportDownloadUrl, formatMegabytes, parseDataExportLinks, parseDataExportSummary, type DataExportLinks, type DataExportSummary } from '../../../lib/dataExport';
-import { APP_STORE_SUBSCRIPTIONS_URL, describeSubscription, PLAY_SUBSCRIPTIONS_URL } from '../../../lib/subscription';
+import { APP_STORE_SUBSCRIPTIONS_URL, complimentaryDaysLeft, describeSubscription, PLAY_SUBSCRIPTIONS_URL } from '../../../lib/subscription';
 import { useSignedInApp } from '../AppRoot';
 import { Glyph } from '../Glyph';
 import styles from '../app.module.css';
@@ -78,8 +78,11 @@ export function SubscriptionSection({ showTitle = true }: { readonly showTitle?:
   // A live subscription whose store the server did not name (an API revision before "apple" existed): never guessed.
   const subscribedUnknownStore = subscribedNow && storeSubscription?.platform !== 'google' && storeSubscription?.platform !== 'apple';
   // The one sentence of mobile MembershipStatus - the state the Backend reported, nothing computed here.
+  const freeDays = complimentaryDaysLeft(entitlement);
   const membershipLine =
-    complimentaryEnd
+    complimentaryEnd && freeDays !== null
+      ? `${freeDays > 1 ? formatMessage(dictionary.membershipComplimentaryDaysLeft, { days: new Intl.NumberFormat(locale).format(freeDays) }) : dictionary.membershipComplimentaryOneDayLeft} ${formatMessage(dictionary.membershipComplimentaryEndsOn, { date: date(complimentaryEnd) ?? '' })}`
+      : complimentaryEnd
       ? dictionary.membershipStatusActive
       : view.kind === 'trial'
       ? view.endsAtUtc

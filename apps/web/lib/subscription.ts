@@ -18,6 +18,8 @@ export interface Entitlement {
   readonly accessFrozenAtUtc: string | null;
   readonly canWrite: boolean;
   readonly complimentaryAccessEndsAtUtc?: string;
+  /** When the server computed this entitlement - the base of the free membership's days left (never the browser clock). */
+  readonly verifiedAtUtc?: string;
 }
 
 export interface StoreSubscription {
@@ -76,6 +78,7 @@ export function parseEntitlement(raw: unknown): Entitlement | null {
     return null;
   }
   const complimentaryAccessEndsAtUtc = timestampOrNull(value.complimentaryAccessEndsAtUtc);
+  const verifiedAtUtc = timestampOrNull(value.verifiedAtUtc);
   return {
     programEnabled: value.programEnabled,
     status: ENTITLEMENT_STATUSES.find(status => status === value.status) ?? null,
@@ -84,7 +87,26 @@ export function parseEntitlement(raw: unknown): Entitlement | null {
     accessFrozenAtUtc: timestampOrNull(value.accessFrozenAtUtc),
     canWrite: value.canWrite,
     ...(complimentaryAccessEndsAtUtc ? { complimentaryAccessEndsAtUtc } : {}),
+    ...(verifiedAtUtc ? { verifiedAtUtc } : {}),
   };
+}
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * Whole days left of the free membership Juple granted (Admin) - the mobile describeComplimentaryAccess: the server's end measured at
+ * the server's own instant, rounded up, at least 1 while it runs. Null without a live grant or readable server times.
+ */
+export function complimentaryDaysLeft(entitlement: Entitlement | null): number | null {
+  if (!entitlement?.complimentaryAccessEndsAtUtc || !entitlement.verifiedAtUtc) {
+    return null;
+  }
+  const endsAt = Date.parse(entitlement.complimentaryAccessEndsAtUtc);
+  const now = Date.parse(entitlement.verifiedAtUtc);
+  if (!Number.isFinite(endsAt) || !Number.isFinite(now) || endsAt <= now) {
+    return null;
+  }
+  return Math.max(1, Math.ceil((endsAt - now) / DAY_MS));
 }
 
 /** Absent or unreadable = null; a state this build does not know is never guessed into "subscribed". */

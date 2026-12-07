@@ -1,11 +1,11 @@
 import { useFocusEffect } from '@react-navigation/native';
 import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, AppState, ScrollView, Text, View } from 'react-native';
 import { useAuth } from '../auth/AuthContext';
-import { MembershipHeader, TrialPeriodCard } from '../billing/MembershipHeader';
-import { describeTrialProgress, membershipBadge } from '../billing/membershipModel';
-import { describeSubscription } from '../billing/subscriptionStatus';
+import { ComplimentaryAccessCard, MembershipHeader, TrialPeriodCard } from '../billing/MembershipHeader';
+import { describeComplimentaryAccess, describeTrialProgress, membershipBadge } from '../billing/membershipModel';
+import { describeSubscription, isSubscribedView } from '../billing/subscriptionStatus';
 import { useSubscriptionEntryState } from '../billing/useSubscriptionEntry';
 import { StackScreenSafeArea } from '../components/StackScreenSafeArea';
 import { colors, radii, spacing, themedStyles } from '../theme/tokens';
@@ -21,11 +21,18 @@ import { SubscriptionScreen } from './SubscriptionScreen';
  */
 export function MembershipScreen() {
   const entry = useSubscriptionEntryState();
-  // Opening the screen re-reads the account's status from the server, so the days left and the status are the server's current ones.
+  // Opening the screen re-reads the account's status from the server, so the days left and the status are the server's current ones -
+  // and so does coming back to the app while it is open (an operator grant or a store change made meanwhile). Events only, no polling.
   const { refreshEntitlement } = useAuth();
   useFocusEffect(
     useCallback(() => {
       refreshEntitlement().catch(() => undefined);
+      const subscription = AppState.addEventListener('change', next => {
+        if (next === 'active') {
+          refreshEntitlement().catch(() => undefined);
+        }
+      });
+      return () => subscription.remove();
     }, [refreshEntitlement]),
   );
   if (entry === 'available') {
@@ -46,6 +53,10 @@ function MembershipStatus() {
   const { entitlement, storeSubscription } = useAuth();
   const view = describeSubscription(storeSubscription, entitlement);
   const trial = view.kind === 'trial' ? describeTrialProgress(entitlement) : null;
+  // A live free membership from Juple (Admin) is access in its own right: an older, refunded or expired store purchase is not "ended" for
+  // this person, and there is nothing to buy. A store subscription that is live at the same time is still shown as it is.
+  const complimentary = describeComplimentaryAccess(entitlement);
+  const subscribed = isSubscribedView(view);
   const formatDate = (iso: string) => new Intl.DateTimeFormat(i18n.language, { year: 'numeric', month: 'long', day: 'numeric' }).format(new Date(iso));
 
   let status: string | null = null;
@@ -69,17 +80,22 @@ function MembershipStatus() {
       status = null;
   }
 
+  if (complimentary && !subscribed) {
+    status = null;
+  }
+
   return (
     <StackScreenSafeArea style={styles.safeArea}>
       <ScrollView contentContainerStyle={styles.content}>
-        <MembershipHeader badge={membershipBadge(view, entitlement, false)} />
+        <MembershipHeader badge={complimentary && !subscribed ? 'complimentary' : membershipBadge(view, entitlement, false)} />
         {trial ? <TrialPeriodCard trial={trial} /> : null}
+        {complimentary ? <ComplimentaryAccessCard access={complimentary} /> : null}
         {status && !trial ? (
           <View style={styles.card} testID="membership-status">
             <Text lineBreakStrategyIOS="hangul-word" style={styles.status}>{status}</Text>
           </View>
         ) : null}
-        <Text lineBreakStrategyIOS="hangul-word" style={styles.paragraph} testID="membership-cannot-subscribe">{t('membership.cannotSubscribeHere')}</Text>
+        {complimentary ? null : <Text lineBreakStrategyIOS="hangul-word" style={styles.paragraph} testID="membership-cannot-subscribe">{t('membership.cannotSubscribeHere')}</Text>}
         <Text lineBreakStrategyIOS="hangul-word" style={styles.paragraph}>{t('membership.sharedAccount')}</Text>
         <Text lineBreakStrategyIOS="hangul-word" style={styles.paragraph}>{t('membership.dataKept')}</Text>
       </ScrollView>

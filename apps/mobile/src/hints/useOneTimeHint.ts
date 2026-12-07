@@ -1,6 +1,6 @@
 import { useFocusEffect } from '@react-navigation/native';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { getMyProfile } from '../api/profileApi';
+import { getMyProfile, type UserProfile } from '../api/profileApi';
 import { useAuthenticatedApi } from '../api/useAuthenticatedApi';
 import { hasSeenHint, markHintSeen, type HintId } from './hintPreference';
 
@@ -22,8 +22,11 @@ export interface OneTimeHint {
  * Shows a hint at most once per person. `isEligible` must already mean "there is something to do it on" (an
  * empty list never shows one). Until the person's key and stored state are known nothing is shown; an unreadable
  * state counts as seen. Leaving the screen before the threshold clears the timer and records nothing.
+ *
+ * `loadProfile`: a screen that reads the signed-in person's profile itself passes its own read, so the hint reuses that request
+ * (and its answer) instead of sending a second one; without it the hint reads the profile on its own. Must be stable (useCallback).
  */
-export function useOneTimeHint(id: HintId, isEligible: boolean): OneTimeHint {
+export function useOneTimeHint(id: HintId, isEligible: boolean, loadProfile?: () => Promise<Pick<UserProfile, 'jupleId'>>): OneTimeHint {
   const request = useAuthenticatedApi();
   const [isFocused, setIsFocused] = useState(false);
   const [userKey, setUserKey] = useState<string | null>(null);
@@ -44,7 +47,7 @@ export function useOneTimeHint(id: HintId, isEligible: boolean): OneTimeHint {
       return undefined;
     }
     let isMounted = true;
-    getMyProfile(request)
+    (loadProfile ? loadProfile() : getMyProfile(request))
       .then(profile => {
         if (isMounted) {
           setUserKey(profile.jupleId);
@@ -54,7 +57,7 @@ export function useOneTimeHint(id: HintId, isEligible: boolean): OneTimeHint {
     return () => {
       isMounted = false;
     };
-  }, [needsKey, request]);
+  }, [loadProfile, needsKey, request]);
 
   useEffect(() => {
     if (userKey === null) {

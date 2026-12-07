@@ -12,8 +12,13 @@ const MIN_GLYPH = 10;
  * wrapper (a View is its own positioning context); the corner is logical (`end`), so it mirrors under RTL. Decorative only - the
  * role line / accessibility label of the surrounding row already says 소유자 in words. Personal Collections have no Owner marker at all.
  */
-export function OwnerCrown({ avatarSize = 32, testID = 'participant-owner-crown' }: { readonly avatarSize?: number; readonly testID?: string }) {
-  const glyph = Math.max(MIN_GLYPH, Math.round(avatarSize * GLYPH_RATIO));
+export function OwnerCrown({ avatarSize = 32, glyphSize, testID = 'participant-owner-crown' }: {
+  readonly avatarSize?: number;
+  /** A fixed glyph size for a surface that scales the whole stack down (the Collections large card); default from avatarSize. */
+  readonly glyphSize?: number;
+  readonly testID?: string;
+}) {
+  const glyph = glyphSize ?? Math.max(MIN_GLYPH, Math.round(avatarSize * GLYPH_RATIO));
   const chip = glyph + 4;
   return (
     <View

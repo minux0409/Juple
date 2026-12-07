@@ -4,8 +4,8 @@ import { ActivityIndicator, Linking, Platform, ScrollView, StyleSheet, Text, Vie
 import { Pressable } from '../components/Pressable';
 import { useAuth } from '../auth/AuthContext';
 import { DataRetentionCard } from '../billing/DataRetentionCard';
-import { MembershipHeader, NoPaymentNeededNote, TrialPeriodCard } from '../billing/MembershipHeader';
-import { describeTrialProgress, membershipBadge, otherStoreHolding } from '../billing/membershipModel';
+import { ComplimentaryAccessCard, MembershipHeader, NoPaymentNeededNote, TrialPeriodCard } from '../billing/MembershipHeader';
+import { describeComplimentaryAccess, describeTrialProgress, membershipBadge, otherStoreHolding } from '../billing/membershipModel';
 import { useSubscriptionStore } from '../billing/useSubscriptionStore';
 import type { SubscriptionPlan } from '../billing/subscriptionStore';
 import { describePaymentSummary } from '../billing/paymentSummary';
@@ -277,7 +277,8 @@ export function SubscriptionScreen() {
   // Subscribed through the OTHER store (bought on Android, now on an iPhone, or the reverse): this device cannot manage it, so it says where.
   const showManage = isSubscribed && store.canManageSubscription && otherStore === null;
   const trial = view.kind === 'trial' && !complimentaryEnd ? describeTrialProgress(entitlement) : null;
-  const badge = complimentaryEnd ? 'member' : membershipBadge(view, entitlement, paymentPending && !isSubscribed);
+  const complimentary = describeComplimentaryAccess(entitlement);
+  const badge = complimentaryEnd ? (isSubscribed ? 'member' : 'complimentary') : membershipBadge(view, entitlement, paymentPending && !isSubscribed);
 
   const subscribe = () => {
     if (view.kind === 'trial') {
@@ -344,13 +345,9 @@ export function SubscriptionScreen() {
         <MembershipHeader badge={badge} />
         {trial ? <TrialPeriodCard trial={trial} /> : null}
         {view.kind === 'trial' && !complimentaryEnd ? <NoPaymentNeededNote /> : null}
-        {complimentaryEnd ? (
-          <View style={[styles.card, styles.accessCard]} testID="subscription-complimentary">
-            <Text style={styles.accessLabel}>{t('subscription.complimentary')}</Text>
-            <View style={styles.row}>
-              <Text style={styles.rowLabel}>{t('subscription.row.accessEndsOn')}</Text>
-              <Text style={styles.rowValue}>{formatDate(complimentaryEnd)}</Text>
-            </View>
+        {complimentary ? (
+          <View testID="subscription-complimentary">
+            <ComplimentaryAccessCard access={complimentary} />
           </View>
         ) : null}
 

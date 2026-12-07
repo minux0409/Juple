@@ -37,6 +37,12 @@ interface Membership {
     platform: 'apple' | 'google' | null;
     currentPeriodEndsAtUtc: string | null;
   };
+  effectiveAccess?: {
+    status: 'trial' | 'active' | 'gracePeriod' | 'expired' | null;
+    canWrite: boolean;
+    source: 'storeSubscription' | 'complimentary' | 'trial' | null;
+    accessEndsAtUtc: string | null;
+  };
   canEditPreview: boolean;
   canEditComplimentary: boolean;
   history: Grant[];
@@ -128,6 +134,8 @@ function AccountMembership({ data, reload }: { data: Membership; reload: () => v
   const grantPath = `${path}/users/${data.user.userId}/grants`;
   const subscription = data.storeSubscription;
   const subscriptionState = subscription.state === 'none' ? subscription.endedState ?? 'none' : subscription.state;
+  const effective = data.effectiveAccess;
+  const effectiveState = effective?.status ?? (data.programEnabled ? 'unknown' : 'notLaunched');
   const actionAllowed = action && (action === 'preview' || (typeof action === 'object' && action.kind === 'preview')
     ? data.canEditPreview : data.canEditComplimentary);
 
@@ -184,6 +192,11 @@ function AccountMembership({ data, reload }: { data: Membership; reload: () => v
           <dt>{copy.managedPreview}</dt><dd>{yesNo(data.managedPreview)}</dd>
           <dt>{copy.membershipOffered}</dt><dd>{yesNo(data.membershipOffered || Boolean(data.complimentaryEndsAtUtc))}</dd>
           <dt>{copy.complimentary}</dt><dd>{data.complimentaryEndsAtUtc ? `${copy.active} · ${date(data.complimentaryEndsAtUtc)}` : copy.unavailable}</dd>
+          {effective && <>
+            <dt>{copy.effectiveStatus}</dt><dd><strong>{copy.effectiveStates[effectiveState]}</strong></dd>
+            <dt>{copy.effectiveSource}</dt><dd>{copy.effectiveSources[effective.source ?? 'none']}</dd>
+            <dt>{copy.effectiveEndsAt}</dt><dd>{date(effective.accessEndsAtUtc)}</dd>
+          </>}
         </dl>
         {data.canEditPreview ? (
           <div className="v2-toolbar">

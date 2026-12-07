@@ -16,6 +16,7 @@
     "viewGrid": "Visualização em grade",
     "viewImage": "Visualização em imagens",
     "viewCompact": "Visualização em grade compacta",
+    "viewLargeGrid": "Visualização em grade grande",
     "save": "Salvar",
     "saving": "Salvando...",
     "cancel": "Cancelar",
@@ -1763,7 +1764,8 @@
       "member": "Assinante",
       "trialEnded": "Período gratuito encerrado",
       "expired": "Assinatura expirada",
-      "pending": "Confirmando pagamento"
+      "pending": "Confirmando pagamento",
+      "complimentary": "Assinatura gratuita ativa"
     },
     "trialCard": {
       "title": "Seu teste gratuito do Juple",
@@ -1773,6 +1775,11 @@
       "endsOn": "Fim do período gratuito: {{date}}",
       "body": "Aproveite tudo o que o Juple oferece pelo resto do período gratuito.",
       "progressA11y": "{{percent}}% do período gratuito já passou"
+    },
+    "complimentaryCard": {
+      "daysLeft": "Faltam {{days}} dias de acesso gratuito!",
+      "oneDayLeft": "Falta 1 dia de acesso gratuito!",
+      "endsOn": "Você pode usar o Juple de graça até {{date}}."
     },
     "noPaymentNeeded": {
       "title": "Não precisa pagar agora",

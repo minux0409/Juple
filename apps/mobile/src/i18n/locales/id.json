@@ -16,6 +16,7 @@
     "viewGrid": "Tampilan kisi",
     "viewImage": "Tampilan gambar",
     "viewCompact": "Tampilan kisi ringkas",
+    "viewLargeGrid": "Tampilan kisi besar",
     "save": "Simpan",
     "saving": "Menyimpan...",
     "cancel": "Batal",
@@ -1763,7 +1764,8 @@
       "member": "Anggota",
       "trialEnded": "Masa gratis berakhir",
       "expired": "Langganan kedaluwarsa",
-      "pending": "Mengonfirmasi pembayaran"
+      "pending": "Mengonfirmasi pembayaran",
+      "complimentary": "Keanggotaan gratis aktif"
     },
     "trialCard": {
       "title": "Uji coba gratis Juple Anda",
@@ -1773,6 +1775,11 @@
       "endsOn": "Masa gratis berakhir: {{date}}",
       "body": "Gunakan semua fitur Juple dengan bebas selama sisa masa gratis.",
       "progressA11y": "{{percent}}% masa gratis telah berlalu"
+    },
+    "complimentaryCard": {
+      "daysLeft": "Sisa {{days}} hari akses gratis!",
+      "oneDayLeft": "Sisa 1 hari akses gratis!",
+      "endsOn": "Anda dapat memakai Juple gratis hingga {{date}}."
     },
     "noPaymentNeeded": {
       "title": "Belum perlu membayar sekarang",

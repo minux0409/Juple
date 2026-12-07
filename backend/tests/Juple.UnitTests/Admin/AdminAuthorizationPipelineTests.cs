@@ -81,6 +81,7 @@ public sealed class AdminAuthorizationPipelineTests : IAsyncLifetime
         builder.Services.AddSingleton<IAdminService>(_service);
         builder.Services.AddSingleton<IAdminMembershipStore>(_memberships);
         builder.Services.AddSingleton<IEntitlementStore>(_memberships);
+        builder.Services.AddSingleton<IMembershipGrantReader>(_memberships);
         // The real range validation in front of a canned store (the SQL side is covered by AdminAnalyticsIntegrationTests).
         builder.Services.AddSingleton<IAdminAnalyticsStore>(_analyticsStore);
         builder.Services.AddSingleton<IAdminAnalyticsService, AdminAnalyticsService>();
@@ -183,6 +184,8 @@ public sealed class AdminAuthorizationPipelineTests : IAsyncLifetime
         Assert.Contains("\"managedPreview\":false", json);
         Assert.Contains("\"programEnabled\":false", json);
         Assert.Contains("\"userId\":38", json);
+        // Program off and nothing granted: the effective line claims no status and names no right.
+        Assert.Contains("\"effectiveAccess\":{\"status\":null,\"canWrite\":true,\"source\":null,\"accessEndsAtUtc\":null}", json);
         Assert.Equal("QZAMBQ8K", _memberships.LastJupleId);
         Assert.Equal(HttpStatusCode.BadRequest,
             (await SendAsync("GET", "/api/v1/admin/membership/user?userId=38&jupleId=QZAMBQ8K", AdminOid)).StatusCode);
@@ -222,7 +225,7 @@ public sealed class AdminAuthorizationPipelineTests : IAsyncLifetime
         Assert.True(json.RootElement.GetProperty("hasMore").GetBoolean());
     }
 
-    private sealed class MembershipDirectory : IAdminMembershipStore, IEntitlementStore
+    private sealed class MembershipDirectory : IAdminMembershipStore, IEntitlementStore, IMembershipGrantReader
     {
         public string? LastJupleId { get; private set; }
 
@@ -251,9 +254,14 @@ public sealed class AdminAuthorizationPipelineTests : IAsyncLifetime
         public Task<MembershipWriteResult> RevokeAsync(long actorId, long userId, Guid grantId, DateTimeOffset now, string reason, CancellationToken cancellationToken) =>
             Task.FromResult(actorId == userId && grantId == Guid.Parse("00000000-0000-0000-0000-000000000001")
                 ? MembershipWriteResult.Forbidden : MembershipWriteResult.Saved);
-        public Task<EntitlementUserState?> GetUserStateAsync(long userId, CancellationToken cancellationToken) => throw new NotSupportedException();
+        // The Admin's read-only effective line: an account with no settled trial, no purchase and no grant.
+        public Task<EntitlementUserState?> GetUserStateAsync(long userId, CancellationToken cancellationToken) => Task.FromResult<EntitlementUserState?>(null);
         public Task<EntitlementUserState?> GetUserStateAsync(ExternalIdentityPrincipal identity, CancellationToken cancellationToken) => throw new NotSupportedException();
-        public Task<IReadOnlyList<PurchaseAccess>> GetPurchaseAccessAsync(long userId, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<IReadOnlyList<PurchaseAccess>> GetPurchaseAccessAsync(long userId, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<PurchaseAccess>>([]);
+        public Task<bool> HasPreviewAsync(long userId, CancellationToken cancellationToken) => Task.FromResult(false);
+        public Task<ComplimentaryAccess> GetComplimentaryAsync(long userId, DateTimeOffset now, CancellationToken cancellationToken) =>
+            Task.FromResult(default(ComplimentaryAccess));
         public Task<TrialWindow> EnsureTrialAsync(long userId, byte[] identityHash, TrialWindow window, DateTimeOffset now, CancellationToken cancellationToken) => throw new NotSupportedException();
     }
 

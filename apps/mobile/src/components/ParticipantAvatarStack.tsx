@@ -44,6 +44,9 @@ const RING_WIDTH = 2;
 const OVERLAP = 10;
 const CIRCLE_SIZE = AVATAR_SIZE + RING_WIDTH * 2;
 
+/** The stack's circle geometry, for other rows of overlapping people that must look the same (e.g. the large Collection cards). */
+export const PARTICIPANT_STACK_GEOMETRY = { avatarSize: AVATAR_SIZE, circleSize: CIRCLE_SIZE, overlap: OVERLAP } as const;
+
 /**
  * A compact, tappable row of small overlapping circular profile photos (a person without one shows
  * their initial - see UserAvatar), the first `maxVisible` people and a "+N" circle for everyone else.

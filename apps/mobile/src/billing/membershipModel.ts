@@ -35,7 +35,34 @@ export function describeTrialProgress(
   return { daysLeft: Math.max(1, Math.ceil((endsAt - now) / DAY_MS)), elapsed, endsAtUtc: entitlement.trialEndsAtUtc };
 }
 
-export type MembershipBadge = 'trial' | 'member' | 'trialEnded' | 'expired' | 'pending';
+/** An operator's free membership (Admin grant) as the Membership screen shows it - a separate right from the trial and the store. */
+export interface ComplimentaryProgress {
+  /** Whole days to the grant's end, rounded up (any part of a day counts as one); at least 1 while it runs. */
+  readonly daysLeft: number;
+  readonly endsAtUtc: string;
+}
+
+/**
+ * The running free membership granted by Juple (Admin), from the SERVER's values only: its end, measured at the server instant the
+ * entitlement was computed (`verifiedAtUtc`) - never the device clock. The server sends the end only while the grant is live, so a
+ * refunded or expired store purchase never hides it. Null when there is none (or the values are unreadable).
+ */
+export function describeComplimentaryAccess(
+  entitlement: Pick<Entitlement, 'complimentaryAccessEndsAtUtc' | 'verifiedAtUtc'> | null | undefined,
+): ComplimentaryProgress | null {
+  const endsAtUtc = entitlement?.complimentaryAccessEndsAtUtc;
+  if (!endsAtUtc || !entitlement?.verifiedAtUtc) {
+    return null;
+  }
+  const endsAt = Date.parse(endsAtUtc);
+  const now = Date.parse(entitlement.verifiedAtUtc);
+  if (!Number.isFinite(endsAt) || !Number.isFinite(now) || endsAt <= now) {
+    return null;
+  }
+  return { daysLeft: Math.max(1, Math.ceil((endsAt - now) / DAY_MS)), endsAtUtc };
+}
+
+export type MembershipBadge = 'trial' | 'member' | 'complimentary' | 'trialEnded' | 'expired' | 'pending';
 
 /**
  * The one status badge on the Membership screen. `paymentPending`: a purchase this screen started is still being completed in the store

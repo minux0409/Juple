@@ -16,6 +16,7 @@
     "viewGrid": "Dạng lưới",
     "viewImage": "Dạng ảnh",
     "viewCompact": "Dạng lưới gọn",
+    "viewLargeGrid": "Dạng lưới lớn",
     "save": "Lưu",
     "saving": "Đang lưu...",
     "cancel": "Hủy",
@@ -1763,7 +1764,8 @@
       "member": "Đang là thành viên",
       "trialEnded": "Đã hết thời gian miễn phí",
       "expired": "Gói đăng ký đã hết hạn",
-      "pending": "Đang xác nhận thanh toán"
+      "pending": "Đang xác nhận thanh toán",
+      "complimentary": "Gói thành viên miễn phí đang hoạt động"
     },
     "trialCard": {
       "title": "Dùng thử Juple miễn phí",
@@ -1773,6 +1775,11 @@
       "endsOn": "Ngày kết thúc miễn phí: {{date}}",
       "body": "Hãy thoải mái dùng mọi tính năng của Juple trong thời gian còn lại.",
       "progressA11y": "Đã qua {{percent}}% thời gian miễn phí"
+    },
+    "complimentaryCard": {
+      "daysLeft": "Còn {{days}} ngày dùng miễn phí!",
+      "oneDayLeft": "Còn 1 ngày dùng miễn phí!",
+      "endsOn": "Bạn có thể dùng Juple miễn phí đến {{date}}."
     },
     "noPaymentNeeded": {
       "title": "Bây giờ bạn chưa cần thanh toán",
