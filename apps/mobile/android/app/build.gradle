@@ -129,8 +129,8 @@ android {
         applicationId "com.juple.app"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 47
-        versionName "1.0"
+        versionCode 48
+        versionName "1.0.7"
         // Captures the Microsoft Entra External ID OAuth redirect (react-native-app-auth).
         // appLinksHost feeds AndroidManifest.xml's App Links intent-filter (see its comment) - no
         // real production domain exists yet, so this defaults to an RFC 2606 reserved,
