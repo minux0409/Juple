@@ -27,8 +27,9 @@ param entraClientId = readEnvironmentVariable('JUPLE_ADMIN_ENTRA_CLIENT_ID')
 param bindCustomDomain = true
 param managedCertificateName = 'mc-cae-juple-prod-admin-juple-co-k-2603'
 
-// Keep one admin replica warm to avoid cold starts (docs/admin.md "Cost").
-param minReplicas = 1
+// Scale to zero when idle (cost review 2026-12-09, was 1). The first admin request after idle waits for a cold start; the user API and
+// apps do not depend on Admin. maxReplicas and the resource spec are unchanged (docs/admin.md "Cost").
+param minReplicas = 0
 param maxReplicas = 1
 
 // Live Foundation / build values - the same resources the user Web uses (rg-juple-prod).

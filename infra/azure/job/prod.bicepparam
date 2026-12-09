@@ -6,6 +6,12 @@ using 'main.bicep'
 
 param environmentName = 'prod'
 
+// Every 5 minutes (cost review 2026-12-09, was the template default of every minute). Push is normally sent by the notification worker
+// (outbox -> Service Bus); this Job is only the recovery sweep (events/notifications older than RecoveryGraceSeconds, expired leases), so up to
+// ~5 minutes of recovery delay is accepted. Overlapping/late runs stay safe (TryClaimAsync, lease + DedupKey). Keep this explicit: the
+// template default is still every minute and a redeploy without it would silently revert the saving.
+param cronExpression = '*/5 * * * *'
+
 // Production Container Registry / Container Apps environment / the API's managed identity (Foundation outputs).
 param acrLoginServer = readEnvironmentVariable('JUPLE_APP_PROD_ACR_LOGIN_SERVER')
 param containerAppsEnvironmentId = readEnvironmentVariable('JUPLE_APP_PROD_CONTAINER_APPS_ENVIRONMENT_ID')

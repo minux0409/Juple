@@ -7,7 +7,10 @@
 //   az deployment group create --resource-group rg-juple-dev --parameters infra/azure/instagram-metadata-retry-job/dev.bicepparam
 using 'main.bicep'
 
-param environmentName = 'dev'
+// The Dev environment was torn down on 2026-12-09 (cost reduction; docs/dev-environment-teardown.md). These parameters are kept so it can be
+// rebuilt, but rebuilding recreates paid resources, so the deployment refuses to compile unless the operator explicitly confirms by setting
+// JUPLE_CONFIRM_DEV_REBUILD=dev (the value IS the environment name). Never set it in a shared shell profile or in CI.
+param environmentName = readEnvironmentVariable('JUPLE_CONFIRM_DEV_REBUILD')
 
 // Off day to day (cost review 2026-10-14: an every-minute execution was ~₩11k/month, the largest single Dev cost, and Production does not
 // deploy this Job). The Job stays, as a Manual-trigger Job: set true here and redeploy - ideally with the API's current image tag - for

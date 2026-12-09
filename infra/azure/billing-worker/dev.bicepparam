@@ -1,7 +1,10 @@
 using 'main.bicep'
 
 // Dev: cost first - scale to zero while idle; the reconcile Job (../billing-reconcile-job) covers any gap.
-param environmentName = 'dev'
+// The Dev environment was torn down on 2026-12-09 (cost reduction; docs/dev-environment-teardown.md). These parameters are kept so it can be
+// rebuilt, but rebuilding recreates paid resources, so the deployment refuses to compile unless the operator explicitly confirms by setting
+// JUPLE_CONFIRM_DEV_REBUILD=dev (the value IS the environment name). Never set it in a shared shell profile or in CI.
+param environmentName = readEnvironmentVariable('JUPLE_CONFIRM_DEV_REBUILD')
 param minReplicas = 0
 param maxReplicas = 2
 param pollingIntervalSeconds = 10

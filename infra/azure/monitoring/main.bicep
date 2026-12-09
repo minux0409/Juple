@@ -57,7 +57,7 @@ param api5xxThreshold int = 10
 @minValue(1)
 param restartThreshold int = 3
 
-@description('Alert 3: failed executions of one Job within 30 minutes at or above which the alert fires. A single transient failure is retried by the next schedule tick, so 1 would be noise for the per-minute Jobs. The Instagram-metadata Job sometimes hits its short deadline by design - raise this if it proves noisy.')
+@description('Alert 3: failed executions within 1 hour at or above which the alert fires for Jobs without their own tolerance (push-dispatch, others); blob-cleanup, retention and azure-cost-sync use 1 and billing-reconcile 2, see the query. A single transient failure is retried by the next schedule tick, so 1 would be noise for the per-minute Jobs. The Instagram-metadata Job sometimes hits its short deadline by design - raise this if it proves noisy.')
 @minValue(1)
 param jobFailureThreshold int = 3
 
@@ -198,18 +198,18 @@ resource jobFailureAlert 'Microsoft.Insights/scheduledQueryRules@2022-06-15' = i
   location: location
   properties: {
     displayName: 'Juple ${environmentName}: scheduled Job failing'
-    description: 'A Container Apps Job failed (non-zero exit or deadline exceeded) at least ${jobFailureThreshold} times within 30 minutes.'
+    description: 'A Container Apps Job failed (non-zero exit or deadline exceeded) more often than its per-job tolerance within 1 hour: blob-cleanup, retention and azure-cost-sync 1, billing-reconcile 2 (one execution plus its retry), push-dispatch and any other Job ${jobFailureThreshold}.'
     severity: 2
     enabled: true
     scopes: [
       logAnalyticsWorkspace.id
     ]
     evaluationFrequency: 'PT15M'
-    windowSize: 'PT30M'
+    windowSize: 'PT1H'
     criteria: {
       allOf: [
         {
-          query: 'ContainerAppSystemLogs_CL | where isnotempty(JobName_s) | where (Reason_s == "ContainerTerminated" and Log_s !has "exit code \'0\'") or Reason_s == "DeadlineExceeded" | summarize Failures = count() by JobName_s | where Failures >= ${jobFailureThreshold}'
+          query: 'ContainerAppSystemLogs_CL | where isnotempty(JobName_s) | where (Reason_s == "ContainerTerminated" and Log_s !has "exit code \'0\'") or Reason_s == "DeadlineExceeded" | summarize Failures = count() by JobName_s | extend Tolerance = case(JobName_s startswith "caj-juple-blob-cleanup", 1, JobName_s startswith "caj-juple-retention", 1, JobName_s startswith "caj-juple-azure-cost-sync", 1, JobName_s startswith "caj-juple-billing-reconcile", 2, ${jobFailureThreshold}) | where Failures >= Tolerance'
           timeAggregation: 'Count'
           operator: 'GreaterThan'
           threshold: 0

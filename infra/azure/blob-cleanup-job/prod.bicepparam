@@ -15,7 +15,10 @@ param imageDigest = readEnvironmentVariable('JUPLE_APP_PROD_IMAGE_DIGEST')
 // Scheduled at the documented cadence (docs/data-retention.md) after the backend suite passed on SDK 10.0.302 and one
 // observed manual run purged nothing and failed nothing. 'Manual' remains available for any one-off operator run.
 param triggerType = 'Schedule'
-param cronExpression = '*/5 * * * *'
+// Every 30 minutes (cost review 2026-12-09, was every 5). The cleanup is a safety net with a 10-minute grace period; the retry also
+// re-attempts Entra account deletions (EntraAccountDeletion), whose retry cadence is therefore 30 minutes. The failure alert
+// (monitoring/main.bicep) treats a single blob-cleanup failure as actionable because only one run fits in its window.
+param cronExpression = '*/30 * * * *'
 
 // SQL runtime connection string: Key Vault reference only (see ../job/prod.bicepparam).
 param sqlConnectionStringFromKeyVault = true

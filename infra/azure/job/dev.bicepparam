@@ -14,7 +14,10 @@
 // Forgetting the override fails the deployment (../app/firebase-credential-source-guard.bicep) instead of deploying an empty credential.
 using 'main.bicep'
 
-param environmentName = 'dev'
+// The Dev environment was torn down on 2026-12-09 (cost reduction; docs/dev-environment-teardown.md). These parameters are kept so it can be
+// rebuilt, but rebuilding recreates paid resources, so the deployment refuses to compile unless the operator explicitly confirms by setting
+// JUPLE_CONFIRM_DEV_REBUILD=dev (the value IS the environment name). Never set it in a shared shell profile or in CI.
+param environmentName = readEnvironmentVariable('JUPLE_CONFIRM_DEV_REBUILD')
 
 // Every 5 minutes on Dev (cost review 2026-10-14: every-minute executions were a large share of Dev cost). Push is normally sent by the
 // notification worker (Service Bus); this Job is the recovery path, so up to 5 minutes of recovery delay is accepted on Dev. Production
