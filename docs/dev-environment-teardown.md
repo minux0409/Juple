@@ -19,9 +19,11 @@ certificate for `dev.juple.co.kr`), Service Bus, Log Analytics workspace, and th
 - `debug` / `dogfood` / `playInternal` Android builds talk to `dev.juple.co.kr` (`apps/mobile/src/api/apiConfig.ts`, `metro.dogfood.config.js`).
   They **cannot sign in or load data** until Dev is rebuilt. `release` builds use PROD and are unaffected. Google Play Billing tests through the
   `playInternal` build are not possible while Dev is down.
-- Outside Azure (not changed by this work): the DNS records and the Google Pub/Sub subscription below still exist; see "External cleanup".
+- Outside Azure: the Dev DNS records and the Dev Google Pub/Sub resources were removed manually on 2026-12-09; see "External cleanup" and "External verification".
 
 ## External cleanup (manual, outside Azure)
+
+> Done 2026-12-09 by the operator (steps below kept as the record of what was removed and how Dev was told apart from PROD).
 
 **DNS (Gabia, zone `juple.co.kr`) - delete exactly these two records:**
 
@@ -42,6 +44,19 @@ After deletion: `nslookup -type=CNAME dev.juple.co.kr` and `nslookup -type=TXT a
 - PROD (do not change): push endpoint `https://api.juple.co.kr/api/v1/billing/google/rtdn`, service account `juple-rtdn-push@juple-production.iam.gserviceaccount.com`.
 - Recommended order: first delete the Dev **subscription** (it only delivers into a host that no longer exists and will fail and retry until it expires). Keep or delete the Dev topic afterwards; if Play Console's Dev RTDN setting points at that topic, change that only together with the topic.
 - After deletion: the subscription list of `juple-9fa62` has no push endpoint on `azurecontainerapps.io`; PROD billing notifications (project `juple-production`) are unaffected and still reach `api.juple.co.kr`.
+
+## External verification (2026-12-09)
+
+Reported by the operator (not independently verifiable from Azure): Gabia records `CNAME dev` and `TXT asuid.dev` deleted; Pub/Sub topics and subscriptions in `juple-9fa62` are empty; the PROD subscription `juple-google-play-rtdn-push-prod` (topic `projects/juple-production/topics/juple-google-play-rtdn-prod`, endpoint `https://api.juple.co.kr/api/v1/billing/google/rtdn`, service account `juple-rtdn-push@juple-production.iam.gserviceaccount.com`) is active; Play Console RTDN topic equals the PROD topic.
+
+Checked from here:
+
+- **DNS:** `dev.juple.co.kr` CNAME and `asuid.dev.juple.co.kr` TXT return NXDOMAIN (resolver 8.8.8.8). `https://dev.juple.co.kr` does not connect. `juple.co.kr`, `api.juple.co.kr` and `admin.juple.co.kr` resolve and serve valid HTTPS (certificate verifies; `/` returns 200 / 404 (the API has no route at `/`; `/api/v1/app-update/android` returns 200) / 200).
+- **Play Console test notification (14:14:57 UTC):** PROD API log `billing.rtdn.ingested EventId=29 IsNew=True EventType=test`. An event is stored only after the Pub/Sub OIDC token (signature, audience, push service account) is verified, so authentication succeeded. The API's request metric shows one `200` in that minute (the only request then; attributed by timing, the access log itself is not kept). The billing worker then logged `billing.rtdn.processed EventId=29 Result=Ignored` (2 s later).
+- **No data change:** during processing the only table touched was `billing.StoreEvents` (the event's own `ProcessedAtUtc` / `Result`); no `StorePurchases`, entitlement or user table was read or written in that window. The previous real events (EventId 21-28, 2026-11-27/28) are unchanged in kind. No row-level before/after comparison of PROD data was made (no DB access was used).
+- The same request logged an Entra-scheme JWT message `IDX40003` (no `tid` claim) because the Google token is not an Entra token; the request was still accepted and ingested, so it is noise from the default scheme, not a rejection.
+
+Not verified: a real purchase / renewal notification end to end after Dev removal (only the Play Console test message was exercised).
 
 ## Dev database backup
 
