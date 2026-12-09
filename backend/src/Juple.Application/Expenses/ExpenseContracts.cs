@@ -10,6 +10,10 @@ public sealed class ExpenseOptions
     public List<ExpenseAzureScope> AzureScopes { get; set; } = [];
     public string? ClamAvHost { get; set; }
     public int ClamAvPort { get; set; } = 3310;
+    /// <summary>Longest Azure Retry-After honoured for a throttled cost query, and how many times it is retried. The defaults suit an
+    /// interactive request; the daily one-shot Job raises them in-process (it has no user waiting and a 20 minute deadline).</summary>
+    public int AzureThrottleMaxWaitSeconds { get; set; } = 30;
+    public int AzureThrottleMaxRetries { get; set; } = 2;
     public const long MaxAttachmentBytes = 10 * 1024 * 1024;
 }
 public sealed record ExpenseAzureScope(string Scope, string Environment, bool AllowWholeSubscription = false);

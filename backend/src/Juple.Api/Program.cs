@@ -487,6 +487,10 @@ if (isAzureCostSyncJob)
         Console.Error.WriteLine("AzureCostSync invalid approved scope; no queries or writes executed.");
         return 2;
     }
+    // Azure Cost Management throttles (429) with Retry-After values above the interactive 30 s cap; the daily Job has no user waiting, so it
+    // waits out up to 75 s, 3 times per query (inside SyncAsync's 4 minute per-month deadline) instead of failing the whole day.
+    options.AzureThrottleMaxWaitSeconds = 75;
+    options.AzureThrottleMaxRetries = 3;
     var sync = scope.ServiceProvider.GetRequiredService<Juple.Application.Expenses.ExpenseSyncService>();
     var today = DateOnly.FromDateTime(TimeProvider.System.GetUtcNow().UtcDateTime);
     var current = new DateOnly(today.Year, today.Month, 1);

@@ -153,6 +153,19 @@ public sealed class ExpenseTests
             new("/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/test", "DEV"), new(2026, 10, 1), default));
         Assert.Equal("azureCostThrottled", error.Code); Assert.Equal(1, calls);
     }
+    [Fact] public async Task Azure_job_budget_waits_out_a_throttle_the_interactive_budget_would_refuse()
+    {
+        var calls = 0;
+        var handler = new Handler(_ => { calls++; if (calls == 1) { var throttled = new HttpResponseMessage(HttpStatusCode.TooManyRequests); throttled.Headers.RetryAfter = new System.Net.Http.Headers.RetryConditionHeaderValue(TimeSpan.FromSeconds(2)); return throttled; } return Reply(null, "1.5"); });
+        var scope = new ExpenseAzureScope("/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/test", "DEV");
+        // Interactive budget (1 s cap): a 2 s Retry-After is refused immediately and not retried.
+        var refused = await Assert.ThrowsAsync<ExpenseRequestException>(() => new AzureExpenseSource(new HttpClient(handler), new Credential(), 1, 2).QueryAsync(scope, new(2026, 10, 1), default));
+        Assert.Equal("azureCostThrottled", refused.Code); Assert.Equal(1, calls);
+        // Job budget: the same 2 s Retry-After is honoured, retried once and the query then succeeds.
+        calls = 0;
+        var rows = await new AzureExpenseSource(new HttpClient(handler), new Credential(), 75, 3).QueryAsync(scope, new(2026, 10, 1), default);
+        Assert.Equal(2, calls); Assert.Equal(1.5m, rows.Single().Amount);
+    }
     private static HttpResponseMessage Reply(string? next, string amount) => new(HttpStatusCode.OK) { Content = new StringContent("{\"properties\":{\"columns\":[{\"name\":\"PreTaxCost\"},{\"name\":\"UsageDate\"},{\"name\":\"ServiceName\"},{\"name\":\"Currency\"}],\"rows\":[[" + amount + ",20261020,\"SQL Database\",\"KRW\"]],\"nextLink\":" + JsonSerializer.Serialize(next) + "}}") };
     private sealed class Credential : TokenCredential
     { public override AccessToken GetToken(TokenRequestContext requestContext, CancellationToken cancellationToken) => new("test-only", DateTimeOffset.UtcNow.AddHours(1)); public override ValueTask<AccessToken> GetTokenAsync(TokenRequestContext requestContext, CancellationToken cancellationToken) => ValueTask.FromResult(GetToken(requestContext, cancellationToken)); }

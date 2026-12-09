@@ -195,7 +195,9 @@ public static class DependencyInjection
         services.AddHttpClient("ExpenseAzure", client => client.Timeout = TimeSpan.FromSeconds(90))
             .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
         services.AddScoped<Juple.Application.Expenses.IAzureExpenseSource>(sp => new Juple.Infrastructure.Expenses.AzureExpenseSource(
-            sp.GetRequiredService<IHttpClientFactory>().CreateClient("ExpenseAzure"), adminAzureCredential));
+            sp.GetRequiredService<IHttpClientFactory>().CreateClient("ExpenseAzure"), adminAzureCredential,
+            sp.GetRequiredService<Juple.Application.Expenses.ExpenseOptions>().AzureThrottleMaxWaitSeconds,
+            sp.GetRequiredService<Juple.Application.Expenses.ExpenseOptions>().AzureThrottleMaxRetries));
         services.AddScoped<Juple.Application.Expenses.IAzureCostDetailsSource>(sp => new Juple.Infrastructure.Expenses.AzureExpenseSource(
             sp.GetRequiredService<IHttpClientFactory>().CreateClient("ExpenseAzure"), adminAzureCredential));
         services.AddScoped<Juple.Application.Expenses.IAzureCostReportStore, Juple.Infrastructure.Expenses.AzureCostReportStore>();

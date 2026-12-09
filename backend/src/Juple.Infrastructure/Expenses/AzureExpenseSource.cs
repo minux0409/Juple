@@ -9,7 +9,7 @@ using Juple.Application.Expenses;
 namespace Juple.Infrastructure.Expenses;
 
 /// <summary>ARM read-only Query API, using the existing Azure credential chain; no credential or ARM URL is accepted from a browser.</summary>
-public sealed class AzureExpenseSource(HttpClient http, TokenCredential credential) : IAzureExpenseSource, IAzureCostDetailsSource
+public sealed class AzureExpenseSource(HttpClient http, TokenCredential credential, int maxRetryDelaySeconds = 30, int maxRetries = 2) : IAzureExpenseSource, IAzureCostDetailsSource
 {
     public const string ApiVersion = "2025-03-01";
     public async Task<IReadOnlyList<AzureExpenseCost>> QueryAsync(ExpenseAzureScope scope, DateOnly month, CancellationToken ct)
@@ -59,16 +59,16 @@ public sealed class AzureExpenseSource(HttpClient http, TokenCredential credenti
             var response = await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct);
             if (response.IsSuccessStatusCode) return response;
             var status = response.StatusCode;
-            if (attempt < 2 && status is HttpStatusCode.TooManyRequests or HttpStatusCode.ServiceUnavailable)
+            if (attempt < maxRetries && status is HttpStatusCode.TooManyRequests or HttpStatusCode.ServiceUnavailable)
             {
                 var delay = response.Headers.RetryAfter?.Delta
                     ?? (response.Headers.RetryAfter?.Date is { } retryAt ? retryAt - DateTimeOffset.UtcNow : TimeSpan.FromSeconds(2 * (attempt + 1)));
                 if (response.Headers.TryGetValues("x-ms-ratelimit-microsoft.consumption-retry-after", out var delays)
                     && int.TryParse(delays.FirstOrDefault(), out var seconds)) delay = TimeSpan.FromSeconds(seconds);
                 response.Dispose();
-                // Do not retry earlier than Azure asked just to fit our interactive request budget.
-                if (delay > TimeSpan.FromSeconds(30)) throw new ExpenseRequestException("azureCostThrottled", "Azure requested a longer retry delay. Retry synchronization later.");
-                await Task.Delay(TimeSpan.FromSeconds(Math.Clamp(delay.TotalSeconds, 1, 30)), ct); continue;
+                // Do not retry earlier than Azure asked just to fit the caller's budget (interactive 30 s; the daily Job allows more).
+                if (delay > TimeSpan.FromSeconds(maxRetryDelaySeconds)) throw new ExpenseRequestException("azureCostThrottled", "Azure requested a longer retry delay. Retry synchronization later.");
+                await Task.Delay(TimeSpan.FromSeconds(Math.Clamp(delay.TotalSeconds, 1, maxRetryDelaySeconds)), ct); continue;
             }
             response.Dispose();
             throw new ExpenseRequestException(status is HttpStatusCode.Forbidden or HttpStatusCode.Unauthorized ? "azureCostAccessDenied"
