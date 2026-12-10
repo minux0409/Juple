@@ -53,6 +53,8 @@ describe('entraAuthClient', () => {
       scopes: [...entraDevAuthConfig.scopes],
       usePKCE: true,
       useNonce: true,
+      // The sign-in page's language (the app's own).
+      additionalParameters: { ui_locales: 'en-US', mkt: 'en-US' },
     });
   });
 
@@ -67,7 +69,7 @@ describe('entraAuthClient', () => {
         scopes: [...entraDevAuthConfig.scopes],
         usePKCE: true,
         useNonce: true,
-        additionalParameters: { prompt: 'login', max_age: '300' },
+        additionalParameters: { prompt: 'login', max_age: '300', ui_locales: 'en-US', mkt: 'en-US' },
       }),
     );
     // A copy - the shared constant is never handed to (and mutated by) the native side.
@@ -80,7 +82,7 @@ describe('entraAuthClient', () => {
     await authorizeWithEntra(SIGN_IN_PARAMETERS);
 
     const parameters = jest.mocked(authorize).mock.calls[0][0].additionalParameters;
-    expect(parameters).toEqual({ prompt: 'login' });
+    expect(parameters).toEqual({ prompt: 'login', ui_locales: 'en-US', mkt: 'en-US' });
     expect(parameters).not.toHaveProperty('login_hint');
     expect(parameters).not.toHaveProperty('max_age');
     expect(parameters).not.toBe(SIGN_IN_PARAMETERS);

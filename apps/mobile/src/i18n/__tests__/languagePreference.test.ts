@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { I18nManager } from 'react-native';
+import NativeIncomingShareIOS from '../../share/specs/NativeIncomingShareIOS';
 import i18n from '../index';
 import {
   LANGUAGE_PREFERENCES,
@@ -13,6 +14,11 @@ import {
 jest.mock('@react-native-async-storage/async-storage', () => ({
   getItem: jest.fn(),
   setItem: jest.fn(),
+}));
+
+jest.mock('../../share/specs/NativeIncomingShareIOS', () => ({
+  __esModule: true,
+  default: { setAppLanguage: jest.fn(() => Promise.resolve()) },
 }));
 
 describe('languagePreference', () => {
@@ -152,6 +158,25 @@ describe('languagePreference', () => {
 
       // The default react-native-localize mock reports en-US.
       expect(i18n.language).toBe('en');
+    });
+
+    it.each([
+      ['fr', 'fr'],
+      ['system', ''],
+    ])('tells the share extension the stored choice (%s)', async (stored, mirrored) => {
+      jest.mocked(AsyncStorage.getItem).mockResolvedValue(stored);
+
+      await applyStoredLanguagePreference();
+
+      expect(NativeIncomingShareIOS!.setAppLanguage).toHaveBeenCalledWith(mirrored);
+    });
+
+    it('leaves what the share extension already has when storage cannot be read', async () => {
+      jest.mocked(AsyncStorage.getItem).mockRejectedValue(new Error('storage unavailable'));
+
+      await applyStoredLanguagePreference();
+
+      expect(NativeIncomingShareIOS!.setAppLanguage).not.toHaveBeenCalled();
     });
 
     it('also syncs the native RTL flag for the resolved language on every launch', async () => {

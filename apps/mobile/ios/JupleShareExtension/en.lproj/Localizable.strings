@@ -43,3 +43,4 @@
 "share.createFailed" = "The Collection could not be created. Please try again.";
 "share.nameTooLong" = "A Collection name can be up to 100 characters.";
 "share.preview" = "Link preview";
+"share.termsRequired" = "Agree to the Terms in the Juple app to save. Your shared link has been kept.";

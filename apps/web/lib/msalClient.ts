@@ -1,4 +1,5 @@
 import { BrowserCacheLocation, PublicClientApplication, type AccountInfo } from '@azure/msal-browser';
+import { signInLanguageParameters } from './signInLanguage.ts';
 import { classifyTokenFailure, TokenUnavailableError, type SessionCheck } from './sessionValidation.ts';
 import { knownAuthorityHosts, redirectUriFor, type WebAppConfig } from './webAppConfig.ts';
 
@@ -166,7 +167,7 @@ function loginHint(account: AccountInfo): string | undefined {
  * decided by the server from the new access token, never here. Only the purpose and which account to keep are remembered for the
  * return (this tab's session storage) - no token, no password.
  */
-export async function startReauthentication(msal: PublicClientApplication, config: WebAppConfig, purpose: ReauthenticationPurpose): Promise<void> {
+export async function startReauthentication(msal: PublicClientApplication, config: WebAppConfig, purpose: ReauthenticationPurpose, language: string): Promise<void> {
   const account = msal.getActiveAccount();
   if (!account) {
     return;
@@ -177,6 +178,7 @@ export async function startReauthentication(msal: PublicClientApplication, confi
     account,
     prompt: 'login',
     loginHint: loginHint(account),
+    extraQueryParameters: signInLanguageParameters(language),
     redirectStartPage: window.location.href,
   });
 }

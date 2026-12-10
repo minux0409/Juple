@@ -272,7 +272,7 @@ describe('/c is the anonymous landing, /shared the signed-in entry - a link past
   it('signed out on /shared: the existing Web sign-in, then back to exactly the same /shared/{publicId}', () => {
     assert.equal(requiresSignIn(`/shared/${ID}`), true);
     const root = read('app/(app)/AppRoot.tsx');
-    assert.match(root, /msal\.loginRedirect\(\{ scopes: apiScopes\(config\), redirectStartPage: window\.location\.href \}\)/);
+    assert.match(root, /msal\.loginRedirect\(\{ scopes: apiScopes\(config\), redirectStartPage: window\.location\.href, extraQueryParameters: signInLanguageParameters\(language\) \}\)/);
     // the membership is asked only once signed in - by the /shared page itself, with this environment's session
     assert.match(read('app/(app)/shared/[publicId]/SharedCollectionEntry.tsx'), /api<ShareMembership>\(\{ path: membershipPath\(publicId\) \}\)/);
   });

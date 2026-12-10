@@ -13,6 +13,8 @@ export interface Spec extends TurboModule {
   acknowledgePendingShare(id: string): Promise<void>;
   /** Mirrors the app's 빠른 저장 switch to the App Group, where the Share extension reads it (not a secret). */
   setQuickSaveOnShare(enabled: boolean): Promise<void>;
+  /** Mirrors the language chosen in the app to the App Group; an empty string means "follow the device". */
+  setAppLanguage(language: string): Promise<void>;
 }
 
 const nativeIncomingShareIOS = Platform.OS === 'ios' ? TurboModuleRegistry.get<Spec>('NativeIncomingShareIOS') : null;

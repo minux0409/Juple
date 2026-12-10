@@ -14,7 +14,8 @@
       android:allowBackup="false"
       android:theme="@style/AppTheme"
       android:usesCleartextTraffic="${usesCleartextTraffic}"
-      android:supportsRtl="true">
+      android:supportsRtl="true"
+      android:localeConfig="@xml/locales_config">
       <!-- MainActivity's configChanges: `density` is not in RN's default template but is required
            for foldables - Galaxy Z Fold-class devices change display density on fold/unfold, and
            without it the Activity is recreated mid-edit (navigation state and unsaved input are

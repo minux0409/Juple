@@ -605,6 +605,7 @@ final class ShareViewController: UIViewController {
         button.layer.cornerRadius = 12
       }
       messageButtons.addArrangedSubview(button)
+      ShareLayout.apply(to: button)
     }
     messageButtons.isHidden = buttons.isEmpty
     messageCard.isHidden = false
@@ -783,6 +784,7 @@ final class ShareViewController: UIViewController {
       memoPlaceholder.leadingAnchor.constraint(equalTo: memoView.leadingAnchor, constant: memoView.textContainerInset.left + memoView.textContainer.lineFragmentPadding),
       memoPlaceholder.trailingAnchor.constraint(lessThanOrEqualTo: memoView.trailingAnchor, constant: -memoView.textContainerInset.right),
     ])
+    ShareLayout.apply(to: view)
     updateMemoHeight()
   }
 

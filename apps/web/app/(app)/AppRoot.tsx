@@ -9,6 +9,7 @@ import { forgetAllUnlocks } from '../../lib/collectionUnlock';
 import { describeSignInError, signInFailureMessage } from '../../lib/authErrors';
 import { isRtlLanguage, LANGUAGE_COOKIE, type AppDictionary, type AppLanguage, type LanguagePreference } from '../../lib/appI18n';
 import { actionAfterAccountCreationRefused, bootstrapRequestBody, isAccountCreationRefused, isSessionLost, statusAfterBootstrapFailure, statusAfterInitialize, type AuthStatus } from '../../lib/authSession';
+import { signInLanguageParameters } from '../../lib/signInLanguage';
 import {
   acquireApiToken,
   apiScopes,
@@ -268,7 +269,7 @@ export function AppRoot({
           markAccountCreationAsked();
           setStatus('redirecting');
           msal
-            .acquireTokenRedirect({ scopes: apiScopes(config), account, prompt: 'login', redirectStartPage: window.location.href })
+            .acquireTokenRedirect({ scopes: apiScopes(config), account, prompt: 'login', redirectStartPage: window.location.href, extraQueryParameters: signInLanguageParameters(language) })
             .catch(() => void clearLocalSession(dictionary.sessionEnded));
           return;
         }
@@ -368,13 +369,13 @@ export function AppRoot({
     setStatus('redirecting');
     try {
       // Back to exactly the page that asked (e.g. a /shared/{publicId} share link opened while signed out) once Entra is done.
-      await msal.loginRedirect({ scopes: apiScopes(config), redirectStartPage: window.location.href });
+      await msal.loginRedirect({ scopes: apiScopes(config), redirectStartPage: window.location.href, extraQueryParameters: signInLanguageParameters(language) });
     } catch (error) {
       reportSignInError('loginRedirect', error);
       setNotice(signInFailureMessage(error, dictionary));
       setStatus('signedOut');
     }
-  }, [config, dictionary]);
+  }, [config, dictionary, language]);
 
   const signOut = useCallback(() => {
     const msal = currentMsal();
@@ -396,7 +397,7 @@ export function AppRoot({
         return;
       }
       setStatus('redirecting');
-      startReauthentication(msal, config, purpose).catch(error => {
+      startReauthentication(msal, config, purpose, language).catch(error => {
         settleReauthenticationFailure(error, purpose, {
           clearMarker: clearPendingReauthentication,
           report: reportSignInError,
@@ -405,7 +406,7 @@ export function AppRoot({
         });
       });
     },
-    [config],
+    [config, language],
   );
 
   const onSessionLost = requireReauthentication;
@@ -422,7 +423,7 @@ export function AppRoot({
     validatorRef.current = null;
     setStatus('redirecting');
     try {
-      await msal.loginRedirect({ scopes: apiScopes(config), redirectStartPage: window.location.href });
+      await msal.loginRedirect({ scopes: apiScopes(config), redirectStartPage: window.location.href, extraQueryParameters: signInLanguageParameters(language) });
     } catch (error) {
       reportSignInError('loginRedirect', error);
       setReauthRequired(false);
@@ -430,7 +431,7 @@ export function AppRoot({
       setNotice(signInFailureMessage(error, dictionary));
       setStatus('signedOut');
     }
-  }, [clearLocalSession, config, dictionary]);
+  }, [clearLocalSession, config, dictionary, language]);
 
   const setLanguagePreference = useCallback(
     (preference: LanguagePreference) => {

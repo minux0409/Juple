@@ -210,7 +210,7 @@ describe('the reauthentication dialog (AppRoot)', () => {
   it('로그인하기 clears this tab\'s session locally, then signs in again back to the same page', () => {
     const confirm = appRoot.slice(appRoot.indexOf('const confirmReauthentication'));
     const clear = confirm.indexOf('await clearLocalSession(null)');
-    const login = confirm.indexOf('msal.loginRedirect({ scopes: apiScopes(config), redirectStartPage: window.location.href })');
+    const login = confirm.indexOf('msal.loginRedirect({ scopes: apiScopes(config), redirectStartPage: window.location.href, extraQueryParameters: signInLanguageParameters(language) })');
     assert.ok(clear > 0 && login > clear);
     assert.doesNotMatch(confirm.slice(0, login), /logoutRedirect|localStorage/);
   });

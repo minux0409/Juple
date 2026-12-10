@@ -113,7 +113,7 @@ describe('AuthProvider sign-in', () => {
 
     expect(authorize).toHaveBeenCalledTimes(1);
     const parameters = jest.mocked(authorize).mock.calls[0][0].additionalParameters;
-    expect(parameters).toEqual({ prompt: 'login' });
+    expect(parameters).toEqual({ prompt: 'login', ui_locales: 'en-US', mkt: 'en-US' });
     expect(parameters).not.toHaveProperty('login_hint');
     expect(parameters).not.toHaveProperty('max_age');
   });
@@ -403,7 +403,7 @@ describe('AuthProvider - an identity without a Juple account never gets one from
       await signIn();
     });
 
-    expect(jest.mocked(authorize).mock.calls[0][0].additionalParameters).toEqual({ prompt: 'login' });
+    expect(jest.mocked(authorize).mock.calls[0][0].additionalParameters).toEqual({ prompt: 'login', ui_locales: 'en-US', mkt: 'en-US' });
     expect(jest.mocked(authorize).mock.calls[1][0].additionalParameters).toMatchObject({ prompt: 'login', max_age: '300' });
     expect(bootstrapCurrentUser).toHaveBeenLastCalledWith('fresh-token', expect.anything());
     expect(saveAuthorizedSession).toHaveBeenLastCalledWith(expect.objectContaining({ accessToken: 'fresh-token' }));

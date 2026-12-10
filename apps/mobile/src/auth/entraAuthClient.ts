@@ -6,7 +6,9 @@ import {
   type AuthorizeResult,
   type RefreshResult,
 } from 'react-native-app-auth';
+import i18n from '../i18n';
 import { selectedEntraAuthConfig } from './entraAuthConfig';
+import { signInLanguageParameters } from './signInLanguage';
 
 export class EntraAuthError extends Error {
   constructor(message: string, readonly cause?: unknown) {
@@ -65,6 +67,8 @@ export async function authorizeWithEntra(
   additionalParameters?: Readonly<Record<string, string>>,
 ): Promise<AuthorizeResult> {
   const config = selectedEntraAuthConfig;
+  // Only the interactive page speaks a language: the refresh below carries none.
+  const parameters = { ...signInLanguageParameters(i18n.language), ...additionalParameters };
 
   try {
     return await authorize({
@@ -80,7 +84,7 @@ export async function authorizeWithEntra(
       usePKCE: true,
       useNonce: true,
       // A fresh copy each call - the native side consumes/mutates the map it is handed.
-      ...(additionalParameters ? { additionalParameters: { ...additionalParameters } } : {}),
+      ...(Object.keys(parameters).length > 0 ? { additionalParameters: parameters } : {}),
     });
   } catch (error) {
     throw new EntraAuthError(

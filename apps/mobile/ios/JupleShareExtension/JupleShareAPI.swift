@@ -167,7 +167,7 @@ final class JupleShareAPI {
     if let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String, !build.isEmpty {
       request.setValue(build, forHTTPHeaderField: "X-Juple-App-Build")
     }
-    request.setValue(Locale.preferredLanguages.first ?? "en", forHTTPHeaderField: "Accept-Language")
+    request.setValue(ShareLanguage.current, forHTTPHeaderField: "Accept-Language")
     if let body {
       request.setValue("application/json", forHTTPHeaderField: "Content-Type")
       request.httpBody = try JSONSerialization.data(withJSONObject: body)

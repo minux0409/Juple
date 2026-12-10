@@ -37,7 +37,7 @@ final class CollectionPickerView: UIView, UICollectionViewDataSource, UICollecti
     self.images = images
     let stored = UserDefaults(suiteName: PendingShareStore.appGroupIdentifier)?.string(forKey: Self.modeKey)
     mode = Mode(rawValue: stored ?? "") ?? .grid
-    collectionView = UICollectionView(frame: .zero, collectionViewLayout: UICollectionViewFlowLayout())
+    collectionView = UICollectionView(frame: .zero, collectionViewLayout: MirroringFlowLayout())
     super.init(frame: .zero)
     build()
   }
@@ -246,6 +246,11 @@ final class CollectionPickerView: UIView, UICollectionViewDataSource, UICollecti
   }
 }
 
+/// A flow layout does not mirror by itself: in a right-to-left sheet the first tile is on the right. No effect left to right.
+private final class MirroringFlowLayout: UICollectionViewFlowLayout {
+  override var flipsHorizontallyInOppositeLayoutDirection: Bool { true }
+}
+
 /// One tile of the picker: list = icon, name, badges and the selection mark in a row; grid = the icon over its name.
 /// One choice, drawn like the app's CollectionChoiceGrid tile (CategoryIconTile + CollectionStatusBadges + SelectionIndicator): the 48pt
 /// icon or photo, the lock badge at its top-start and the shared badge at its bottom-start, the brand check circle at its bottom-end
@@ -338,7 +343,7 @@ final class CollectionChoiceCell: UICollectionViewCell {
     NSLayoutConstraint.deactivate(listConstraints + gridConstraints)
     NSLayoutConstraint.activate(mode == .list ? listConstraints : gridConstraints)
     name.text = title
-    name.textAlignment = mode == .list ? .natural : .center
+    name.textAlignment = mode == .list ? .natural : .center // .natural is resolved again by ShareLayout below
     check.isHidden = !selected
     lock.isHidden = true
     shared.isHidden = true
@@ -373,6 +378,8 @@ final class CollectionChoiceCell: UICollectionViewCell {
       accessibilityTraits = selected ? [.button, .selected] : .button
     }
     isAccessibilityElement = true
+    // Cells are made after the sheet was laid out, and List | Grid changes the name's alignment.
+    ShareLayout.apply(to: self)
   }
 
   /// A selection change: only the mark and what VoiceOver says - the tile and its photo are left exactly as they are.

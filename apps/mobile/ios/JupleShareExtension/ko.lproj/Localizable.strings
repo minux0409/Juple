@@ -43,3 +43,4 @@
 "share.createFailed" = "컬렉션을 만들지 못했어요. 다시 시도해 주세요.";
 "share.nameTooLong" = "컬렉션 이름은 100자까지 쓸 수 있어요.";
 "share.preview" = "링크 미리보기";
+"share.termsRequired" = "Juple 앱에서 약관에 동의해야 저장할 수 있어요. 공유한 링크는 보관해 두었어요.";

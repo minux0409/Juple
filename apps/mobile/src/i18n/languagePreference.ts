@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { I18nManager } from 'react-native';
+import NativeIncomingShareIOS from '../share/specs/NativeIncomingShareIOS';
 import i18n, {
   SUPPORTED_LANGUAGES,
   isRtlLanguage,
@@ -23,19 +24,27 @@ export function resolveLanguageForPreference(preference: LanguagePreference): Su
 
 /** Defaults to "system" - a storage read failure must not crash startup, "system" is the same safe default i18n/index.ts already uses. */
 export async function loadLanguagePreference(): Promise<LanguagePreference> {
+  return (await readLanguagePreference()) ?? 'system';
+}
+
+/** Null when storage could not be read - which says nothing about what the person chose. */
+async function readLanguagePreference(): Promise<LanguagePreference | null> {
   try {
     const stored = await AsyncStorage.getItem(STORAGE_KEY);
-    if (stored && isLanguagePreference(stored)) {
-      return stored;
-    }
+    return stored && isLanguagePreference(stored) ? stored : 'system';
   } catch {
-    // Falls through to "system" below.
+    return null;
   }
-  return 'system';
 }
 
 export async function saveLanguagePreference(preference: LanguagePreference): Promise<void> {
   await AsyncStorage.setItem(STORAGE_KEY, preference);
+  mirrorToShareExtension(preference);
+}
+
+/** iOS only: the Share extension is another process and cannot read AsyncStorage. "system" is not mirrored as a language. */
+function mirrorToShareExtension(preference: LanguagePreference): void {
+  NativeIncomingShareIOS?.setAppLanguage(preference === 'system' ? '' : preference).catch(() => undefined);
 }
 
 /**
@@ -67,8 +76,13 @@ export function syncRtlLayoutDirection(language: SupportedLanguage): boolean {
  * another.
  */
 export async function applyStoredLanguagePreference(): Promise<void> {
-  const preference = await loadLanguagePreference();
-  const language = resolveLanguageForPreference(preference);
+  const stored = await readLanguagePreference();
+  const language = resolveLanguageForPreference(stored ?? 'system');
+  // Also on every launch: an update brings the extension a choice made before it could be told. A failed read mirrors nothing,
+  // so the extension keeps the choice it already has.
+  if (stored !== null) {
+    mirrorToShareExtension(stored);
+  }
   if (i18n.language !== language) {
     await i18n.changeLanguage(language);
   }

@@ -60,10 +60,10 @@ describe('iOS Share extension queue (NativeIncomingShareIOS)', () => {
     const store = iosSource('Shared/PendingShareStore.swift');
     expect(store).toMatch(/completeFileProtectionUntilFirstUserAuthentication/);
     expect(store).toMatch(/group\.com\.juple\.app/);
-    // Only the 빠른 저장 on/off switch lives in UserDefaults - nothing else is written there.
+    // Only the 빠른 저장 on/off switch and the app's chosen language live in UserDefaults - neither is a secret.
     const defaultsUses = store.match(/UserDefaults\(suiteName: appGroupIdentifier\)[^\n]*/g) ?? [];
-    expect(defaultsUses).toHaveLength(2);
-    defaultsUses.forEach(use => expect(use).toMatch(/forKey: quickSaveKey\)/));
+    expect(defaultsUses).toHaveLength(5);
+    defaultsUses.forEach(use => expect(use).toMatch(/forKey: (quickSaveKey|appLanguageKey)\)/));
     const session = iosSource('JupleShareExtension/ShareSession.swift');
     expect(session).toMatch(/kSecAttrAccessGroup as String: PendingShareStore\.appGroupIdentifier/);
     expect(session).not.toMatch(/SecItemAdd|SecItemUpdate|UserDefaults/);

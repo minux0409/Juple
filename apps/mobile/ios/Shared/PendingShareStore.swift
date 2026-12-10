@@ -64,6 +64,25 @@ public final class PendingShareStore: NSObject {
     UserDefaults(suiteName: appGroupIdentifier)?.set(enabled, forKey: quickSaveKey)
   }
 
+  // MARK: - The app's language
+
+  private static let appLanguageKey = "juple.appLanguage"
+
+  /// The language chosen inside the app, mirrored here by it (i18n/languagePreference.ts) so the extension speaks it too. Not a
+  /// secret. Nil while the app follows the device (or an app version from before): the extension then resolves the device's own.
+  @objc public static var appLanguage: String? {
+    UserDefaults(suiteName: appGroupIdentifier)?.string(forKey: appLanguageKey)
+  }
+
+  /// An empty string means "follow the device".
+  @objc public static func setAppLanguage(_ language: String) {
+    if language.isEmpty {
+      UserDefaults(suiteName: appGroupIdentifier)?.removeObject(forKey: appLanguageKey)
+    } else {
+      UserDefaults(suiteName: appGroupIdentifier)?.set(language, forKey: appLanguageKey)
+    }
+  }
+
   /// The waiting shares, oldest first, as JSON (`[{ id, text, receivedAtEpochMs, initialTitle? }]`). "[]" when there are none.
   @objc public static func pendingSharesJSON() -> String {
     guard let url = fileURL else { return "[]" }

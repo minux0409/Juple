@@ -43,6 +43,12 @@ RCT_EXPORT_MODULE(NativeIncomingShareIOS)
   resolve(nil);
 }
 
+- (void)setAppLanguage:(NSString *)language resolve:(RCTPromiseResolveBlock)resolve reject:(RCTPromiseRejectBlock)reject
+{
+  [JuplePendingShareStore setAppLanguage:language];
+  resolve(nil);
+}
+
 - (std::shared_ptr<facebook::react::TurboModule>)getTurboModule:
     (const facebook::react::ObjCTurboModule::InitParams &)params
 {
