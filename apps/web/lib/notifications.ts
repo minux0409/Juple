@@ -21,6 +21,7 @@ export type NotificationTargetKindWire =
   | 'collectionJoinRequests'
   | 'publicCollection'
   | 'moderationNotice'
+  | 'supportInquiry'
   | 'unavailable';
 
 export interface NotificationTargetWire {
@@ -31,6 +32,8 @@ export interface NotificationTargetWire {
   readonly focus?: string | null;
   /** moderationNotice: the operator message (이용 안내 / 신고 처리 결과) to open. */
   readonly noticeId?: number | null;
+  /** supportInquiry: my own inquiry whose answer arrived. */
+  readonly inquiryId?: number | null;
   readonly commentId?: number | null;
   readonly rootCommentId?: number | null;
 }
@@ -111,6 +114,7 @@ export type NotificationTarget =
   | { readonly kind: 'collectionJoinRequests'; readonly collectionId: number }
   | { readonly kind: 'publicCollection'; readonly publicId: string }
   | { readonly kind: 'moderationNotice'; readonly noticeId: number }
+  | { readonly kind: 'supportInquiry'; readonly inquiryId: number }
   | { readonly kind: 'unavailable' };
 
 const UNAVAILABLE: NotificationTarget = { kind: 'unavailable' };
@@ -156,6 +160,10 @@ export function parseNotificationTarget(wire: NotificationTargetWire | null | un
       const noticeId = positiveId(wire.noticeId);
       return noticeId !== null ? { kind: 'moderationNotice', noticeId } : UNAVAILABLE;
     }
+    case 'supportInquiry': {
+      const inquiryId = positiveId(wire.inquiryId);
+      return inquiryId !== null ? { kind: 'supportInquiry', inquiryId } : UNAVAILABLE;
+    }
     default:
       return UNAVAILABLE;
   }
@@ -196,6 +204,8 @@ export function webDestinationOf(target: NotificationTarget): WebDestination {
       return { kind: 'href', href: `/shared/${encodeURIComponent(target.publicId)}` };
     case 'moderationNotice':
       return { kind: 'href', href: `/me/notice-from-juple/${target.noticeId}` };
+    case 'supportInquiry':
+      return { kind: 'href', href: `/me/support/${target.inquiryId}` };
     case 'unavailable':
       return { kind: 'unavailable' };
   }
@@ -257,6 +267,7 @@ export function notificationGlyphOf(type: string | null): NotificationGlyph {
     case 'collectionItemComment':
     case 'commentReply':
     case 'adminWarning':
+    case 'supportInquiryAnswered':
       return 'Comment';
     case 'commentLike':
       return 'HeartFilled';

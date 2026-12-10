@@ -47,7 +47,7 @@ export function SupportInquiryDetailScreen() {
 
   useEffect(() => {
     load().catch(() => undefined);
-  }, [load]);
+  }, [load, params.refreshToken]);
 
   if (isLoading && !inquiry) {
     return (

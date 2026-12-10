@@ -67,4 +67,9 @@ public static class NotificationEventKeys
 
     /// <summary>The window index of an instant (whole windows since the Unix epoch).</summary>
     public static long Window(DateTimeOffset nowUtc, TimeSpan window) => nowUtc.ToUnixTimeSeconds() / (long)window.TotalSeconds;
+
+    public static string SupportInquiryAnswered(long inquiryId) => $"ev-support-answer:{inquiryId}";
+
+    /// <summary>One per operator message (each ModerationNotice is told once).</summary>
+    public static string ModerationNotice(long noticeId) => $"ev-moderation:{noticeId}";
 }

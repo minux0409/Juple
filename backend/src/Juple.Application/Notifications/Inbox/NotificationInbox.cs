@@ -33,10 +33,11 @@ public static class NotificationInboxPolicy
         NotificationType.JoinRequestRejected,
         NotificationType.AdminWarning,
         NotificationType.ReportResultNotice,
+        NotificationType.SupportInquiryAnswered,
     ];
 
     /// <summary>The same set as SQL - the filtered indexes' predicate must match it exactly.</summary>
-    public const string InboxTypesSql = "[Type] IN (1, 2, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21)";
+    public const string InboxTypesSql = "[Type] IN (1, 2, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22)";
 
     public const int DefaultPageSize = 30;
     public const int MaxPageSize = 100;
@@ -169,6 +170,12 @@ public static class NotificationInboxPolicy
                     ? new NotificationTargetDto(NotificationTargetKinds.ModerationNotice, NoticeId: noticeId)
                     : NotificationTargetDto.Unavailable;
 
+            case NotificationType.SupportInquiryAnswered:
+                // The recipient's own inquiry: its detail screen reads it with the caller's ownership (not found otherwise).
+                return record.SubjectId is { } inquiryId
+                    ? new NotificationTargetDto(NotificationTargetKinds.SupportInquiry, InquiryId: inquiryId)
+                    : NotificationTargetDto.Unavailable;
+
             case NotificationType.CollectionLinkSubmissionReceived:
                 // The 승인 대기 list - only for the Owner of a Collection that still exists.
                 return record.CollectionLive && record.RecipientIsOwner
@@ -216,6 +223,9 @@ public static class NotificationTargetKinds
 
     /// <summary>An operator's 이용 안내 or the result of the recipient's report: the notice detail (NoticeId).</summary>
     public const string ModerationNotice = "moderationNotice";
+
+    /// <summary>The recipient's own support inquiry, with its answer (InquiryId).</summary>
+    public const string SupportInquiry = "supportInquiry";
     public const string Unavailable = "unavailable";
 }
 
@@ -237,7 +247,8 @@ public sealed record NotificationTargetDto(
     string? Focus = null,
     long? CommentId = null,
     long? RootCommentId = null,
-    long? NoticeId = null)
+    long? NoticeId = null,
+    long? InquiryId = null)
 {
     public static readonly NotificationTargetDto Unavailable = new(NotificationTargetKinds.Unavailable);
 }

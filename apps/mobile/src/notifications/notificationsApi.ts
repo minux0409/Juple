@@ -19,6 +19,7 @@ export type NotificationTargetKindWire =
   | 'collectionJoinRequests'
   | 'publicCollection'
   | 'moderationNotice'
+  | 'supportInquiry'
   | 'unavailable';
 
 export interface NotificationTargetWire {
@@ -32,6 +33,8 @@ export interface NotificationTargetWire {
   readonly rootCommentId?: number | null;
   /** moderationNotice: the operator message (이용 안내 / 신고 처리 결과) to open. */
   readonly noticeId?: number | null;
+  /** supportInquiry: my own inquiry whose answer arrived. */
+  readonly inquiryId?: number | null;
 }
 
 export interface NotificationActor {

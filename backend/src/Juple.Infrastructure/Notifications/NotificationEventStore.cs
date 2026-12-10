@@ -79,6 +79,9 @@ public sealed class NotificationEventStore(JupleDbContext dbContext) : INotifica
             case NotificationType.CollectionItemsAdded:
                 return await MaterializeAudiencePageAsync(notificationEvent, pageSize, nowUtc, lease, cancellationToken);
 
+            case NotificationType.AdminWarning or NotificationType.ReportResultNotice:
+                return await HandOffModerationNoticeAsync(notificationEvent, nowUtc, cancellationToken);
+
             default:
                 var single = await ResolveSingleAsync(notificationEvent, cancellationToken);
                 // Nobody is told about a person they blocked (or who blocked them) - also for an event queued before the block was set.
@@ -90,6 +93,23 @@ public sealed class NotificationEventStore(JupleDbContext dbContext) : INotifica
                 var ids = await CommitPageAsync(notificationEvent.Id, single is null ? [] : [single], null, completed: true, nowUtc, lease, cancellationToken);
                 return new MaterializedPage(ids, true, []);
         }
+    }
+
+    /// <summary>
+    /// An operator message already has its Notification row (written with the notice itself): nothing is created, the row still
+    /// waiting to be sent is handed to delivery. Sent already (by the recovery Job) or deleted meanwhile: nothing to do.
+    /// </summary>
+    private async Task<MaterializedPage> HandOffModerationNoticeAsync(NotificationEvent notificationEvent, DateTimeOffset nowUtc, CancellationToken cancellationToken)
+    {
+        var dedupKey = $"moderation:{notificationEvent.SubjectId}";
+        var ids = await dbContext.Notifications.AsNoTracking()
+            .Where(notification => notification.DedupKey == dedupKey
+                && notification.UserId == notificationEvent.RecipientUserId
+                && notification.DispatchedAtUtc == null)
+            .Select(notification => notification.Id)
+            .ToListAsync(cancellationToken);
+        await MarkProcessedAsync(notificationEvent.Id, null, nowUtc, cancellationToken);
+        return new MaterializedPage(ids, true, []);
     }
 
     public async Task ScheduleRetryAsync(
@@ -168,6 +188,8 @@ public sealed class NotificationEventStore(JupleDbContext dbContext) : INotifica
     {
         NotificationType.FriendRequestReceived or NotificationType.FriendRequestAnswered or NotificationType.FriendRequestAccepted
             or NotificationType.FriendRequestRejected or NotificationType.CollectionInvitationReceived
+            => notificationEvent.RecipientUserId is not null && notificationEvent.SubjectId is not null,
+        NotificationType.SupportInquiryAnswered or NotificationType.AdminWarning or NotificationType.ReportResultNotice
             => notificationEvent.RecipientUserId is not null && notificationEvent.SubjectId is not null,
         NotificationType.CollectionInvitationAnswered => notificationEvent.ActorUserId is not null && notificationEvent.SubjectId is not null,
         NotificationType.CollectionContentChanged => notificationEvent.CollectionId is not null || notificationEvent.SubjectId is not null,
@@ -429,6 +451,13 @@ public sealed class NotificationEventStore(JupleDbContext dbContext) : INotifica
                 when actor is { } threadActor && notificationEvent.RecipientUserId is { } threadRecipient && notificationEvent.CollectionId is { } threadCollectionId
                     && notificationEvent.SubjectId is { } commentId && notificationEvent.ItemId is { } threadItemId:
                 return await ResolveThreadNotificationAsync(notificationEvent.Type, threadActor, threadRecipient, threadCollectionId, threadItemId, commentId, createdAtUtc, cancellationToken);
+
+            // Only the author of an inquiry that really has its answer.
+            case NotificationType.SupportInquiryAnswered when notificationEvent.RecipientUserId is { } recipient && notificationEvent.SubjectId is { } inquiryId:
+                return await dbContext.SupportInquiries.AsNoTracking().AnyAsync(
+                        inquiry => inquiry.Id == inquiryId && inquiry.UserId == recipient && inquiry.Answer != null, cancellationToken)
+                    ? Notification.Social(recipient, notificationEvent.Type, null, null, inquiryId, $"support-answer:{inquiryId}", createdAtUtc)
+                    : null;
 
             default:
                 // Unreachable for a well-formed event (IsWellFormed is checked first).

@@ -1,5 +1,6 @@
 using System.Globalization;
 using Juple.Application.Admin;
+using Juple.Application.Notifications;
 using Juple.Domain.Admin;
 using Juple.Domain.Collections;
 using Juple.Domain.Notifications;
@@ -10,7 +11,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Juple.Infrastructure.Admin;
 
-public sealed class AdminReportStore(JupleDbContext dbContext) : IAdminReportStore
+public sealed class AdminReportStore(JupleDbContext dbContext, ISocialNotificationPublisher? notifications = null) : IAdminReportStore
 {
     private const int PriorLimit = 20;
     private const int HistoryLimit = 50;
@@ -140,6 +141,8 @@ public sealed class AdminReportStore(JupleDbContext dbContext) : IAdminReportSto
         var previous = report.Status;
         report.Review(status, adminUserId, note, nowUtc);
         Audit(adminUserId, AdminAuditActions.ReportStatusChanged, reportId, $"{previous}->{status}", nowUtc);
+        // The operator message and the event sending it are one transaction (the scope owns it, and wakes the worker after the commit).
+        await using var scope = await NotificationOutbox.BeginAsync(notifications, cancellationToken);
         await using var transaction = await dbContext.Database.BeginOrJoinTransactionAsync(cancellationToken);
         await SaveAsync(cancellationToken);
 
@@ -158,11 +161,14 @@ public sealed class AdminReportStore(JupleDbContext dbContext) : IAdminReportSto
         }
 
         await transaction.CommitAsync(cancellationToken);
+        await scope.CommitAsync(cancellationToken);
         return true;
     }
 
     public async Task<bool> WarnAsync(long reportId, AdminWarningText text, long adminUserId, DateTimeOffset nowUtc, CancellationToken cancellationToken = default)
     {
+        // The operator message and the event sending it are one transaction (the scope owns it, and wakes the worker after the commit).
+        await using var scope = await NotificationOutbox.BeginAsync(notifications, cancellationToken);
         await using var transaction = await dbContext.Database.BeginOrJoinTransactionAsync(cancellationToken);
         var report = await dbContext.ContentReports.FirstOrDefaultAsync(candidate => candidate.Id == reportId, cancellationToken);
         if (report is null)
@@ -203,11 +209,14 @@ public sealed class AdminReportStore(JupleDbContext dbContext) : IAdminReportSto
         }
 
         await transaction.CommitAsync(cancellationToken);
+        await scope.CommitAsync(cancellationToken);
         return true;
     }
 
     public async Task<bool> DeleteTargetAsync(long reportId, string? note, string? userMessage, long adminUserId, DateTimeOffset nowUtc, CancellationToken cancellationToken = default)
     {
+        // The operator message and the event sending it are one transaction (the scope owns it, and wakes the worker after the commit).
+        await using var scope = await NotificationOutbox.BeginAsync(notifications, cancellationToken);
         await using var transaction = await dbContext.Database.BeginOrJoinTransactionAsync(cancellationToken);
         var report = await dbContext.ContentReports.FirstOrDefaultAsync(candidate => candidate.Id == reportId, cancellationToken);
         if (report is null)
@@ -233,6 +242,7 @@ public sealed class AdminReportStore(JupleDbContext dbContext) : IAdminReportSto
                 dbContext.CollectionItems.Remove(link);
                 await SaveAsync(cancellationToken);
                 await transaction.CommitAsync(cancellationToken);
+                await scope.CommitAsync(cancellationToken);
                 return true;
             }
         }
@@ -257,11 +267,14 @@ public sealed class AdminReportStore(JupleDbContext dbContext) : IAdminReportSto
         }
 
         await transaction.CommitAsync(cancellationToken);
+        await scope.CommitAsync(cancellationToken);
         return true;
     }
 
     public async Task<bool> RestoreTargetAsync(long reportId, string? note, string? userMessage, long adminUserId, DateTimeOffset nowUtc, CancellationToken cancellationToken = default)
     {
+        // The operator message and the event sending it are one transaction (the scope owns it, and wakes the worker after the commit).
+        await using var scope = await NotificationOutbox.BeginAsync(notifications, cancellationToken);
         await using var transaction = await dbContext.Database.BeginOrJoinTransactionAsync(cancellationToken);
         var report = await dbContext.ContentReports.FirstOrDefaultAsync(candidate => candidate.Id == reportId, cancellationToken);
         if (report is null)
@@ -324,11 +337,14 @@ public sealed class AdminReportStore(JupleDbContext dbContext) : IAdminReportSto
         await NotifyActionAsync(
             report, ModerationActionType.ContentRestored, userMessage, adminUserId, nowUtc, cancellationToken, restoredRecipientId, allowOperatorRecipient: restoredRecipientId is not null);
         await transaction.CommitAsync(cancellationToken);
+        await scope.CommitAsync(cancellationToken);
         return true;
     }
 
     public async Task<bool> SetAccountRestrictionAsync(long reportId, bool restricted, string? note, string? userMessage, long adminUserId, DateTimeOffset nowUtc, CancellationToken cancellationToken = default)
     {
+        // The operator message and the event sending it are one transaction (the scope owns it, and wakes the worker after the commit).
+        await using var scope = await NotificationOutbox.BeginAsync(notifications, cancellationToken);
         await using var transaction = await dbContext.Database.BeginOrJoinTransactionAsync(cancellationToken);
         var report = await dbContext.ContentReports.FirstOrDefaultAsync(candidate => candidate.Id == reportId, cancellationToken);
         if (report is null)
@@ -349,6 +365,7 @@ public sealed class AdminReportStore(JupleDbContext dbContext) : IAdminReportSto
         if (restricted == (user.UsageRestrictedAtUtc is not null))
         {
             await transaction.CommitAsync(cancellationToken);
+            await scope.CommitAsync(cancellationToken);
             return true;
         }
 
@@ -367,6 +384,7 @@ public sealed class AdminReportStore(JupleDbContext dbContext) : IAdminReportSto
         await NotifyActionAsync(
             report, restricted ? ModerationActionType.AccountRestricted : ModerationActionType.AccountRestrictionLifted, userMessage, adminUserId, nowUtc, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
+        await scope.CommitAsync(cancellationToken);
         return true;
     }
 
@@ -409,6 +427,7 @@ public sealed class AdminReportStore(JupleDbContext dbContext) : IAdminReportSto
 
         dbContext.Notifications.Add(Notification.Social(recipientId, NotificationType.AdminWarning, null, null, notice.Id, $"moderation:{notice.Id}", nowUtc));
         await SaveAsync(cancellationToken);
+        await SendSoonAsync(NotificationType.AdminWarning, notice, cancellationToken);
     }
 
     /// <summary>
@@ -469,7 +488,13 @@ public sealed class AdminReportStore(JupleDbContext dbContext) : IAdminReportSto
         dbContext.ModerationNotices.Add(notice);
         await SaveAsync(cancellationToken);
         dbContext.Notifications.Add(Notification.Social(notice.RecipientUserId, type, null, null, notice.Id, $"moderation:{notice.Id}", notice.CreatedAtUtc));
+        await SaveAsync(cancellationToken);
+        await SendSoonAsync(type, notice, cancellationToken);
     }
+
+    /// <summary>The outbox event for a notice's Notification row - recorded only after that row is saved (the publisher saves on its own).</summary>
+    private Task SendSoonAsync(NotificationType type, ModerationNotice notice, CancellationToken cancellationToken) =>
+        notifications?.ModerationNoticeAddedAsync(type, notice.RecipientUserId, notice.Id, cancellationToken) ?? Task.CompletedTask;
 
     /// <summary>Only a link or a Collection is deleted; a person's account and a comment are never deleted by a report.</summary>
     private static bool CanDelete(ContentReport report) =>

@@ -268,6 +268,8 @@ public sealed class PushDispatchStore(JupleDbContext dbContext) : IPushDispatchS
                 // An operator's message (이용 안내) or the result of the recipient's own report: it stays true; the notice itself is read in the app.
                 case NotificationType.AdminWarning:
                 case NotificationType.ReportResultNotice:
+                // The answer to the recipient's own inquiry (an answer is never taken back).
+                case NotificationType.SupportInquiryAnswered:
                     return notification.SubjectId is not null;
                 // Refresh signal about the recipient's own (now answered) request - nothing to re-check.
                 case NotificationType.FriendRequestAnswered:

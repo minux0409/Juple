@@ -97,7 +97,12 @@ public sealed class AdminActionNoticesIntegrationTests : IAsyncLifetime
         return saved.Entry.Id;
     }
 
-    private AdminReportService Admin() => new(new AdminReportStore(NewContext()), TimeProvider.System);
+    // Wired as in the API: the store and the outbox publisher share one context, so a notice and its send event are one transaction.
+    private AdminReportService Admin()
+    {
+        var db = NewContext();
+        return new(new AdminReportStore(db, new SocialNotificationPublisher(db, TimeProvider.System, Microsoft.Extensions.Logging.Abstractions.NullLogger<SocialNotificationPublisher>.Instance)), TimeProvider.System);
+    }
 
     private ModerationNoticeStore Notices() => new(NewContext());
 

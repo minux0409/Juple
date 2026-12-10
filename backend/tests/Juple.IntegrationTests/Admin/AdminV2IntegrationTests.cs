@@ -1,18 +1,22 @@
 using Juple.Application.Admin;
 using Juple.Application.Notices;
+using Juple.Application.Notifications.Inbox;
 using Juple.Application.Support;
 using Juple.Application.Translation;
 using Juple.Domain.Admin;
 using Juple.Domain.Items;
 using Juple.Domain.Notices;
+using Juple.Domain.Notifications;
 using Juple.Domain.Support;
 using Juple.Domain.Users;
 using Juple.Infrastructure.Admin;
 using Juple.Infrastructure.Analytics;
 using Juple.Infrastructure.Notices;
+using Juple.Infrastructure.Notifications;
 using Juple.Infrastructure.Persistence;
 using Juple.Infrastructure.Users.DeleteAccount;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Juple.IntegrationTests.Admin;
 
@@ -45,6 +49,7 @@ public sealed class AdminV2IntegrationTests : IAsyncLifetime
         foreach (var userId in _userIds)
         {
             await db.AdminAuditLogs.Where(log => log.AdminUserId == userId).ExecuteDeleteAsync();
+            await db.NotificationEvents.Where(entry => entry.RecipientUserId == userId).ExecuteDeleteAsync();
             await new AccountDeletionStore(db).DeleteAllDataAsync(userId, $"test/admin-v2/{userId}/", DateTimeOffset.UtcNow);
         }
 
@@ -243,6 +248,119 @@ public sealed class AdminV2IntegrationTests : IAsyncLifetime
             var mine = await new SupportInquiryService(new Juple.Infrastructure.Support.SupportInquiryStore(db), TimeProvider.System).GetAsync(user.Id, inquiryId);
             Assert.Equal("We fixed it", mine.Answer);
         }
+    }
+
+    [Fact]
+    public async Task OnlyTheFirstAnswer_TellsOnlyTheAuthor_Once()
+    {
+        var author = await NewUserAsync(DateTimeOffset.UtcNow);
+        var other = await NewUserAsync(DateTimeOffset.UtcNow);
+        var admin = await NewUserAsync(DateTimeOffset.UtcNow);
+        var inquiryId = await NewInquiryAsync(author.Id);
+
+        AdminSupportInquiryStore Store(JupleDbContext db) =>
+            new(db, new SocialNotificationPublisher(db, TimeProvider.System, NullLogger<SocialNotificationPublisher>.Instance));
+        async Task<List<NotificationEvent>> EventsAsync()
+        {
+            await using var db = NewContext();
+            return await db.NotificationEvents.AsNoTracking()
+                .Where(entry => entry.Type == NotificationType.SupportInquiryAnswered && entry.SubjectId == inquiryId).ToListAsync();
+        }
+
+        // Neither a status change nor a draft is an answer.
+        await using (var db = NewContext())
+        {
+            await Store(db).ChangeStatusAsync(inquiryId, SupportInquiryStatus.InProgress, admin.Id, DateTimeOffset.UtcNow);
+            await Store(db).SaveDraftAsync(inquiryId, "초안", "draft", "en", DateTimeOffset.UtcNow);
+        }
+
+        Assert.Empty(await EventsAsync());
+
+        // A refused (stale) send saves nothing and tells nobody.
+        await using (var db = NewContext())
+        {
+            Assert.Equal(AdminInquiryAnswerOutcome.Changed, await Store(db).SendAnswerAsync(
+                inquiryId, "We fixed it", "수정했습니다", "en", DateTimeOffset.UnixEpoch, admin.Id, DateTimeOffset.UtcNow));
+        }
+
+        Assert.Empty(await EventsAsync());
+
+        async Task<AdminInquiryAnswerOutcome> SendAsync(string delivered, DateTimeOffset token)
+        {
+            await using var db = NewContext();
+            return await Store(db).SendAnswerAsync(inquiryId, delivered, "수정했습니다", "en", token, admin.Id, DateTimeOffset.UtcNow);
+        }
+
+        async Task<DateTimeOffset> TokenAsync()
+        {
+            await using var db = NewContext();
+            var row = await db.SupportInquiries.AsNoTracking().SingleAsync(x => x.Id == inquiryId);
+            return row.UpdatedAtUtc ?? row.CreatedAtUtc;
+        }
+
+        // Two sends of the same draft at once: one answers, one finds it done.
+        var first = await TokenAsync();
+        var outcomes = await Task.WhenAll(SendAsync("We fixed it", first), SendAsync("We fixed it", first));
+        Assert.Equal(new[] { AdminInquiryAnswerOutcome.Answered, AdminInquiryAnswerOutcome.Unchanged }.Order(), outcomes.Order());
+
+        // Correcting the answer (either path) is not news.
+        Assert.Equal(AdminInquiryAnswerOutcome.Answered, await SendAsync("We fixed it.", await TokenAsync()));
+        await using (var db = NewContext())
+        {
+            Assert.True(await Store(db).AnswerAsync(inquiryId, "We have fixed it.", admin.Id, DateTimeOffset.UtcNow));
+        }
+
+        var notificationEvent = Assert.Single(await EventsAsync());
+        Assert.Equal((author.Id, (long?)null), (notificationEvent.RecipientUserId!.Value, notificationEvent.ActorUserId));
+
+        await using (var db = NewContext())
+        {
+            var events = new NotificationEventStore(db);
+            await events.MaterializeNextPageAsync(notificationEvent.Id, 50, DateTimeOffset.UtcNow, TimeSpan.FromMinutes(1));
+            await events.MaterializeNextPageAsync(notificationEvent.Id, 50, DateTimeOffset.UtcNow, TimeSpan.FromMinutes(1));
+        }
+
+        await using (var db = NewContext())
+        {
+            var inbox = new NotificationInboxService(new NotificationInboxStore(db), TimeProvider.System);
+            var row = Assert.Single((await inbox.ListAsync(author.Id, null, null, "ko")).Items);
+            Assert.Equal(("supportInquiryAnswered", "문의사항에 답변이 등록되었어요.", "문의하신 내용에 대한 답변을 확인해 주세요."), (row.Type, row.Title, row.Body));
+            Assert.Equal((NotificationTargetKinds.SupportInquiry, (long?)inquiryId), (row.Target.Kind, row.Target.InquiryId));
+            Assert.Null(row.Actor);
+            Assert.Empty((await inbox.ListAsync(other.Id, null, null, "ko")).Items);
+
+            var contexts = await new PushDispatchStore(db).GetContextsAsync(
+                await db.Notifications.AsNoTracking().Where(n => n.UserId == author.Id).ToListAsync(), DateTimeOffset.UtcNow);
+            Assert.True(Assert.Single(contexts).Value.IsRelevant);
+        }
+    }
+
+    [Fact]
+    public async Task TheLegacyAnswerPath_AlsoTellsTheAuthorOnce()
+    {
+        var author = await NewUserAsync(DateTimeOffset.UtcNow);
+        var admin = await NewUserAsync(DateTimeOffset.UtcNow);
+        var inquiryId = await NewInquiryAsync(author.Id);
+
+        foreach (var answer in new[] { "First", "Corrected" })
+        {
+            await using var db = NewContext();
+            var store = new AdminSupportInquiryStore(db, new SocialNotificationPublisher(db, TimeProvider.System, NullLogger<SocialNotificationPublisher>.Instance));
+            Assert.True(await store.AnswerAsync(inquiryId, answer, admin.Id, DateTimeOffset.UtcNow));
+        }
+
+        await using var check = NewContext();
+        Assert.Equal(1, await check.NotificationEvents.CountAsync(entry => entry.Type == NotificationType.SupportInquiryAnswered && entry.SubjectId == inquiryId));
+    }
+
+    private async Task<long> NewInquiryAsync(long userId)
+    {
+        await using var db = NewContext();
+        var inquiry = new SupportInquiry(userId, Guid.NewGuid(), SupportInquiryType.Bug, "The app freezes when I save",
+            new SupportInquiryDiagnostics("1.0", "36", "android", "16", "SM-S936N", "en-US"), DateTimeOffset.UtcNow);
+        db.SupportInquiries.Add(inquiry);
+        await db.SaveChangesAsync();
+        return inquiry.Id;
     }
 
     [Fact]

@@ -14,6 +14,7 @@ import type { NotificationTargetWire } from './notificationsApi';
  *  답글 / 댓글 좋아요 → the link's conversation with that comment's thread opened - my own link in its own screen,
  *               somebody else's in the read-only shared view (both THROUGH the Collection, as above)
  *  승인 요청 → that Collection's 승인 대기 list
+ *  문의 답변 → that inquiry's detail
  *  컬렉션 링크 전달 → the public link page (its own password gate) - never membership
  *  anything no longer reachable → 'unavailable': the caller stays put and says so
  */
@@ -36,6 +37,7 @@ export type NotificationTarget =
   | { readonly kind: 'publicCollection'; readonly publicId: string }
   /** 이용 안내 / 신고 처리 결과: the operator's message, read from the server (it survives a re-login). */
   | { readonly kind: 'moderationNotice'; readonly noticeId: number }
+  | { readonly kind: 'supportInquiry'; readonly inquiryId: number }
   | { readonly kind: 'unavailable' };
 
 export const UNAVAILABLE_TARGET: NotificationTarget = { kind: 'unavailable' };
@@ -91,6 +93,10 @@ export function parseNotificationTarget(wire: NotificationTargetWire | null | un
       const noticeId = positiveId(wire.noticeId);
       return noticeId !== null ? { kind: 'moderationNotice', noticeId } : UNAVAILABLE_TARGET;
     }
+    case 'supportInquiry': {
+      const inquiryId = positiveId(wire.inquiryId);
+      return inquiryId !== null ? { kind: 'supportInquiry', inquiryId } : UNAVAILABLE_TARGET;
+    }
     default:
       return UNAVAILABLE_TARGET;
   }
@@ -143,6 +149,8 @@ export function legacyPushTarget(data: Readonly<Record<string, unknown>> | null 
     case 'adminWarning':
     case 'reportResult':
       return event.noticeId ? { kind: 'moderationNotice', noticeId: event.noticeId } : null;
+    case 'supportInquiryAnswered':
+      return event.inquiryId ? { kind: 'supportInquiry', inquiryId: event.inquiryId } : null;
     default:
       // Refresh-only messages have no tray notification - nothing to open.
       return null;
@@ -156,7 +164,8 @@ export type NotificationNavigationAction =
   /** The Collection opens in the 컬렉션 tab (see navigation/collectionNavigation), the Collections list under it. */
   | { readonly name: 'CollectionDetails'; readonly params: { readonly collectionId: number; readonly refreshToken: number; readonly openItem?: { readonly itemId: number; readonly focus: 'comments' | null; readonly commentRootId?: number | null; readonly shared?: boolean }; readonly openApprovals?: true; readonly openJoinRequests?: true } }
   | { readonly name: 'SharedCollection'; readonly params: { readonly publicId: string } }
-  | { readonly name: 'ModerationNotice'; readonly params: { readonly noticeId: number } };
+  | { readonly name: 'ModerationNotice'; readonly params: { readonly noticeId: number } }
+  | { readonly name: 'SupportInquiryDetail'; readonly params: { readonly inquiryId: number; readonly refreshToken: number } };
 
 /** Null for 'unavailable' - the caller then stays where it is. */
 export function navigationActionFor(target: NotificationTarget, nowMs: number = Date.now()): NotificationNavigationAction | null {
@@ -197,6 +206,9 @@ export function navigationActionFor(target: NotificationTarget, nowMs: number = 
       return { name: 'SharedCollection', params: { publicId: target.publicId } };
     case 'moderationNotice':
       return { name: 'ModerationNotice', params: { noticeId: target.noticeId } };
+    case 'supportInquiry':
+      // The token re-reads a detail that is already on screen (it was still waiting for its answer).
+      return { name: 'SupportInquiryDetail', params: { inquiryId: target.inquiryId, refreshToken: nowMs } };
     case 'unavailable':
       return null;
   }

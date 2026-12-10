@@ -135,6 +135,21 @@ public sealed class NotificationInboxTests
         Assert.Equal(NotificationInboxPolicy.InboxTypes.Order(), fromSql.Order());
     }
 
+    [Theory]
+    [InlineData("ko")] [InlineData("en")] [InlineData("ja")] [InlineData("zh-Hans")] [InlineData("zh-Hant")] [InlineData("es")]
+    [InlineData("fr")] [InlineData("de")] [InlineData("it")] [InlineData("pt-BR")] [InlineData("vi")] [InlineData("th")]
+    [InlineData("id")] [InlineData("ru")] [InlineData("tr")] [InlineData("ar")] [InlineData("hi")]
+    public void TheInquiryAnswer_IsWordedInEveryAppLanguage(string locale)
+    {
+        var text = SocialPushText.For(NotificationType.SupportInquiryAnswered, locale, string.Empty, string.Empty);
+        var english = SocialPushText.For(NotificationType.SupportInquiryAnswered, "en", string.Empty, string.Empty);
+
+        Assert.False(string.IsNullOrWhiteSpace(text.Title));
+        Assert.False(string.IsNullOrWhiteSpace(text.Body));
+        Assert.Equal(locale == "en", text == english);
+        Assert.Equal(english, SocialPushText.For(NotificationType.SupportInquiryAnswered, "el-GR", string.Empty, string.Empty));
+    }
+
     [Fact]
     public async Task Rows_UseThePushWording_InTheRequestedLanguage()
     {

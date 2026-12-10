@@ -309,6 +309,27 @@ public static class SocialPushText
         ["hi"] = new("Juple सूचना", "आपको Juple टीम का संदेश मिला है। पढ़ने के लिए ऐप खोलें।", "रिपोर्ट का परिणाम", "आपके द्वारा भेजी गई रिपोर्ट की समीक्षा हो गई है।"),
     };
 
+    private static readonly Dictionary<string, (string Title, string Body)> SupportAnswerByLocale = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["ko"] = ("문의사항에 답변이 등록되었어요.", "문의하신 내용에 대한 답변을 확인해 주세요."),
+        ["en"] = ("Your inquiry has been answered.", "Check the reply to your inquiry."),
+        ["ja"] = ("お問い合わせに回答が届きました。", "お問い合わせ内容への回答をご確認ください。"),
+        ["zh-Hans"] = ("你的咨询已收到回复。", "请查看针对你咨询内容的回复。"),
+        ["zh-Hant"] = ("你的詢問已收到回覆。", "請查看針對你詢問內容的回覆。"),
+        ["es"] = ("Tu consulta tiene respuesta.", "Consulta la respuesta a lo que nos preguntaste."),
+        ["fr"] = ("Votre demande a reçu une réponse.", "Consultez la réponse à votre demande."),
+        ["de"] = ("Deine Anfrage wurde beantwortet.", "Sieh dir die Antwort auf deine Anfrage an."),
+        ["it"] = ("La tua richiesta ha ricevuto risposta.", "Leggi la risposta alla tua richiesta."),
+        ["pt-BR"] = ("Sua dúvida foi respondida.", "Confira a resposta à sua mensagem."),
+        ["vi"] = ("Câu hỏi của bạn đã được trả lời.", "Hãy xem phản hồi cho nội dung bạn đã hỏi."),
+        ["th"] = ("คำถามของคุณได้รับคำตอบแล้ว", "โปรดตรวจสอบคำตอบสำหรับเรื่องที่คุณสอบถาม"),
+        ["id"] = ("Pertanyaan Anda sudah dijawab.", "Lihat jawaban atas pertanyaan Anda."),
+        ["ru"] = ("На ваше обращение ответили.", "Посмотрите ответ на ваш вопрос."),
+        ["tr"] = ("Sorunuz yanıtlandı.", "İlettiğiniz konuya verilen yanıta göz atın."),
+        ["ar"] = ("تم الرد على استفسارك.", "اطّلع على الرد على استفسارك."),
+        ["hi"] = ("आपकी पूछताछ का जवाब आ गया है।", "अपनी पूछताछ पर मिला जवाब देखें।"),
+    };
+
     /// <param name="itemCount">CollectionItemsAdded only: how many links the one operation added.</param>
     /// <param name="viaPublicLink">CollectionItemsAdded only: added through the public link - the adder is never named.</param>
     public static (string Title, string Body) For(
@@ -318,6 +339,11 @@ public static class SocialPushText
         {
             var moderation = Resolve(ModerationByLocale, locale);
             return type == NotificationType.AdminWarning ? (moderation.WarningTitle, moderation.WarningBody) : (moderation.ResultTitle, moderation.ResultBody);
+        }
+
+        if (type == NotificationType.SupportInquiryAnswered)
+        {
+            return Resolve(SupportAnswerByLocale, locale);
         }
 
         if (type == NotificationType.CollectionItemsAdded)

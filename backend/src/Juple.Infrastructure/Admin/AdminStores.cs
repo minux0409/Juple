@@ -1,5 +1,6 @@
 using System.Globalization;
 using Juple.Application.Admin;
+using Juple.Application.Notifications;
 using Juple.Domain.Admin;
 using Juple.Domain.Support;
 using Juple.Infrastructure.Persistence;
@@ -96,7 +97,7 @@ public sealed class AdminUserDirectoryStore(JupleDbContext dbContext) : IAdminUs
     }
 }
 
-public sealed class AdminSupportInquiryStore(JupleDbContext dbContext) : IAdminSupportInquiryStore, IAdminInquiryWorkflowStore
+public sealed class AdminSupportInquiryStore(JupleDbContext dbContext, ISocialNotificationPublisher? notifications = null) : IAdminSupportInquiryStore, IAdminInquiryWorkflowStore
 {
     private const int PreviewLength = 120;
     private const int HistoryLimit = 50;
@@ -255,11 +256,11 @@ public sealed class AdminSupportInquiryStore(JupleDbContext dbContext) : IAdminS
     public async Task<AdminInquiryAnswerOutcome> SendAnswerAsync(long inquiryId, string delivered, string sourceKo, string language, DateTimeOffset? expectedUpdatedAtUtc,
         long adminUserId, DateTimeOffset nowUtc, CancellationToken cancellationToken = default)
     {
+        // The answer and the event telling its author are one transaction.
+        await using var scope = await NotificationOutbox.BeginAsync(notifications, cancellationToken);
         await using var transaction = await dbContext.Database.BeginOrJoinTransactionAsync(cancellationToken);
         // The row is locked for the check and the write, so two sends of the same draft cannot both pass the check.
-        var inquiry = await dbContext.SupportInquiries
-            .FromSqlInterpolated($"SELECT * FROM [support].[SupportInquiries] WITH (UPDLOCK, ROWLOCK) WHERE [Id] = {inquiryId}")
-            .FirstOrDefaultAsync(cancellationToken);
+        var inquiry = await LockAsync(inquiryId, cancellationToken);
         if (inquiry is null)
         {
             return AdminInquiryAnswerOutcome.NotFound;
@@ -277,6 +278,7 @@ public sealed class AdminSupportInquiryStore(JupleDbContext dbContext) : IAdminS
         }
 
         var previous = inquiry.Status;
+        var isFirstAnswer = inquiry.Answer is null;
         inquiry.RecordAnswer(delivered, sourceKo, language, nowUtc);
         // The audit detail records the transition, the language and the sizes - never the answer text itself.
         dbContext.AdminAuditLogs.Add(new AdminAuditLog(
@@ -287,7 +289,9 @@ public sealed class AdminSupportInquiryStore(JupleDbContext dbContext) : IAdminS
             $"{previous}->{SupportInquiryStatus.Answered} ({delivered.Length} chars, {language}; ko {sourceKo.Length} chars)",
             nowUtc));
         await dbContext.SaveChangesAsync(cancellationToken);
+        await NotifyFirstAnswerAsync(inquiry, isFirstAnswer, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
+        await scope.CommitAsync(cancellationToken);
         return AdminInquiryAnswerOutcome.Answered;
     }
 
@@ -319,13 +323,16 @@ public sealed class AdminSupportInquiryStore(JupleDbContext dbContext) : IAdminS
 
     public async Task<bool> AnswerAsync(long inquiryId, string answer, long adminUserId, DateTimeOffset nowUtc, CancellationToken cancellationToken = default)
     {
-        var inquiry = await dbContext.SupportInquiries.FirstOrDefaultAsync(entry => entry.Id == inquiryId, cancellationToken);
+        await using var scope = await NotificationOutbox.BeginAsync(notifications, cancellationToken);
+        await using var transaction = await dbContext.Database.BeginOrJoinTransactionAsync(cancellationToken);
+        var inquiry = await LockAsync(inquiryId, cancellationToken);
         if (inquiry is null)
         {
             return false;
         }
 
         var previous = inquiry.Status;
+        var isFirstAnswer = inquiry.Answer is null;
         inquiry.RecordAnswer(answer, nowUtc);
         // The audit detail records the transition and the answer's size - never the answer text itself.
         dbContext.AdminAuditLogs.Add(new AdminAuditLog(
@@ -336,6 +343,20 @@ public sealed class AdminSupportInquiryStore(JupleDbContext dbContext) : IAdminS
             $"{previous}->{SupportInquiryStatus.Answered} ({answer.Length} chars)",
             nowUtc));
         await dbContext.SaveChangesAsync(cancellationToken);
+        await NotifyFirstAnswerAsync(inquiry, isFirstAnswer, cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        await scope.CommitAsync(cancellationToken);
         return true;
     }
+
+    private Task<SupportInquiry?> LockAsync(long inquiryId, CancellationToken cancellationToken) =>
+        dbContext.SupportInquiries
+            .FromSqlInterpolated($"SELECT * FROM [support].[SupportInquiries] WITH (UPDLOCK, ROWLOCK) WHERE [Id] = {inquiryId}")
+            .FirstOrDefaultAsync(cancellationToken);
+
+    /// <summary>Only the first answer tells the author: correcting it, or sending it again, is not news.</summary>
+    private Task NotifyFirstAnswerAsync(SupportInquiry inquiry, bool isFirstAnswer, CancellationToken cancellationToken) =>
+        isFirstAnswer && notifications is not null && inquiry.UserId is var authorId
+            ? notifications.SupportInquiryAnsweredAsync(authorId, inquiry.Id, cancellationToken)
+            : Task.CompletedTask;
 }

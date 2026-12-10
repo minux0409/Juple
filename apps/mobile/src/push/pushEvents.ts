@@ -25,7 +25,8 @@ export type SocialPushEventType =
   | 'collectionLinkSubmissionApproved'
   | 'collectionLinkSubmissionRejected'
   | 'adminWarning'
-  | 'reportResult';
+  | 'reportResult'
+  | 'supportInquiryAnswered';
 
 export interface SocialPushEvent {
   readonly type: SocialPushEventType;
@@ -37,6 +38,8 @@ export interface SocialPushEvent {
   readonly publicId?: string | null;
   /** adminWarning / reportResult: the operator message to open. */
   readonly noticeId?: number | null;
+  /** supportInquiryAnswered: my inquiry that was answered. */
+  readonly inquiryId?: number | null;
 }
 
 const KNOWN_TYPES: ReadonlySet<string> = new Set<SocialPushEventType>([
@@ -61,6 +64,7 @@ const KNOWN_TYPES: ReadonlySet<string> = new Set<SocialPushEventType>([
   'collectionLinkSubmissionRejected',
   'adminWarning',
   'reportResult',
+  'supportInquiryAnswered',
 ]);
 
 /** A public link id as the server mints it - anything else is ignored rather than navigated to. */
@@ -83,6 +87,7 @@ export function parseSocialPushEvent(data: Readonly<Record<string, unknown>> | n
     collectionId: Number.isInteger(collectionId) && collectionId > 0 ? collectionId : null,
     publicId: typeof publicId === 'string' && PUBLIC_ID_PATTERN.test(publicId) ? publicId : null,
     ...(Number.isInteger(Number(data?.noticeId)) && Number(data?.noticeId) > 0 ? { noticeId: Number(data?.noticeId) } : {}),
+    ...(Number.isInteger(Number(data?.inquiryId)) && Number(data?.inquiryId) > 0 ? { inquiryId: Number(data?.inquiryId) } : {}),
   };
 }
 

@@ -46,6 +46,21 @@ public interface ISocialNotificationPublisher
     Task FriendRequestCancelledAsync(long requesterUserId, long recipientUserId, long friendshipId, CancellationToken cancellationToken = default) =>
         Task.CompletedTask;
 
+    /// <summary>
+    /// The first answer to a support inquiry: its author is told (one event per inquiry, ever). Record it in the
+    /// transaction that saves the answer.
+    /// </summary>
+    Task SupportInquiryAnsweredAsync(long recipientUserId, long inquiryId, CancellationToken cancellationToken = default) =>
+        Task.CompletedTask;
+
+    /// <summary>
+    /// An operator message (a warning, an action notice or the result of the person's own report) was written. Its Notification row is
+    /// saved by the caller in the same transaction; this event only has the worker send it at once instead of at the recovery Job's
+    /// next run. Record it after that row is saved.
+    /// </summary>
+    Task ModerationNoticeAddedAsync(NotificationType type, long recipientUserId, long noticeId, CancellationToken cancellationToken = default) =>
+        Task.CompletedTask;
+
     Task CollectionInvitationReceivedAsync(long ownerUserId, long invitedUserId, long collectionId, long invitationId, CancellationToken cancellationToken = default);
 
     /// <summary>Tells the Owner (data-only) so an open Share screen refreshes its 공유 중 / 초대 대기 lists.</summary>
@@ -285,6 +300,7 @@ public static class SocialNotificationPolicy
         NotificationType.JoinRequestRejected => "joinRequestRejected",
         NotificationType.AdminWarning => "adminWarning",
         NotificationType.ReportResultNotice => "reportResult",
+        NotificationType.SupportInquiryAnswered => "supportInquiryAnswered",
         _ => "unknown",
     };
 

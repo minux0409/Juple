@@ -104,4 +104,10 @@ public enum NotificationType : byte
 
     /// <summary>Visible: the report the recipient made was reviewed (SubjectId = the ModerationNotice id). Says nothing about what was done.</summary>
     ReportResultNotice = 21,
+
+    /// <summary>
+    /// The support team answered the recipient's own inquiry for the first time (a later edit of that answer tells
+    /// nobody). SubjectId is the inquiry; neither the inquiry's words nor the answer are ever stored or pushed.
+    /// </summary>
+    SupportInquiryAnswered = 22,
 }

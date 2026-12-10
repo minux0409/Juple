@@ -13,6 +13,7 @@ import {
   type SupportInquiry,
 } from '../../../../../lib/support';
 import { useSignedInApp } from '../../../AppRoot';
+import { useUnreadCount } from '../../../notifications/NotificationBell';
 import { LoadFailed, Notice } from '../../../PageStates';
 import { SettingsPage } from '../../SettingsPage';
 import styles from '../../../app.module.css';
@@ -29,6 +30,9 @@ export function InquiryDetail({ inquiryIdParam }: { readonly inquiryIdParam: str
   const inquiryId = parseInquiryId(inquiryIdParam);
   const [state, setState] = useState<State>({ kind: 'loading' });
   const [reloadToken, setReloadToken] = useState(0);
+  const unread = useUnreadCount();
+  // While it still waits, a change of the bell may be its answer (opened from this very page): read it again.
+  const awaitingKey = state.kind === 'loaded' && state.inquiry.status !== 'Answered' ? unread : null;
 
   useEffect(() => {
     if (inquiryId === null) {
@@ -57,7 +61,7 @@ export function InquiryDetail({ inquiryIdParam }: { readonly inquiryIdParam: str
     return () => {
       ignore = true;
     };
-  }, [api, inquiryId, onSessionLost, reloadToken]);
+  }, [api, awaitingKey, inquiryId, onSessionLost, reloadToken]);
 
   const resolved: State = inquiryId === null ? { kind: 'notFound' } : state;
 

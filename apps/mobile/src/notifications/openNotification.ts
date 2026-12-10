@@ -75,6 +75,9 @@ export function navigateWithRootNavigator(action: NotificationNavigationAction):
     case 'ModerationNotice':
       navigationRef.navigate('ModerationNotice', action.params);
       return;
+    case 'SupportInquiryDetail':
+      navigationRef.navigate('SupportInquiryDetail', action.params);
+      return;
   }
 }
 

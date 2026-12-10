@@ -92,7 +92,12 @@ public sealed class AdminReportActionsIntegrationTests : IAsyncLifetime
 
     private ReportService Reports() => new(new SafetyStore(NewContext()), TimeProvider.System);
 
-    private AdminReportService Admin() => new(new AdminReportStore(NewContext()), TimeProvider.System);
+    // Wired as in the API: the store and the outbox publisher share one context, so a notice and its send event are one transaction.
+    private AdminReportService Admin()
+    {
+        var db = NewContext();
+        return new(new AdminReportStore(db, new SocialNotificationPublisher(db, TimeProvider.System, Microsoft.Extensions.Logging.Abstractions.NullLogger<SocialNotificationPublisher>.Instance)), TimeProvider.System);
+    }
 
     private async Task<long> ReportAsync(long reporter, string type, string targetId, long? collectionId)
     {
@@ -193,6 +198,45 @@ public sealed class AdminReportActionsIntegrationTests : IAsyncLifetime
         Assert.Equal(1, await NewContext().ModerationNotices.CountAsync(entry => entry.ReportId == report));
         Assert.Equal(1, await NewContext().Notifications.CountAsync(entry => entry.UserId == author && entry.Type == NotificationType.AdminWarning));
         Assert.Equal(1, await NewContext().AdminAuditLogs.CountAsync(log => log.Action == AdminAuditActions.ReportWarningSent && log.TargetId == report.ToString()));
+    }
+
+    private async Task<MaterializedPage> ProcessAsync(NotificationEvent queued)
+    {
+        var store = new NotificationEventStore(NewContext());
+        Assert.NotNull(await store.TryClaimAsync(queued.Id, DateTimeOffset.UtcNow, TimeSpan.FromMinutes(1)));
+        return await store.MaterializeNextPageAsync(queued.Id, 100, DateTimeOffset.UtcNow, TimeSpan.FromMinutes(1));
+    }
+
+    [Fact]
+    public async Task OperatorMessages_AreHandedToTheWorkerAtOnce_AsTheRowAlreadyWritten_Once()
+    {
+        var (owner, _) = await NewUserAsync();
+        var (author, _) = await NewUserAsync();
+        var (reporter, _) = await NewUserAsync();
+        var (admin, _) = await NewUserAsync();
+        var collection = await NewCollectionAsync(owner, author, reporter);
+        var link = await NewLinkAsync(author, collection);
+        var report = await ReportAsync(reporter, "Item", link.ToString(), collection);
+
+        await Admin().WarnAsync(admin, report, "Repeated insults.", null);
+        await Admin().ChangeStatusAsync(admin, report, "Actioned", null);
+
+        foreach (var (recipient, type) in new[] { (author, NotificationType.AdminWarning), (reporter, NotificationType.ReportResultNotice) })
+        {
+            var row = await NewContext().Notifications.AsNoTracking().SingleAsync(entry => entry.UserId == recipient && entry.Type == type);
+            var queued = await NewContext().NotificationEvents.AsNoTracking().SingleAsync(entry => entry.RecipientUserId == recipient && entry.Type == type);
+            Assert.Equal(row.SubjectId, queued.SubjectId);
+            Assert.True(NotificationEventStore.IsWellFormed(queued));
+
+            var page = await ProcessAsync(queued);
+
+            // The row written with the notice is what gets sent; no second one is made.
+            Assert.Equal([row.Id], page.NotificationIds);
+            Assert.Equal(1, await NewContext().Notifications.CountAsync(entry => entry.UserId == recipient && entry.Type == type));
+            Assert.Equal(NotificationEventStatus.Processed, (await NewContext().NotificationEvents.AsNoTracking().SingleAsync(entry => entry.Id == queued.Id)).Status);
+            // A redelivered message claims nothing.
+            Assert.Null(await new NotificationEventStore(NewContext()).TryClaimAsync(queued.Id, DateTimeOffset.UtcNow, TimeSpan.FromMinutes(1)));
+        }
     }
 
     [Fact]

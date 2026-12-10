@@ -64,6 +64,16 @@ public sealed class SocialNotificationPublisher(
             NotificationType.FriendRequestAnswered, requesterUserId, recipientUserId, null, friendshipId, null, true, null,
             NotificationEventKeys.FriendRequestCancelled(friendshipId), Now()), cancellationToken);
 
+    public Task SupportInquiryAnsweredAsync(long recipientUserId, long inquiryId, CancellationToken cancellationToken = default) =>
+        RecordAsync(new NotificationEvent(
+            NotificationType.SupportInquiryAnswered, null, recipientUserId, null, inquiryId, null, true, null,
+            NotificationEventKeys.SupportInquiryAnswered(inquiryId), Now()), cancellationToken);
+
+    public Task ModerationNoticeAddedAsync(NotificationType type, long recipientUserId, long noticeId, CancellationToken cancellationToken = default) =>
+        RecordAsync(new NotificationEvent(
+            type, null, recipientUserId, null, noticeId, null, true, null,
+            NotificationEventKeys.ModerationNotice(noticeId), Now()), cancellationToken);
+
     public Task CollectionInvitationReceivedAsync(long ownerUserId, long invitedUserId, long collectionId, long invitationId, CancellationToken cancellationToken = default) =>
         RecordAsync(new NotificationEvent(
             NotificationType.CollectionInvitationReceived, ownerUserId, invitedUserId, collectionId, invitationId, null, false, null,

@@ -48,6 +48,7 @@ const INBOX_PUSH_TYPES = [
   'collectionLinkSubmissionRejected',
   'adminWarning',
   'reportResult',
+  'supportInquiryAnswered',
   // A requester cancelling a proposal deletes the Owner's approval-request row; the refresh signal for the Collection re-reads the Inbox.
   'collectionContentChanged',
 ] as const;

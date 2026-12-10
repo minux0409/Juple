@@ -92,6 +92,12 @@ public sealed class DispatchPendingPushNotificationsService(
             data["noticeId"] = noticeId.ToString(CultureInfo.InvariantCulture);
         }
 
+        if (notification.Type is NotificationType.SupportInquiryAnswered && notification.SubjectId is { } inquiryId)
+        {
+            // Only the id: neither the inquiry nor the answer is ever put on a lock screen.
+            data["inquiryId"] = inquiryId.ToString(CultureInfo.InvariantCulture);
+        }
+
         var type = SocialNotificationPolicy.WireType(notification.Type);
         if (SocialNotificationPolicy.IsDataOnly(notification.Type))
         {

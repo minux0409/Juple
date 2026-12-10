@@ -135,7 +135,7 @@ export type RootStackParamList = {
   Notices: undefined;
   NoticeDetail: { noticeId: number };
   /** 문의내역 > one inquiry: its question and the answer. Only the caller's own inquiry opens (the server answers 404 otherwise). */
-  SupportInquiryDetail: { inquiryId: number };
+  SupportInquiryDetail: { inquiryId: number; readonly refreshToken?: number };
   /**
    * The tutorial. firstRun: shown once per person and tutorial version after sign-in (userKey = the person's key for
    * the completion record); replay: from 고객센터, records nothing.

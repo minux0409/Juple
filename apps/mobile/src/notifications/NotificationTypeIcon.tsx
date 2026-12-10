@@ -45,6 +45,7 @@ function renderGlyph(type: string | null, size: number, color: string) {
     case 'collectionItemComment':
     case 'commentReply':
     case 'adminWarning':
+    case 'supportInquiryAnswered':
       return <CommentIcon color={color} size={size} />;
     case 'commentLike':
       return <HeartIcon color={color} filled size={size} />;

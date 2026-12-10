@@ -8,6 +8,7 @@ using Juple.Domain.Users;
 using Juple.Infrastructure.Admin;
 using Juple.Infrastructure.Collections;
 using Juple.Infrastructure.Items;
+using Juple.Infrastructure.Notifications;
 using Juple.Infrastructure.Persistence;
 using Juple.Infrastructure.Safety;
 using Juple.Infrastructure.Users;
@@ -93,7 +94,12 @@ public sealed class SharedContentModerationIntegrationTests : IAsyncLifetime
 
     private ReportService Reports() => new(new SafetyStore(NewContext()), TimeProvider.System);
 
-    private AdminReportService Admin() => new(new AdminReportStore(NewContext()), TimeProvider.System);
+    // Wired as in the API: the store and the outbox publisher share one context, so a notice and its send event are one transaction.
+    private AdminReportService Admin()
+    {
+        var db = NewContext();
+        return new(new AdminReportStore(db, new SocialNotificationPublisher(db, TimeProvider.System, Microsoft.Extensions.Logging.Abstractions.NullLogger<SocialNotificationPublisher>.Instance)), TimeProvider.System);
+    }
 
     private UserBlockService Blocks() => new(new UserDirectoryStore(NewContext()), new SafetyStore(NewContext()), TimeProvider.System);
 

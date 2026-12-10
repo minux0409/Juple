@@ -236,10 +236,10 @@ describe('read / read-all', () => {
 describe('where a notification leads (the server\'s target -> a Web page)', () => {
   it('the Web knows exactly the backend\'s target kinds', () => {
     const backend = read('../../backend/src/Juple.Application/Notifications/Inbox/NotificationInbox.cs');
-    const kinds = [...backend.slice(backend.indexOf('public static class NotificationTargetKinds')).matchAll(/public const string \w+ = "(\w+)";/g)].map(match => match[1]).slice(0, 11);
-    assert.deepEqual(new Set(kinds), new Set(['friendRequests', 'friends', 'collectionInvitations', 'collection', 'collectionItem', 'collectionSharedItem', 'collectionSubmissions', 'collectionJoinRequests', 'publicCollection', 'moderationNotice', 'unavailable']));
+    const kinds = [...backend.slice(backend.indexOf('public static class NotificationTargetKinds')).matchAll(/public const string \w+ = "(\w+)";/g)].map(match => match[1]).slice(0, 12);
+    assert.deepEqual(new Set(kinds), new Set(['friendRequests', 'friends', 'collectionInvitations', 'collection', 'collectionItem', 'collectionSharedItem', 'collectionSubmissions', 'collectionJoinRequests', 'publicCollection', 'moderationNotice', 'supportInquiry', 'unavailable']));
     for (const kind of kinds) {
-      const target = parseNotificationTarget({ kind: kind!, collectionId: 5, itemId: 9, publicId: 'AbCdEfGh12345678', noticeId: 7 });
+      const target = parseNotificationTarget({ kind: kind!, collectionId: 5, itemId: 9, publicId: 'AbCdEfGh12345678', noticeId: 7, inquiryId: 4 });
       assert.equal(target.kind, kind, kind);
     }
   });
@@ -258,6 +258,8 @@ describe('where a notification leads (the server\'s target -> a Web page)', () =
     assert.deepEqual(go({ kind: 'collectionInvitations' }), { kind: 'href', href: '/collections?tab=shared&invitations=1' });
     assert.deepEqual(go({ kind: 'moderationNotice', noticeId: 7 }), { kind: 'href', href: '/me/notice-from-juple/7' }, 'an operator message opens its notice page');
     assert.deepEqual(go({ kind: 'moderationNotice', noticeId: 0 }), { kind: 'unavailable' });
+    assert.deepEqual(go({ kind: 'supportInquiry', inquiryId: 4 }), { kind: 'href', href: '/me/support/4' }, 'an answered inquiry opens its detail');
+    assert.deepEqual(go({ kind: 'supportInquiry' }), { kind: 'unavailable' });
   });
 
   it('untrusted targets: unknown kinds and malformed ids are unavailable, never a half-built route', () => {
