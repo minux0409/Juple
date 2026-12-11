@@ -1,6 +1,6 @@
-import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
+import { useFocusEffect, useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, FlatList, ScrollView, Text, View } from 'react-native';
 import { Pressable } from '../components/Pressable';
@@ -17,6 +17,7 @@ import { useMessageDialog } from '../components/useMessageDialog';
 import { ChevronIcon } from '../icons/ChevronIcon';
 import { InfoIcon } from '../icons/InfoIcon';
 import type { RootStackParamList } from '../navigation/RootStack';
+import { useLiveRefresh } from '../push/useLiveRefresh';
 import { getSupportDiagnostics } from '../support/appInfo';
 import {
   createSupportInquiry,
@@ -44,6 +45,22 @@ export function SupportInquiryScreen() {
   const { showMessage, messageDialog } = useMessageDialog();
   const [tab, setTab] = useState<InquiryTab>(route.params?.initialTab ?? 'write');
   const history = useSupportInquiryHistory(tab === 'history');
+  const { revalidate } = history;
+
+  // 문의내역 coming back into view (from the details, another screen or the other tab) is read again; while it is in view,
+  // an answer's Push or a return to the app does the same (useLiveRefresh). The first showing is the hook's own load.
+  useFocusEffect(
+    useCallback(() => {
+      if (tab === 'history') {
+        revalidate().catch(() => undefined);
+      }
+    }, [revalidate, tab]),
+  );
+  useLiveRefresh(() => {
+    if (tab === 'history') {
+      revalidate().catch(() => undefined);
+    }
+  }, ['supportInquiryAnswered']);
 
   const [type, setType] = useState<SupportInquiryType | null>(null);
   const [content, setContent] = useState('');

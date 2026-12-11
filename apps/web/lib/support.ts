@@ -17,6 +17,8 @@ const SUPPORT_INQUIRY_STATUSES: readonly string[] = ['Pending', 'InProgress', 'A
 /** The server's SupportInquiryService.MaxContentLength. */
 export const SUPPORT_INQUIRY_MAX_LENGTH = 4000;
 export const SUPPORT_INQUIRY_PAGE_SIZE = 20;
+/** The server's largest page. */
+export const SUPPORT_INQUIRY_MAX_PAGE_SIZE = 50;
 
 export interface SupportInquiry {
   readonly inquiryId: number;
@@ -137,6 +139,19 @@ export function formatInquiryDateTime(isoUtc: string, locale: string): string {
 /** A read of one inquiry that found nothing: someone else's id is indistinguishable from a missing one (404), by the server's design. */
 export function isInquiryNotFound(error: unknown): boolean {
   return error instanceof ApiHttpError && error.status === 404;
+}
+
+/**
+ * A fresh read of the newest page put over what is on screen: its rows replace the loaded ones, rows loaded beyond it stay
+ * with their cursor.
+ */
+export function refreshInquiries(
+  loaded: { readonly items: readonly SupportInquiry[]; readonly nextCursor: string | null },
+  page: SupportInquiryPage,
+): SupportInquiryPage {
+  const seen = new Set(page.items.map(entry => entry.inquiryId));
+  const older = loaded.items.filter(entry => !seen.has(entry.inquiryId));
+  return { items: [...page.items, ...older], nextCursor: older.length === 0 ? page.nextCursor : loaded.nextCursor };
 }
 
 /** Reads a page defensively: a malformed row is dropped rather than rendered. */

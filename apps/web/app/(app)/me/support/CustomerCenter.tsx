@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { isSessionLost } from '../../../../lib/authSession';
 import { legalDocumentLink } from '../../../../lib/legalDocumentPolicy.generated';
 import { appendPage, canLoadMore, failLoadingMore, firstPage, startLoadingMore, type PagedState } from '../../../../lib/paging';
@@ -12,11 +12,15 @@ import {
   inquiryStatusLabel,
   inquiryTypeLabel,
   parseInquiryPage,
+  refreshInquiries,
+  SUPPORT_INQUIRY_MAX_PAGE_SIZE,
+  SUPPORT_INQUIRY_PAGE_SIZE,
   type SupportInquiry,
 } from '../../../../lib/support';
 import { useSignedInApp } from '../../AppRoot';
 import { Glyph } from '../../Glyph';
 import { LoadMore } from '../../InfiniteScroll';
+import { useRefreshOnUnreadRise } from '../../notifications/NotificationBell';
 import { LoadFailed } from '../../PageStates';
 import { SettingsPage } from '../SettingsPage';
 import styles from '../../app.module.css';
@@ -94,6 +98,50 @@ function InquiryHistory() {
       ignore = true;
     };
   }, [api, onSessionLost, reloadToken]);
+
+  // The list on screen is read again when the window comes back or the bell rises (an answer may have arrived): quietly,
+  // one read at a time, never on a timer. Coming back from the details mounts this component anew.
+  const loadedCount = useRef<number | null>(null); // null until a first page is on screen
+  const revalidating = useRef(false);
+  useEffect(() => {
+    loadedCount.current = history.kind === 'loaded' ? history.items.length : null;
+  }, [history]);
+  const revalidate = useCallback(() => {
+    if (revalidating.current || loadedCount.current === null) {
+      return;
+    }
+    revalidating.current = true;
+    const limit = Math.min(Math.max(loadedCount.current, SUPPORT_INQUIRY_PAGE_SIZE), SUPPORT_INQUIRY_MAX_PAGE_SIZE);
+    api<unknown>({ path: inquiryListPath(null, limit) })
+      .then(
+        raw => {
+          const page = parseInquiryPage(raw);
+          setHistory(current => (current.kind === 'loaded' ? { ...current, ...refreshInquiries(current, page) } : current));
+        },
+        caught => {
+          if (isSessionLost(caught)) {
+            onSessionLost();
+          }
+        },
+      )
+      .finally(() => {
+        revalidating.current = false;
+      });
+  }, [api, onSessionLost]);
+  useEffect(() => {
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') {
+        revalidate();
+      }
+    };
+    window.addEventListener('focus', onVisible);
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      window.removeEventListener('focus', onVisible);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, [revalidate]);
+  useRefreshOnUnreadRise(true, revalidate);
 
   const loadMore = useCallback(() => {
     if (history.kind !== 'loaded' || !canLoadMore(history)) {

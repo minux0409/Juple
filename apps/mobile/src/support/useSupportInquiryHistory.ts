@@ -3,6 +3,8 @@ import { useAuthenticatedApi } from '../api/useAuthenticatedApi';
 import { getSupportInquiries, type SupportInquiry } from './api/supportInquiryApi';
 
 export const SUPPORT_INQUIRY_PAGE_SIZE = 20;
+/** The server's largest page: one quiet re-read can cover this many loaded rows. */
+const SUPPORT_INQUIRY_MAX_PAGE_SIZE = 50;
 
 /**
  * 문의내역: the signed-in user's inquiries, newest first, a page at a time. A failed FIRST load has nothing to show
@@ -21,12 +23,15 @@ export function useSupportInquiryHistory(enabled: boolean) {
   const hasLoadedRef = useRef(false);
   const requestIdRef = useRef(0);
   const loadingMoreRef = useRef(false);
+  const loadingRef = useRef(false);
+  const revalidatingRef = useRef(false);
   const itemsRef = useRef(items);
   itemsRef.current = items;
 
   const load = useCallback(
     async (mode: 'initial' | 'refresh') => {
       const requestId = ++requestIdRef.current;
+      loadingRef.current = true;
       if (mode === 'refresh') {
         setIsRefreshing(true);
       } else {
@@ -53,6 +58,7 @@ export function useSupportInquiryHistory(enabled: boolean) {
         }
       } finally {
         if (requestId === requestIdRef.current) {
+          loadingRef.current = false;
           setIsLoading(false);
           setIsRefreshing(false);
         }
@@ -89,7 +95,38 @@ export function useSupportInquiryHistory(enabled: boolean) {
     }
   }, [isLoading, isRefreshing, nextCursor, request]);
 
-  // Loads the first time the tab is shown; after that it only refreshes when asked (pull, retry, a new inquiry).
+  /**
+   * Re-reads what is already on screen, without a spinner, so an answer given meanwhile shows up. Nothing happens before
+   * the first load or while another read is on its way; a failure keeps the list as it is. Rows loaded beyond the
+   * re-read page stay, with their cursor.
+   */
+  const revalidate = useCallback(async () => {
+    if (!hasLoadedRef.current || loadingRef.current || revalidatingRef.current || loadingMoreRef.current) {
+      return;
+    }
+    const requestId = requestIdRef.current;
+    revalidatingRef.current = true;
+    try {
+      const limit = Math.min(Math.max(itemsRef.current.length, SUPPORT_INQUIRY_PAGE_SIZE), SUPPORT_INQUIRY_MAX_PAGE_SIZE);
+      const page = await getSupportInquiries(request, { limit });
+      if (requestId !== requestIdRef.current) {
+        return;
+      }
+      const seen = new Set(page.items.map(entry => entry.inquiryId));
+      const older = itemsRef.current.filter(entry => !seen.has(entry.inquiryId));
+      setItems([...page.items, ...older]);
+      if (older.length === 0) {
+        setNextCursor(page.nextCursor);
+      }
+      setLoadError(null);
+    } catch {
+      // Quiet: the list on screen is still valid; pull-to-refresh reports a failure.
+    } finally {
+      revalidatingRef.current = false;
+    }
+  }, [request]);
+
+  // Loads the first time the tab is shown; later reads are asked for (pull, retry, a new inquiry, `revalidate`).
   useEffect(() => {
     if (enabled && !hasLoadedRef.current && requestIdRef.current === 0) {
       load('initial').catch(() => undefined);
@@ -104,5 +141,5 @@ export function useSupportInquiryHistory(enabled: boolean) {
 
   const refresh = useCallback(() => load(hasLoadedRef.current ? 'refresh' : 'initial'), [load]);
 
-  return { items, isLoading, isRefreshing, isLoadingMore, loadError, noticeError, hasMore: nextCursor !== null, refresh, loadMore, prepend };
+  return { items, isLoading, isRefreshing, isLoadingMore, loadError, noticeError, hasMore: nextCursor !== null, refresh, revalidate, loadMore, prepend };
 }

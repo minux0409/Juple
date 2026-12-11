@@ -19,6 +19,7 @@ import {
   parseInquiry,
   parseInquiryId,
   parseInquiryPage,
+  refreshInquiries,
   submissionAttempt,
   SUPPORT_INQUIRY_MAX_LENGTH,
   SUPPORT_INQUIRY_TYPES,
@@ -161,5 +162,22 @@ describe('strings: the new keys exist in every one of the 17 languages, and the 
   it('lib/appI18nMobile.generated.ts is exactly what the generator writes for the mapped keys', () => {
     const result = spawnSync(process.execPath, ['scripts/generateMobileStrings.mjs', '--check'], { cwd: new URL('..', import.meta.url), encoding: 'utf8' });
     assert.equal(result.status, 0, result.stdout + result.stderr);
+  });
+});
+
+describe('a quiet re-read of 문의 내역', () => {
+  const row = (inquiryId: number, status: 'Pending' | 'Answered' = 'Pending') => ({ inquiryId, type: 'Bug' as const, status, content: 'q', createdAtUtc: '2026-10-07T09:42:00Z', answer: null, answeredAtUtc: null });
+
+  it('replaces what it covers and takes its cursor when nothing older is loaded', () => {
+    const result = refreshInquiries({ items: [row(1)], nextCursor: null }, { items: [row(2), row(1, 'Answered')], nextCursor: '1' });
+    assert.deepEqual(result.items.map(entry => [entry.inquiryId, entry.status]), [[2, 'Pending'], [1, 'Answered']]);
+    assert.equal(result.nextCursor, '1');
+  });
+
+  it('keeps the rows paged in beyond it, with their cursor', () => {
+    const result = refreshInquiries({ items: [row(3), row(2), row(1)], nextCursor: '1' }, { items: [row(3, 'Answered'), row(2)], nextCursor: '2' });
+    assert.deepEqual(result.items.map(entry => entry.inquiryId), [3, 2, 1]);
+    assert.equal(result.items[0].status, 'Answered');
+    assert.equal(result.nextCursor, '1');
   });
 });

@@ -2,6 +2,7 @@ import ReactTestRenderer, { act } from 'react-test-renderer';
 import { FlatList, Modal, Platform, RefreshControl, Text } from 'react-native';
 import i18n from '../../i18n';
 import { SupportInquiryScreen } from '../SupportInquiryScreen';
+import { emitSocialPushEvent } from '../../push/pushEvents';
 import {
   createSupportInquiry,
   getSupportInquiries,
@@ -12,7 +13,26 @@ import {
 
 const mockNavigate = jest.fn();
 let mockParams: { initialTab?: 'write' | 'history' } | undefined;
+// Focus as React Navigation reports it: the effect runs while focused, and again each time the screen gets focus back.
+const mockFocus = { listeners: new Set<() => void>() };
+async function returnToScreen() {
+  await act(async () => {
+    mockFocus.listeners.forEach(listener => listener());
+  });
+}
 jest.mock('@react-navigation/native', () => ({
+  useFocusEffect: (effect: () => void | (() => void)) => {
+    const { useEffect, useState } = require('react');
+    const [visit, setVisit] = useState(0);
+    useEffect(() => {
+      const listener = () => setVisit((current: number) => current + 1);
+      mockFocus.listeners.add(listener);
+      return () => {
+        mockFocus.listeners.delete(listener);
+      };
+    }, []);
+    useEffect(() => effect(), [effect, visit]);
+  },
   useNavigation: () => ({ navigate: mockNavigate }),
   useRoute: () => ({ params: mockParams }),
 }));
@@ -393,5 +413,93 @@ describe('SupportInquiryScreen - 문의내역', () => {
     });
     expect(jest.mocked(getSupportInquiries).mock.calls[2][1]).toMatchObject({ cursor: '3' });
     expect(exists(renderer, 'inquiry-row-2')).toBe(true);
+  });
+});
+
+describe('SupportInquiryScreen - 문의내역 stays current', () => {
+  const answered = (id: number) => inquiry(id, { status: 'Answered', answer: 'Done', answeredAtUtc: '2026-10-08T01:00:00Z' });
+  const openHistory = async () => {
+    mockParams = { initialTab: 'history' };
+    return renderScreen();
+  };
+  const status = (renderer: ReactTestRenderer.ReactTestRenderer, id: number) => hostById(renderer, `inquiry-status-${id}`).props.children;
+  const pushAnswer = async () => {
+    await act(async () => {
+      emitSocialPushEvent({ type: 'supportInquiryAnswered', collectionId: null, inquiryId: 1 });
+    });
+  };
+
+  it('is read once on first showing, and again - quietly - on returning from the details', async () => {
+    jest.mocked(getSupportInquiries).mockResolvedValueOnce({ items: [inquiry(1)], nextCursor: null });
+    const renderer = await openHistory();
+    expect(getSupportInquiries).toHaveBeenCalledTimes(1);
+
+    jest.mocked(getSupportInquiries).mockResolvedValueOnce({ items: [answered(1)], nextCursor: null });
+    await returnToScreen();
+
+    expect(getSupportInquiries).toHaveBeenCalledTimes(2);
+    expect(status(renderer, 1)).toBe('답변완료');
+    expect(renderer.root.findByType(RefreshControl).props.refreshing).toBe(false);
+  });
+
+  it('is read again when the answer Push arrives while it is on screen', async () => {
+    jest.mocked(getSupportInquiries).mockResolvedValueOnce({ items: [inquiry(1)], nextCursor: null });
+    const renderer = await openHistory();
+    jest.mocked(getSupportInquiries).mockResolvedValueOnce({ items: [answered(1)], nextCursor: null });
+
+    await pushAnswer();
+
+    expect(getSupportInquiries).toHaveBeenCalledTimes(2);
+    expect(status(renderer, 1)).toBe('답변완료');
+  });
+
+  it('is read when the tab is shown again, and not at all while the form is the tab shown', async () => {
+    jest.mocked(getSupportInquiries).mockResolvedValue({ items: [inquiry(1)], nextCursor: null });
+    const renderer = await openHistory();
+    await press(renderer, 'inquiry-tab-write');
+    await pushAnswer();
+    await returnToScreen();
+    expect(getSupportInquiries).toHaveBeenCalledTimes(1);
+
+    jest.mocked(getSupportInquiries).mockResolvedValue({ items: [answered(1)], nextCursor: null });
+    await press(renderer, 'inquiry-tab-history');
+
+    expect(getSupportInquiries).toHaveBeenCalledTimes(2);
+    expect(status(renderer, 1)).toBe('답변완료');
+  });
+
+  it('never has two reads on their way at once', async () => {
+    jest.mocked(getSupportInquiries).mockResolvedValueOnce({ items: [inquiry(1)], nextCursor: null });
+    await openHistory();
+    jest.mocked(getSupportInquiries).mockReturnValue(deferred<{ items: SupportInquiry[]; nextCursor: null }>().promise);
+
+    await returnToScreen();
+    await returnToScreen();
+    await pushAnswer();
+
+    expect(getSupportInquiries).toHaveBeenCalledTimes(2);
+  });
+
+  it('keeps rows paged in beyond the re-read page, and a failed re-read changes nothing', async () => {
+    jest.mocked(getSupportInquiries)
+      .mockResolvedValueOnce({ items: [inquiry(3), inquiry(2)], nextCursor: '2' })
+      .mockResolvedValueOnce({ items: [inquiry(1)], nextCursor: null })
+      .mockResolvedValueOnce({ items: [answered(3), inquiry(2)], nextCursor: '2' })
+      .mockRejectedValueOnce(new Error('offline'));
+    const renderer = await openHistory();
+    await act(async () => {
+      renderer.root.findByType(FlatList).props.onEndReached();
+    });
+
+    await returnToScreen();
+    await returnToScreen();
+
+    expect((renderer.root.findByType(FlatList).props.data as SupportInquiry[]).map(row => row.inquiryId)).toEqual([3, 2, 1]);
+    expect(status(renderer, 3)).toBe('답변완료');
+    expect(exists(renderer, 'inquiry-history-notice')).toBe(false);
+    await act(async () => {
+      renderer.root.findByType(FlatList).props.onEndReached();
+    });
+    expect(getSupportInquiries).toHaveBeenCalledTimes(4);
   });
 });
