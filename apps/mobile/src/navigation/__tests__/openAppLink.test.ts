@@ -77,11 +77,11 @@ describe('MainActivity intent filters (the app\'s own App Links)', () => {
 });
 
 describe('/open-app is launch only', () => {
-  it('the build is newer than the released 30 and the display version is the released 1.0.7', () => {
+  it('the build is newer than the released 30 and the display version is the released 1.0.8', () => {
     const gradle = readFileSync(`${android}/build.gradle`, 'utf8');
     const build = Number(gradle.match(/versionCode (\d+)\b/)?.[1]);
     expect(build).toBeGreaterThan(30);
-    expect(gradle).toMatch(/versionName "1\.0\.7"/);
+    expect(gradle).toMatch(/versionName "1\.0\.8"/);
   });
 
   function loadLinking(host: string | undefined) {
