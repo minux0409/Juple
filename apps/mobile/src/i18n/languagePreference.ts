@@ -39,12 +39,18 @@ async function readLanguagePreference(): Promise<LanguagePreference | null> {
 
 export async function saveLanguagePreference(preference: LanguagePreference): Promise<void> {
   await AsyncStorage.setItem(STORAGE_KEY, preference);
-  mirrorToShareExtension(preference);
+  // Awaited: "system" is resolved right after this from the device's languages, which still include the language Juple had set
+  // as the app's iOS language until the native side removed it (an Arabic device resolved English).
+  await mirrorToNative(preference);
 }
 
-/** iOS only: the Share extension is another process and cannot read AsyncStorage. "system" is not mirrored as a language. */
-function mirrorToShareExtension(preference: LanguagePreference): void {
-  NativeIncomingShareIOS?.setAppLanguage(preference === 'system' ? '' : preference).catch(() => undefined);
+/**
+ * iOS only: the Share extension is another process and cannot read AsyncStorage, and the app's own iOS language (natural
+ * text alignment, the native RTL flag, system prompts - from the next launch) must be the chosen one too. "system" is not
+ * mirrored as a language: the device decides again. Never rejects - a failure leaves the previous values in place.
+ */
+async function mirrorToNative(preference: LanguagePreference): Promise<void> {
+  await NativeIncomingShareIOS?.setAppLanguage(preference === 'system' ? '' : preference).catch(() => undefined);
 }
 
 /**
@@ -53,18 +59,22 @@ function mirrorToShareExtension(preference: LanguagePreference): void {
  * forceRTL() never affects the running process, so the app never relies on it for layout: the
  * running app follows the selected language immediately through LayoutDirectionRoot and the
  * NavigationContainer's `direction` (see layoutDirection.tsx), in both directions (Arabic → Korean
- * included) and without a restart. allowRTL(true) is called unconditionally (idempotent) so RTL is
- * never blocked at the native layer.
+ * included) and without a restart.
+ *
+ * Both native switches follow the language. The native flag is "forced, or allowed and the app's own
+ * iOS language / the device language is RTL", so allowRTL(true) alone made an English Juple on an
+ * Arabic device (iOS now has an Arabic localization) launch with the flag on - React Native then swaps
+ * every physical left/right style and the layout disagreed with the language. allowRTL(false) for a
+ * left-to-right language keeps the device out of it; forceRTL(true) for a right-to-left one does not
+ * depend on it.
  *
  * Returns whether the native flag had to change (i.e. it differed from the target language).
  */
 export function syncRtlLayoutDirection(language: SupportedLanguage): boolean {
   const wasRTL = I18nManager.isRTL;
   const desiredIsRTL = isRtlLanguage(language);
-  I18nManager.allowRTL(true);
-  if (wasRTL !== desiredIsRTL) {
-    I18nManager.forceRTL(desiredIsRTL);
-  }
+  I18nManager.allowRTL(desiredIsRTL);
+  I18nManager.forceRTL(desiredIsRTL);
   return wasRTL !== desiredIsRTL;
 }
 
@@ -77,12 +87,13 @@ export function syncRtlLayoutDirection(language: SupportedLanguage): boolean {
  */
 export async function applyStoredLanguagePreference(): Promise<void> {
   const stored = await readLanguagePreference();
-  const language = resolveLanguageForPreference(stored ?? 'system');
-  // Also on every launch: an update brings the extension a choice made before it could be told. A failed read mirrors nothing,
-  // so the extension keeps the choice it already has.
+  // Also on every launch: an update brings the extension and the app's iOS language a choice made before they could be told
+  // (that launch itself still starts with the old one). A failed read mirrors nothing, so both keep what they already have.
   if (stored !== null) {
-    mirrorToShareExtension(stored);
+    await mirrorToNative(stored);
   }
+  // After the mirror, so "system" never reads a language Juple itself had set for this app.
+  const language = resolveLanguageForPreference(stored ?? 'system');
   if (i18n.language !== language) {
     await i18n.changeLanguage(language);
   }

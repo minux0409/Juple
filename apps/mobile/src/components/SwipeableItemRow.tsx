@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next';
 import {
   Animated,
   PanResponder,
-  I18nManager,
   StyleSheet,
   View,
   type LayoutChangeEvent,
@@ -15,6 +14,7 @@ import { ShareIcon } from '../icons/ShareIcon';
 import { TrashIcon } from '../icons/TrashIcon';
 import { colors, minTouchTarget, radii, spacing, themedStyles } from '../theme/tokens';
 import { SelectionCheckMark } from '../selection/SelectionCheckMark';
+import { useLayoutDirection } from '../i18n/layoutDirection';
 import { closeOpenRow, notifyRowClosed, notifyRowOpened, setSwipeScrollLock } from './swipeableRowCoordinator';
 
 const ACTION_WIDTH = 76;
@@ -181,7 +181,9 @@ export function SwipeableItemRow({
   const translateX = useRef(new Animated.Value(0)).current;
   // The drag logic works in the row's logical direction (positive: toward the start action, negative: toward delete); only what is
   // read from and written to the screen is physical, so in RTL the swipe that uncovers the delete side is the one that asks to delete.
-  const rtlSign = I18nManager.isRTL ? -1 : 1;
+  // The app's language decides it (as the row's own layout), never the native flag, which can disagree (see layoutDirection.tsx).
+  const isRtl = useLayoutDirection() === 'rtl';
+  const rtlSign = isRtl ? -1 : 1;
   // The trash stays in the middle of the red that is uncovered: half the drag, from the row's end edge.
   const deleteIconShift = useRef(Animated.divide(translateX, 2)).current;
   /** The side resting open: 'right' the start action, 'left' the 삭제 button ('reveal' only). */
@@ -332,7 +334,7 @@ export function SwipeableItemRow({
   };
 
   // The start pane sits on the physical left in LTR and on the right in RTL (logical `start`), the delete pane on the other edge.
-  const startEdge = I18nManager.isRTL ? 'right' : 'left';
+  const startEdge = isRtl ? 'right' : 'left';
   const showStartPane = revealedEdge === 'both' || revealedEdge === startEdge;
   const showDeletePane = revealedEdge === 'both' || (revealedEdge !== null && revealedEdge !== startEdge);
   const onRowLayout = (event: LayoutChangeEvent) => setRowWidth(Math.round(event.nativeEvent.layout.width));

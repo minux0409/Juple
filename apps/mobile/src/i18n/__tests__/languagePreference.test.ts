@@ -38,6 +38,25 @@ describe('languagePreference', () => {
   });
 
   describe('loadLanguagePreference / saveLanguagePreference', () => {
+    it('saving waits for the native side, so a "system" resolved right after it reads the device again', async () => {
+      let finishMirror!: () => void;
+      jest.mocked(NativeIncomingShareIOS!.setAppLanguage).mockImplementationOnce(
+        () => new Promise<void>(resolve => {
+          finishMirror = resolve;
+        }),
+      );
+      let saved = false;
+      const saving = saveLanguagePreference('system').then(() => {
+        saved = true;
+      });
+      await Promise.resolve();
+      await Promise.resolve();
+      expect(saved).toBe(false);
+      finishMirror();
+      await saving;
+      expect(saved).toBe(true);
+    });
+
     it('defaults to "system" when nothing is stored', async () => {
       jest.mocked(AsyncStorage.getItem).mockResolvedValue(null);
       await expect(loadLanguagePreference()).resolves.toBe('system');
@@ -98,10 +117,12 @@ describe('languagePreference', () => {
       jest.restoreAllMocks();
     });
 
-    it('always calls allowRTL(true), regardless of the target language', () => {
+    it('allows RTL only for a right-to-left language, so the device language cannot turn the native flag on', () => {
       const allowRTLSpy = jest.spyOn(I18nManager, 'allowRTL');
       syncRtlLayoutDirection('en');
-      expect(allowRTLSpy).toHaveBeenCalledWith(true);
+      expect(allowRTLSpy).toHaveBeenLastCalledWith(false);
+      syncRtlLayoutDirection('ar');
+      expect(allowRTLSpy).toHaveBeenLastCalledWith(true);
     });
 
     it('forces RTL on for Arabic when the native flag is currently LTR, and reports a restart is needed', () => {
@@ -124,13 +145,25 @@ describe('languagePreference', () => {
       expect(restartNeeded).toBe(true);
     });
 
-    it('does not report a restart as needed, and does not call forceRTL, when direction already matches', () => {
+    it('English on an Arabic device (native flag on only because RTL was allowed): turns both switches off for the next launch', () => {
+      setIsRTL(true);
+      const allowRTLSpy = jest.spyOn(I18nManager, 'allowRTL');
+      const forceRTLSpy = jest.spyOn(I18nManager, 'forceRTL');
+
+      const restartNeeded = syncRtlLayoutDirection('en');
+
+      expect(allowRTLSpy).toHaveBeenCalledWith(false);
+      expect(forceRTLSpy).toHaveBeenCalledWith(false);
+      expect(restartNeeded).toBe(true);
+    });
+
+    it('does not report a restart as needed when direction already matches (the switches are still restated)', () => {
       setIsRTL(false);
       const forceRTLSpy = jest.spyOn(I18nManager, 'forceRTL');
 
       const restartNeeded = syncRtlLayoutDirection('en');
 
-      expect(forceRTLSpy).not.toHaveBeenCalled();
+      expect(forceRTLSpy).toHaveBeenCalledWith(false);
       expect(restartNeeded).toBe(false);
     });
   });
@@ -169,6 +202,28 @@ describe('languagePreference', () => {
       await applyStoredLanguagePreference();
 
       expect(NativeIncomingShareIOS!.setAppLanguage).toHaveBeenCalledWith(mirrored);
+    });
+
+    it('"system" is resolved only after the native side dropped the app language Juple had set (an Arabic device read English)', async () => {
+      jest.mocked(AsyncStorage.getItem).mockResolvedValue('system');
+      let finishMirror!: () => void;
+      jest.mocked(NativeIncomingShareIOS!.setAppLanguage).mockImplementationOnce(
+        () => new Promise<void>(resolve => {
+          finishMirror = resolve;
+        }),
+      );
+      const changeLanguageSpy = jest.spyOn(i18n, 'changeLanguage');
+      await i18n.changeLanguage('fr');
+      changeLanguageSpy.mockClear();
+
+      const applying = applyStoredLanguagePreference();
+      await Promise.resolve();
+      await Promise.resolve();
+      expect(changeLanguageSpy).not.toHaveBeenCalled();
+
+      finishMirror();
+      await applying;
+      expect(changeLanguageSpy).toHaveBeenCalledWith('en');
     });
 
     it('leaves what the share extension already has when storage cannot be read', async () => {

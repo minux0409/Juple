@@ -560,12 +560,19 @@ describe('SwipeableItemRow - the red underlay while swiping toward delete', () =
   });
 
   describe('RTL', () => {
+    // The app language decides it; the native flag is held at LTR to prove it is not read (an Arabic Juple on a Korean device).
     const original = I18nManager.isRTL;
-    beforeAll(() => {
-      Object.defineProperty(I18nManager, 'isRTL', { configurable: true, value: true });
+    beforeAll(async () => {
+      Object.defineProperty(I18nManager, 'isRTL', { configurable: true, value: false });
+      await act(async () => {
+        await i18n.changeLanguage('ar');
+      });
     });
-    afterAll(() => {
+    afterAll(async () => {
       Object.defineProperty(I18nManager, 'isRTL', { configurable: true, value: original });
+      await act(async () => {
+        await i18n.changeLanguage('ko');
+      });
     });
 
     it('the delete side is the physical left edge: a right swipe asks to delete, a left swipe opens 공유 and deletes nothing', async () => {
@@ -581,7 +588,7 @@ describe('SwipeableItemRow - the red underlay while swiping toward delete', () =
       };
       await swipe(-200);
       expect(onDelete).not.toHaveBeenCalled();
-      expect(findByAccessibilityLabel(renderer, '공유')).toBeDefined();
+      expect(findByAccessibilityLabel(renderer, i18n.t('common.share'))).toBeDefined();
       await act(async () => closeOpenRow());
       await swipe(200);
       expect(onDelete).toHaveBeenCalledTimes(1);

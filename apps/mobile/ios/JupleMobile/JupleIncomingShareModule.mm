@@ -12,6 +12,38 @@
 @interface JupleIncomingShareModule : NativeIncomingShareIOSSpecBase <NativeIncomingShareIOSSpec>
 @end
 
+/// The marker of the per-app language Juple itself wrote, so "follow the device" never removes one the person chose in iOS Settings.
+static NSString *const JupleAppLanguagesOverrideKey = @"juple.appLanguagesOverride";
+
+/// The app's own iOS language (the per-app language of iOS Settings > Juple > Language) follows the language chosen in Juple,
+/// from the next launch. UIKit takes the app's text direction from it: text without an explicit alignment ("natural"), React
+/// Native's native RTL flag and the system prompts. Without this an English Juple on an Arabic device was laid out left to right
+/// with right-aligned text, and an Arabic Juple on a Korean device the reverse. An empty string means "follow the device": only a
+/// value Juple wrote is removed.
+static void JupleApplyAppLocalization(NSString *language)
+{
+  NSUserDefaults *defaults = NSUserDefaults.standardUserDefaults;
+  NSString *bundleId = NSBundle.mainBundle.bundleIdentifier;
+  if (language.length > 0) {
+    if (![NSBundle.mainBundle.localizations containsObject:language]) {
+      return;
+    }
+    [defaults setObject:@[ language ] forKey:@"AppleLanguages"];
+    [defaults setObject:language forKey:JupleAppLanguagesOverrideKey];
+    return;
+  }
+  NSString *written = [defaults stringForKey:JupleAppLanguagesOverrideKey];
+  if (written == nil) {
+    return;
+  }
+  // Only the app's own domain: objectForKey would also answer with the device's languages.
+  id current = bundleId != nil ? [defaults persistentDomainForName:bundleId][@"AppleLanguages"] : nil;
+  if ([current isEqual:@[ written ]]) {
+    [defaults removeObjectForKey:@"AppleLanguages"];
+  }
+  [defaults removeObjectForKey:JupleAppLanguagesOverrideKey];
+}
+
 @implementation JupleIncomingShareModule
 
 RCT_EXPORT_MODULE(NativeIncomingShareIOS)
@@ -46,6 +78,7 @@ RCT_EXPORT_MODULE(NativeIncomingShareIOS)
 - (void)setAppLanguage:(NSString *)language resolve:(RCTPromiseResolveBlock)resolve reject:(RCTPromiseRejectBlock)reject
 {
   [JuplePendingShareStore setAppLanguage:language];
+  JupleApplyAppLocalization(language);
   resolve(nil);
 }
 
