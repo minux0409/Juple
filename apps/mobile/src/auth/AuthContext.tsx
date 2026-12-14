@@ -8,7 +8,7 @@ import {
   useState,
   type PropsWithChildren,
 } from 'react';
-import { AppState } from 'react-native';
+import { AppState, Linking } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import {
@@ -45,6 +45,7 @@ import { unregisterCurrentPushDeviceBestEffort } from '../push/pushLogoutUnregis
 import { clearCollectionShortcutsOnLogoutBestEffort } from '../share/clearCollectionShortcutsOnLogout';
 import { purgeLegacyCollectionLockSecrets } from '../collections/legacyCollectionLockSecrets';
 import { ConfirmDialog } from '../components/ConfirmDialog';
+import { APPLE_REMOVE_APP_GUIDE_URL } from './appleAccountGuide';
 import type { AuthContextValue, AuthState } from './types';
 import { clearStableImageUris } from '../images/stableImageUri';
 import { clearCollectionIconCache } from '../collections/collectionIconImageCache';
@@ -477,7 +478,11 @@ export function AuthProvider({ children }: PropsWithChildren) {
     };
   }, [isSignedIn, signOut]);
 
-  const completeAccountDeletion = useCallback(async () => {
+  // Shown once on the signed-out screen after a deletion that left Apple's authorization in place. Only a flag, in memory: nothing
+  // about the deleted account is kept or shown.
+  const [appleRemovalNotice, setAppleRemovalNotice] = useState(false);
+
+  const completeAccountDeletion = useCallback(async (outcome?: { readonly appleManualRevocationAdvised: boolean }) => {
     // The server deletion already succeeded: no local cleanup failure may turn that into anything but the sign-in screen, and nothing
     // here opens a browser (no end-session page, no account picker) - the person starts authentication from the landing screen.
     const attempt = async (step: () => unknown) => {
@@ -497,6 +502,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
       await attempt(clearSession);
       setReauthRequired(false);
       setState(SIGNED_OUT_STATE);
+      setAppleRemovalNotice(outcome?.appleManualRevocationAdvised === true);
     } finally {
       isSigningOut.current = false;
     }
@@ -518,6 +524,21 @@ export function AuthProvider({ children }: PropsWithChildren) {
   return (
     <AuthContext.Provider value={value}>
       {children}
+      {appleRemovalNotice ? (
+        <ConfirmDialog
+          cancelLabel={t('common.close')}
+          confirmLabel={t('deleteAccount.appleRemovalOpen')}
+          destructive={false}
+          message={t('deleteAccount.appleRemovalMessage')}
+          onCancel={() => setAppleRemovalNotice(false)}
+          onConfirm={() => {
+            // Stays open: the person may want the steps again after reading Apple's page.
+            Linking.openURL(APPLE_REMOVE_APP_GUIDE_URL).catch(() => undefined);
+          }}
+          title={t('deleteAccount.appleRemovalTitle')}
+          visible
+        />
+      ) : null}
       {reauthRequired ? (
         <ConfirmDialog
           confirmLabel={t('auth.reauthRequiredAction')}

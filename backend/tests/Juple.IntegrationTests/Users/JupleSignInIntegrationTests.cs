@@ -97,7 +97,8 @@ public sealed class JupleSignInIntegrationTests(JupleSignInFixture fixture) : IC
         tokens = await Fixture.ReauthenticateAsync(client, tokens.Access, subject, "deleteAccount", "apple", "gone@example.test");
         // Apple cannot be reached here: the deletion succeeds anyway and the token waits.
         Fixture.Provider.RevokeStatus = HttpStatusCode.ServiceUnavailable;
-        Assert.Equal(HttpStatusCode.NoContent, (await client.SendWithAsync(HttpMethod.Delete, "api/v1/account", tokens.Access)).StatusCode);
+        // 200 rather than 204: deleted, and the person is told to remove Juple at Apple since that could not be done here.
+        Assert.Equal(HttpStatusCode.OK, (await client.SendWithAsync(HttpMethod.Delete, "api/v1/account", tokens.Access)).StatusCode);
 
         Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetWithAsync("api/v1/auth/session", tokens.Access)).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await client.RefreshAsync(tokens.Refresh)).Status);

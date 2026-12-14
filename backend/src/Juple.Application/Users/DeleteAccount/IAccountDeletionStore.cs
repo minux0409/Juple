@@ -7,7 +7,8 @@ namespace Juple.Application.Users.DeleteAccount;
 public sealed record AccountDeletionPlan(string BlobCleanupPrefix, DateTimeOffset CreatedAtUtc, bool RegisterEntraIdentityDeletion, byte[]? TrialEmailHash);
 
 /// <param name="AppleRevocationIds">Apple tokens detached by this deletion, waiting to be revoked.</param>
-public sealed record AccountDeletionResult(long BlobCleanupTaskId, long? EntraDeletionTaskId, IReadOnlyList<long>? AppleRevocationIds = null);
+/// <param name="HadAppleSignIn">The deleted account signed in with Apple (so Apple may still list Juple until revoked).</param>
+public sealed record AccountDeletionResult(long BlobCleanupTaskId, long? EntraDeletionTaskId, IReadOnlyList<long>? AppleRevocationIds = null, bool HadAppleSignIn = false);
 
 /// <summary>
 /// Deletes every SQL row this user owns - across every module - in a single transaction, in an

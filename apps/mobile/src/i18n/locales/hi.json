@@ -452,7 +452,10 @@
     "confirmTitle": "अंतिम पुष्टि",
     "confirmMessage": "यह सुनिश्चित करने के लिए कि यह सही खाता है, नीचे दिया गया Juple ID ठीक वैसा ही टाइप करें।",
     "confirmPlaceholder": "Juple ID दर्ज करें",
-    "deleteNow": "खाता स्थायी रूप से हटाएँ"
+    "deleteNow": "खाता स्थायी रूप से हटाएँ",
+    "appleRemovalTitle": "अपने Apple खाते से Juple हटाएँ",
+    "appleRemovalMessage": "आपका Juple खाता हटा दिया गया है। Apple की “Apple से साइन इन करें” सूची में Juple अब भी दिख सकता है। इसे हटाने के लिए iPhone पर सेटिंग्ज़ → आपका नाम → Apple से साइन इन करें → Juple → हटाएँ पर जाएँ। आप account.apple.com पर “साइन इन और सुरक्षा” में भी सूची देख सकते हैं।",
+    "appleRemovalOpen": "Apple की गाइड खोलें"
   },
   "settings": {
     "language": "भाषा",

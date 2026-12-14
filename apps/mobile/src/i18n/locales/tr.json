@@ -452,7 +452,10 @@
     "confirmTitle": "Son onay",
     "confirmMessage": "Doğru hesap olduğundan emin olmak için aşağıdaki Juple ID’yi gösterildiği gibi yazın.",
     "confirmPlaceholder": "Juple ID girin",
-    "deleteNow": "Hesabı kalıcı olarak sil"
+    "deleteNow": "Hesabı kalıcı olarak sil",
+    "appleRemovalTitle": "Juple’ı Apple Hesabınızdan kaldırın",
+    "appleRemovalMessage": "Juple hesabınız silindi. Apple, “Apple ile Giriş Yap” listesinde Juple’ı göstermeye devam edebilir. Kaldırmak için iPhone’unuzda Ayarlar → adınız → Apple ile Giriş Yap → Juple → Sil yolunu izleyin. Listeyi account.apple.com adresinde “Giriş Yapma ve Güvenlik” bölümünden de görebilirsiniz.",
+    "appleRemovalOpen": "Apple kılavuzunu aç"
   },
   "settings": {
     "language": "Dil",

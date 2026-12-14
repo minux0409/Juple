@@ -10,6 +10,9 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Juple.Api.Controllers;
 
+/// <summary>The account is deleted; Apple's authorization was not revoked here, so the person can remove Juple in their Apple Account.</summary>
+public sealed record AccountDeletedResponse(bool AppleManualRevocationAdvised);
+
 [ApiController]
 [Route("api/v1/account")]
 [Authorize(Policy = AuthorizationPolicies.JupleUser)]
@@ -38,9 +41,10 @@ public sealed class AccountController(
             var currentUser = await currentUserAccessor.GetRequiredAsync(
                 externalIdentityAccessor.GetRequired(), cancellationToken);
             await proofs.RequireAsync(User, currentUser.UserId, SensitiveAction.DeleteAccount, cancellationToken);
-            await deleteAccountService.DeleteRecentlyAuthenticatedAsync(
+            var adviseAppleRemoval = await deleteAccountService.DeleteRecentlyAuthenticatedAsync(
                 currentUser.UserId, AuthenticationTimeClaim.Read(User), cancellationToken);
-            return NoContent();
+            // 204 as before; 200 only when there is something left for the person to do on Apple's side.
+            return adviseAppleRemoval ? Ok(new AccountDeletedResponse(true)) : NoContent();
         }
         catch (CurrentJupleUserNotFoundException)
         {

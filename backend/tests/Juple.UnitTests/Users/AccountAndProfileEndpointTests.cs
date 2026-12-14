@@ -346,10 +346,11 @@ public sealed class AccountAndProfileEndpointTests
             return Task.CompletedTask;
         }
 
-        public Task DeleteRecentlyAuthenticatedAsync(long userId, DateTimeOffset? authenticatedAtUtc, CancellationToken cancellationToken = default)
+        public async Task<bool> DeleteRecentlyAuthenticatedAsync(long userId, DateTimeOffset? authenticatedAtUtc, CancellationToken cancellationToken = default)
         {
             Juple.Application.Collections.Locking.RecentAuthentication.Require(authenticatedAtUtc, DateTimeOffset.UtcNow);
-            return DeleteAsync(userId, cancellationToken);
+            await DeleteAsync(userId, cancellationToken);
+            return false;
         }
     }
 

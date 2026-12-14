@@ -152,7 +152,7 @@ describe('DeleteAccountScreen', () => {
   });
 
   it('deletes once, then clears everything local and lands on the sign-in screen', async () => {
-    jest.mocked(deleteAccount).mockResolvedValue(undefined);
+    jest.mocked(deleteAccount).mockResolvedValue({ appleManualRevocationAdvised: false });
     const renderer = await reachConfirmStep();
     await type(renderer, 'K7MP-4Q8N');
 
@@ -167,7 +167,7 @@ describe('DeleteAccountScreen', () => {
   });
 
   it('opens no browser after a successful deletion: no Entra end-session page, no authorization', async () => {
-    jest.mocked(deleteAccount).mockResolvedValue(undefined);
+    jest.mocked(deleteAccount).mockResolvedValue({ appleManualRevocationAdvised: false });
     const renderer = await reachConfirmStep();
     await type(renderer, 'K7MP-4Q8N');
 

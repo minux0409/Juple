@@ -1,6 +1,7 @@
 import { authorize } from 'react-native-app-auth';
 import ReactTestRenderer, { act } from 'react-test-renderer';
-import { Text } from 'react-native';
+import { Linking, Text } from 'react-native';
+import { ConfirmDialog } from '../../components/ConfirmDialog';
 // Initializes i18next so AuthProvider's own useTranslation() call has a real instance - otherwise
 // react-i18next only warns (this test never asserts on translated text either way).
 import '../../i18n';
@@ -501,7 +502,7 @@ describe('AuthProvider - completing an account deletion', () => {
     jest.mocked(getValidAccessToken).mockResolvedValue('a-valid-token');
     jest.mocked(validateBackendSession).mockResolvedValue('valid');
     jest.mocked(bootstrapCurrentUser).mockResolvedValue({ status: 'ready', plan: 'Free', entitlement: null } as never);
-    let completeAccountDeletion!: () => Promise<void>;
+    let completeAccountDeletion!: ReturnType<typeof useAuth>['completeAccountDeletion'];
     function Probe() {
       const auth = useAuth();
       completeAccountDeletion = auth.completeAccountDeletion;
@@ -515,7 +516,7 @@ describe('AuthProvider - completing an account deletion', () => {
         </AuthProvider>,
       );
     });
-    return { renderer, complete: () => completeAccountDeletion() };
+    return { renderer, complete: (outcome?: { appleManualRevocationAdvised: boolean }) => completeAccountDeletion(outcome) };
   }
 
   it('lands on the signed-out sign-in state, clears the session and shortcuts, and never starts authentication or a browser', async () => {
@@ -530,6 +531,29 @@ describe('AuthProvider - completing an account deletion', () => {
     expect(clearSession).toHaveBeenCalled();
     expect(collectionShortcutService.clear).toHaveBeenCalled();
     expect(authorize).not.toHaveBeenCalled();
+  });
+
+  it('after a deletion that left Apple\'s authorization, shows how to remove it until closed; otherwise nothing', async () => {
+    const openUrl = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+    const { renderer, complete } = await renderSignedIn();
+    const dialogs = () => renderer.root.findAllByType(ConfirmDialog).filter(dialog => dialog.props.visible);
+
+    await act(async () => {
+      await complete({ appleManualRevocationAdvised: true });
+    });
+
+    const [dialog] = dialogs();
+    expect(dialog.props.title).toBeTruthy();
+    act(() => dialog.props.onConfirm());
+    expect(openUrl).toHaveBeenCalledWith('https://support.apple.com/102571');
+    act(() => dialog.props.onCancel());
+    expect(dialogs()).toHaveLength(0);
+
+    await act(async () => {
+      await complete({ appleManualRevocationAdvised: false });
+    });
+    expect(dialogs()).toHaveLength(0);
+    openUrl.mockRestore();
   });
 
   it('a local cleanup step that throws still ends on the signed-out state (the server deletion already succeeded)', async () => {

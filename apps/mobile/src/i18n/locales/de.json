@@ -452,7 +452,10 @@
     "confirmTitle": "Letzte Bestätigung",
     "confirmMessage": "Gib zur Sicherheit die unten angezeigte Juple-ID genau so ein, wie sie angezeigt wird.",
     "confirmPlaceholder": "Juple-ID eingeben",
-    "deleteNow": "Konto endgültig löschen"
+    "deleteNow": "Konto endgültig löschen",
+    "appleRemovalTitle": "Juple aus deinem Apple Account entfernen",
+    "appleRemovalMessage": "Dein Juple-Konto ist gelöscht. Apple führt Juple möglicherweise noch unter „Mit Apple anmelden“ auf. Zum Entfernen öffne auf dem iPhone Einstellungen → deinen Namen → Mit Apple anmelden → Juple → Löschen. Die Liste findest du auch auf account.apple.com unter „Anmeldung und Sicherheit“.",
+    "appleRemovalOpen": "Apple-Anleitung öffnen"
   },
   "settings": {
     "language": "Sprache",

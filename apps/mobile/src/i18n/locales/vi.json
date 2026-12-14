@@ -452,7 +452,10 @@
     "confirmTitle": "Xác nhận lần cuối",
     "confirmMessage": "Để chắc chắn đúng tài khoản, hãy nhập chính xác Juple ID bên dưới.",
     "confirmPlaceholder": "Nhập Juple ID",
-    "deleteNow": "Xóa vĩnh viễn tài khoản"
+    "deleteNow": "Xóa vĩnh viễn tài khoản",
+    "appleRemovalTitle": "Gỡ Juple khỏi Tài khoản Apple",
+    "appleRemovalMessage": "Tài khoản Juple của bạn đã bị xóa. Apple có thể vẫn liệt kê Juple trong mục Đăng nhập bằng Apple. Để gỡ, trên iPhone hãy mở Cài đặt → tên của bạn → Đăng nhập bằng Apple → Juple → Xóa. Bạn cũng có thể xem danh sách tại account.apple.com, mục Đăng nhập & bảo mật.",
+    "appleRemovalOpen": "Mở hướng dẫn của Apple"
   },
   "settings": {
     "language": "Ngôn ngữ",

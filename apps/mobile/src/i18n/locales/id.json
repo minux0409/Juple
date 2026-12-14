@@ -452,7 +452,10 @@
     "confirmTitle": "Konfirmasi akhir",
     "confirmMessage": "Untuk memastikan akunnya benar, ketik ID Juple di bawah persis seperti yang ditampilkan.",
     "confirmPlaceholder": "Masukkan ID Juple",
-    "deleteNow": "Hapus akun secara permanen"
+    "deleteNow": "Hapus akun secara permanen",
+    "appleRemovalTitle": "Hapus Juple dari Akun Apple Anda",
+    "appleRemovalMessage": "Akun Juple Anda telah dihapus. Apple mungkin masih mencantumkan Juple di Masuk dengan Apple. Untuk menghapusnya, di iPhone buka Pengaturan → nama Anda → Masuk dengan Apple → Juple → Hapus. Anda juga dapat melihat daftarnya di account.apple.com, pada Masuk & Keamanan.",
+    "appleRemovalOpen": "Buka panduan Apple"
   },
   "settings": {
     "language": "Bahasa",

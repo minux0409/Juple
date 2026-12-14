@@ -452,7 +452,10 @@
     "confirmTitle": "Confirmação final",
     "confirmMessage": "Para garantir que é a conta certa, digite o ID do Juple abaixo exatamente como aparece.",
     "confirmPlaceholder": "Digite o ID do Juple",
-    "deleteNow": "Excluir conta permanentemente"
+    "deleteNow": "Excluir conta permanentemente",
+    "appleRemovalTitle": "Remover o Juple da sua Conta Apple",
+    "appleRemovalMessage": "Sua conta Juple foi excluída. A Apple ainda pode listar o Juple em Iniciar sessão com a Apple. Para remover, no iPhone abra Ajustes → seu nome → Iniciar sessão com a Apple → Juple → Apagar. Você também pode conferir a lista em account.apple.com, em Início de Sessão e Segurança.",
+    "appleRemovalOpen": "Abrir o guia da Apple"
   },
   "settings": {
     "language": "Idioma",

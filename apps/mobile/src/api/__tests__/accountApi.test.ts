@@ -14,12 +14,18 @@ describe('deleteAccount', () => {
     });
   });
 
+  it('passes on the advice to remove Juple at Apple', async () => {
+    const request = jest.fn(async () => ({ status: 200, body: { appleManualRevocationAdvised: true } })) as unknown as AuthenticatedApiRequest;
+
+    await expect(deleteAccount(request)).resolves.toEqual({ appleManualRevocationAdvised: true });
+  });
+
   it('treats a 409 conflict (already deleted) as a no-op rather than throwing', async () => {
     const request = jest.fn(async () => {
       throw new ApiError('conflict', 409);
     }) as unknown as AuthenticatedApiRequest;
 
-    await expect(deleteAccount(request)).resolves.toBeUndefined();
+    await expect(deleteAccount(request)).resolves.toEqual({ appleManualRevocationAdvised: false });
   });
 
   it('rethrows any other error', async () => {

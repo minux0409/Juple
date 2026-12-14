@@ -452,7 +452,10 @@
     "confirmTitle": "التأكيد النهائي",
     "confirmMessage": "للتأكد من أنه الحساب الصحيح، اكتب معرّف Juple أدناه تمامًا كما يظهر.",
     "confirmPlaceholder": "أدخل معرّف Juple",
-    "deleteNow": "حذف الحساب نهائيًا"
+    "deleteNow": "حذف الحساب نهائيًا",
+    "appleRemovalTitle": "إزالة Juple من حسابك في Apple",
+    "appleRemovalMessage": "تم حذف حسابك في Juple. قد تستمر Apple في إدراج Juple ضمن «تسجيل الدخول باستخدام Apple». لإزالته، افتح على iPhone الإعدادات ← اسمك ← تسجيل الدخول باستخدام Apple ← Juple ← حذف. يمكنك أيضًا الاطلاع على القائمة في account.apple.com ضمن «تسجيل الدخول والأمن».",
+    "appleRemovalOpen": "فتح دليل Apple"
   },
   "settings": {
     "language": "اللغة",

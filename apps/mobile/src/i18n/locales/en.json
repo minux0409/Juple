@@ -452,7 +452,10 @@
     "confirmTitle": "Final confirmation",
     "confirmMessage": "To make sure this is the right account, type the Juple ID below exactly as shown.",
     "confirmPlaceholder": "Enter Juple ID",
-    "deleteNow": "Permanently delete account"
+    "deleteNow": "Permanently delete account",
+    "appleRemovalTitle": "Remove Juple from your Apple Account",
+    "appleRemovalMessage": "Your Juple account is deleted. Apple may still list Juple under Sign in with Apple. To remove it, on your iPhone open Settings → your name → Sign in with Apple → Juple → Delete. You can also check the list at account.apple.com under Sign-In & Security.",
+    "appleRemovalOpen": "Open Apple’s guide"
   },
   "settings": {
     "language": "Language",

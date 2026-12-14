@@ -106,11 +106,11 @@ export function DeleteAccountScreen() {
     setIsBusy(true);
     setNotice(null);
     try {
-      await deleteAccount(authenticatedRequest);
+      const outcome = await deleteAccount(authenticatedRequest);
       // Already gone server-side: clear everything local (each step best effort - a cleanup failure never undoes this) and land on the
       // sign-in screen. Nothing opens a browser here (no Entra end-session page, no account picker); the person starts authentication
       // from the landing screen's button.
-      await completeAccountDeletion();
+      await completeAccountDeletion(outcome);
     } catch (caughtError) {
       isDeletingRef.current = false;
       setIsBusy(false);

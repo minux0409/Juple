@@ -89,7 +89,7 @@ public sealed class JupleAccountLifecycleIntegrationTests(JupleSignInFixture fix
         Fixture.Provider.RevokeStatus = HttpStatusCode.OK;
         var before = Fixture.Provider.Revocations.Count;
 
-        await DeleteAsync(client, subject, "apple");
+        Assert.False(await DeleteAsync(client, subject, "apple"));
 
         var revocation = Assert.Single(Fixture.Provider.Revocations.Skip(before));
         Assert.Equal("com.juple.web", revocation["client_id"]);
@@ -100,13 +100,39 @@ public sealed class JupleAccountLifecycleIntegrationTests(JupleSignInFixture fix
     }
 
     [Fact]
+    public async Task Deletion_WithoutAStoredAppleToken_AdvisesRemovingItByHand()
+    {
+        var client = Fixture.Client();
+        var subject = NewSubject();
+        Fixture.Provider.RevokeStatus = HttpStatusCode.OK;
+        var before = Fixture.Provider.Revocations.Count;
+
+        var advised = await DeleteAsync(client, subject, "apple", async () =>
+        {
+            await using var db = Fixture.NewContext();
+            var identityIds = db.SocialIdentities.Where(identity => identity.Subject == subject).Select(identity => (long?)identity.Id);
+            Assert.True(await db.ProviderTokens.Where(token => identityIds.Contains(token.SocialIdentityId)).ExecuteDeleteAsync() > 0);
+        });
+
+        Assert.True(advised);
+        Assert.Equal(before, Fixture.Provider.Revocations.Count);
+    }
+
+    [Fact]
+    public async Task Deletion_OfAGoogleAccount_SaysNothingAboutApple()
+    {
+        Assert.False(await DeleteAsync(Fixture.Client(), NewSubject(), "google"));
+    }
+
+    [Fact]
     public async Task WhenAppleIsDown_DeletionStillSucceeds_AndTheJobFinishesLater()
     {
         var client = Fixture.Client();
         var subject = NewSubject();
         Fixture.Provider.RevokeStatus = HttpStatusCode.ServiceUnavailable;
 
-        await DeleteAsync(client, subject, "apple");
+        // The deletion is complete, but the revocation is not: the person is told so.
+        Assert.True(await DeleteAsync(client, subject, "apple"));
 
         long id;
         await using (var db = Fixture.NewContext())
@@ -474,13 +500,27 @@ public sealed class JupleAccountLifecycleIntegrationTests(JupleSignInFixture fix
         Assert.DoesNotContain(subject, account.ToString());
     }
 
-    private async Task DeleteAsync(HttpClient client, string subject, string provider)
+    /// <returns>Whether the answer told the person to remove Juple in their Apple Account themselves.</returns>
+    private async Task<bool> DeleteAsync(HttpClient client, string subject, string provider, Func<Task>? beforeDeleting = null)
     {
         var tokens = await Fixture.SignInAsync(client, subject, null, provider: provider);
         await client.BootstrapAsync(tokens.Access);
         var proved = await Fixture.ReauthenticateAsync(client, tokens.Access, subject, "deleteAccount", provider);
+        if (beforeDeleting is not null)
+        {
+            await beforeDeleting();
+        }
+
         var response = await client.SendWithAsync(HttpMethod.Delete, "api/v1/account", proved.Access);
-        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        if (response.StatusCode == HttpStatusCode.NoContent)
+        {
+            return false;
+        }
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        // Nothing about the deleted person comes back: only the instruction flag.
+        Assert.Equal("{\"appleManualRevocationAdvised\":true}", await response.Content.ReadAsStringAsync());
+        return true;
     }
 
     private async Task<bool> ExistsAsync(long id)

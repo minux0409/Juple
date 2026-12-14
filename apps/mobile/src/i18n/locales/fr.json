@@ -452,7 +452,10 @@
     "confirmTitle": "Confirmation finale",
     "confirmMessage": "Pour vous assurer qu'il s'agit du bon compte, saisissez l'ID Juple ci-dessous exactement comme affiché.",
     "confirmPlaceholder": "Saisir l'ID Juple",
-    "deleteNow": "Supprimer définitivement le compte"
+    "deleteNow": "Supprimer définitivement le compte",
+    "appleRemovalTitle": "Retirer Juple de votre compte Apple",
+    "appleRemovalMessage": "Votre compte Juple est supprimé. Apple peut encore afficher Juple dans Se connecter avec Apple. Pour le retirer, sur votre iPhone, ouvrez Réglages → votre nom → Se connecter avec Apple → Juple → Supprimer. Vous pouvez aussi consulter la liste sur account.apple.com, rubrique Connexion et sécurité.",
+    "appleRemovalOpen": "Ouvrir le guide Apple"
   },
   "settings": {
     "language": "Langue",

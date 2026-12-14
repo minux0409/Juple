@@ -19,7 +19,7 @@ type Step = 'warning' | 'reauthenticate' | 'confirm';
  * Deleting the account does not cancel a store subscription (mobile / Play policy); that stays in Google Play.
  */
 export default function DeleteAccountPage() {
-  const { api, dictionary, profile, reauthentication, clearReauthentication, reauthenticate, signOut, onSessionLost } = useSignedInApp();
+  const { api, dictionary, profile, reauthentication, clearReauthentication, reauthenticate, finishAccountDeletion, onSessionLost } = useSignedInApp();
   // Back from the fresh sign-in of THIS purpose: continue at the right step (consumed once).
   const [initial] = useState(() => {
     if (reauthentication?.purpose !== 'deleteAccount') {
@@ -49,12 +49,12 @@ export default function DeleteAccountPage() {
     }
     setBusy(true);
     setNotice(null);
-    api<void>({ method: 'DELETE', path: '/api/v1/account' }).then(
-      () => signOut(),
+    api<{ appleManualRevocationAdvised?: boolean } | undefined>({ method: 'DELETE', path: '/api/v1/account' }).then(
+      result => finishAccountDeletion(result?.appleManualRevocationAdvised === true),
       caught => {
         // 409: already gone server-side (mobile treats it as done).
         if (caught instanceof ApiHttpError && caught.status === 409) {
-          signOut();
+          finishAccountDeletion(false);
           return;
         }
         setBusy(false);

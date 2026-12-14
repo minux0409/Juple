@@ -452,7 +452,10 @@
     "confirmTitle": "最終確認",
     "confirmMessage": "削除するアカウントを確認するため、下のJuple IDをそのまま入力してください。",
     "confirmPlaceholder": "Juple IDを入力",
-    "deleteNow": "アカウントを完全に削除"
+    "deleteNow": "アカウントを完全に削除",
+    "appleRemovalTitle": "AppleアカウントからJupleの連携を解除",
+    "appleRemovalMessage": "Jupleアカウントは削除されました。ただし、Appleの「Appleでサインイン」の一覧にJupleが残っている場合があります。解除するには、iPhoneで「設定」→自分の名前→「Appleでサインイン」→Juple→「削除」の順にタップしてください。account.apple.comの「サインインとセキュリティ」でも一覧を確認できます。",
+    "appleRemovalOpen": "Appleの案内を開く"
   },
   "settings": {
     "language": "言語",

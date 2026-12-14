@@ -452,7 +452,10 @@
     "confirmTitle": "ยืนยันครั้งสุดท้าย",
     "confirmMessage": "เพื่อให้แน่ใจว่าเป็นบัญชีที่ถูกต้อง โปรดพิมพ์ Juple ID ด้านล่างให้ตรงตามที่แสดง",
     "confirmPlaceholder": "ป้อน Juple ID",
-    "deleteNow": "ลบบัญชีอย่างถาวร"
+    "deleteNow": "ลบบัญชีอย่างถาวร",
+    "appleRemovalTitle": "นำ Juple ออกจากบัญชี Apple",
+    "appleRemovalMessage": "ลบบัญชี Juple ของคุณแล้ว แต่ Apple อาจยังแสดง Juple ในรายการลงชื่อเข้าด้วย Apple หากต้องการนำออก ให้เปิดการตั้งค่าบน iPhone → ชื่อของคุณ → ลงชื่อเข้าด้วย Apple → Juple → ลบ คุณยังดูรายการได้ที่ account.apple.com ในหัวข้อการลงชื่อเข้าและความปลอดภัย",
+    "appleRemovalOpen": "เปิดคู่มือของ Apple"
   },
   "settings": {
     "language": "ภาษา",

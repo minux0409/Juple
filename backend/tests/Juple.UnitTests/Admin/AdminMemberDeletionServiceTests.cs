@@ -184,7 +184,7 @@ public sealed class AdminMemberDeletionServiceTests
             return Task.CompletedTask;
         }
 
-        public Task DeleteRecentlyAuthenticatedAsync(long userId, DateTimeOffset? authenticatedAtUtc, CancellationToken cancellationToken = default) =>
+        public Task<bool> DeleteRecentlyAuthenticatedAsync(long userId, DateTimeOffset? authenticatedAtUtc, CancellationToken cancellationToken = default) =>
             throw new InvalidOperationException();
     }
 }

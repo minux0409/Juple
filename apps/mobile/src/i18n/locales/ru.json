@@ -452,7 +452,10 @@
     "confirmTitle": "Последнее подтверждение",
     "confirmMessage": "Чтобы убедиться, что это нужная учётная запись, введите Juple ID ниже точно так, как он показан.",
     "confirmPlaceholder": "Введите Juple ID",
-    "deleteNow": "Удалить учётную запись навсегда"
+    "deleteNow": "Удалить учётную запись навсегда",
+    "appleRemovalTitle": "Удалите Juple из аккаунта Apple",
+    "appleRemovalMessage": "Ваш аккаунт Juple удален. Apple может по-прежнему показывать Juple в разделе «Вход с Apple». Чтобы убрать его, на iPhone откройте Настройки → ваше имя → Вход с Apple → Juple → Удалить. Список также можно посмотреть на account.apple.com в разделе «Вход и безопасность».",
+    "appleRemovalOpen": "Открыть инструкцию Apple"
   },
   "settings": {
     "language": "Язык",

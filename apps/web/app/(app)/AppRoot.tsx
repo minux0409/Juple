@@ -80,6 +80,8 @@ interface SignedInApp {
   /** A page found the session gone (AuthExpiredError): ask the person to sign in again (one dialog, however many pages report it). */
   readonly onSessionLost: () => void;
   readonly signOut: () => void;
+  /** After the server deleted the account: ends this browser's session and lands on the home page, or on the Apple guidance. */
+  readonly finishAccountDeletion: (adviseAppleRemoval: boolean) => void;
   /** The host of the canonical Collection share links (null = not configured: nothing pasted is taken for one). */
   readonly publicWebHost: string | null;
   readonly apiBaseUrl: string;
@@ -457,12 +459,12 @@ export function AppRoot({
     [dictionary.signInFailed, juple, language],
   );
 
-  const signOut = useCallback(() => {
+  const signOut = useCallback((landingPath = '') => {
     if (juple && config) {
       setStatus('redirecting');
       clearStableImageUris();
       forgetAllUnlocks();
-      void juple.signOut().finally(() => window.location.assign(config.webBaseUrl));
+      void juple.signOut().finally(() => window.location.assign(landingPath ? new URL(landingPath, config.webBaseUrl).href : config.webBaseUrl));
       return;
     }
     const msal = currentMsal();
@@ -476,6 +478,12 @@ export function AppRoot({
       void clearLocalSession(null);
     });
   }, [clearLocalSession, config, juple]);
+
+  const finishAccountDeletion = useCallback(
+    // Only Juple's own sign-in has Apple accounts, so only that path has somewhere else to land.
+    (adviseAppleRemoval: boolean) => signOut(adviseAppleRemoval ? '/account-deleted' : ''),
+    [signOut],
+  );
 
   const reauthenticate = useCallback(
     (purpose: ReauthenticationPurpose) => {
@@ -590,13 +598,15 @@ export function AppRoot({
             clearReauthentication,
             reauthenticate,
             onSessionLost,
-            signOut,
+            // The shell calls it from click handlers: never let an event be taken for a landing path.
+            signOut: () => signOut(),
+            finishAccountDeletion,
             publicWebHost: config?.publicWebHost ?? null,
             apiBaseUrl: config!.apiBaseUrl,
             appDownload,
           }
         : null,
-    [account, api, isNewAccount, appDownload, clearReauthentication, config, dataExportEnabled, dataRetention, dictionary, entitlement, language, languagePreference, onSessionLost, profile, reauthenticate, reauthentication, setLanguagePreference, signOut, storeSubscription, openTermsAgreement],
+    [account, api, isNewAccount, appDownload, clearReauthentication, config, dataExportEnabled, dataRetention, dictionary, entitlement, finishAccountDeletion, language, languagePreference, onSessionLost, profile, reauthenticate, reauthentication, setLanguagePreference, signOut, storeSubscription, openTermsAgreement],
   );
 
   const content = (() => {

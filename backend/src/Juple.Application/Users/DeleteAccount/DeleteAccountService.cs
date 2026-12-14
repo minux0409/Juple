@@ -30,16 +30,16 @@ public sealed class DeleteAccountService(
     TimeProvider timeProvider,
     IAppleRevocationService? appleRevocation = null) : IDeleteAccountService, IProviderAccountDeletion
 {
-    public Task DeleteRecentlyAuthenticatedAsync(long userId, DateTimeOffset? authenticatedAtUtc, CancellationToken cancellationToken = default)
+    public async Task<bool> DeleteRecentlyAuthenticatedAsync(long userId, DateTimeOffset? authenticatedAtUtc, CancellationToken cancellationToken = default)
     {
         // The same rule (5 minutes, auth_time only, never iat or a client flag) as replacing the
         // Collection lock password - one definition of "signed in again just now".
         RecentAuthentication.Require(authenticatedAtUtc, timeProvider.GetUtcNow());
-        return DeleteAsync(userId, cancellationToken);
+        return await CompleteAsync(await DeleteDataAsync(userId, cancellationToken), cancellationToken);
     }
 
     public async Task DeleteAsync(long userId, CancellationToken cancellationToken = default) =>
-        await FinishAsync(await DeleteDataAsync(userId, cancellationToken), cancellationToken);
+        await CompleteAsync(await DeleteDataAsync(userId, cancellationToken), cancellationToken);
 
     public async Task<AccountDeletionResult> DeleteDataAsync(long userId, CancellationToken cancellationToken = default)
     {
@@ -77,7 +77,11 @@ public sealed class DeleteAccountService(
             cancellationToken);
     }
 
-    public async Task FinishAsync(AccountDeletionResult result, CancellationToken cancellationToken = default)
+    public Task FinishAsync(AccountDeletionResult result, CancellationToken cancellationToken = default) =>
+        CompleteAsync(result, cancellationToken);
+
+    /// <summary>The follow-ups of a committed deletion; true when the person should remove Juple in their Apple Account.</summary>
+    private async Task<bool> CompleteAsync(AccountDeletionResult result, CancellationToken cancellationToken)
     {
         // Best-effort immediate attempts. Neither throws: a failure leaves its durable task for the retry job.
         await blobCleanupService.TryCleanupAsync(result.BlobCleanupTaskId, cancellationToken);
@@ -86,6 +90,7 @@ public sealed class DeleteAccountService(
             await entraDeletionService.TryCompleteAsync(entraTaskId, cancellationToken);
         }
 
+        var revoked = 0;
         if (appleRevocation is not null && result.AppleRevocationIds is { Count: > 0 } revocations)
         {
             // Bounded: Apple being slow or down must not hold the deletion's answer. What is left is the Job's.
@@ -95,7 +100,10 @@ public sealed class DeleteAccountService(
             {
                 try
                 {
-                    await appleRevocation.TryRevokeAsync(id, limit.Token);
+                    if (await appleRevocation.TryRevokeAsync(id, limit.Token))
+                    {
+                        revoked++;
+                    }
                 }
                 catch (OperationCanceledException)
                 {
@@ -103,5 +111,8 @@ public sealed class DeleteAccountService(
                 }
             }
         }
+
+        // No stored token, or not all of them revoked just now: never reported as revoked.
+        return result.HadAppleSignIn && (result.AppleRevocationIds is not { Count: > 0 } all || revoked < all.Count);
     }
 }

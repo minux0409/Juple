@@ -452,7 +452,10 @@
     "confirmTitle": "最终确认",
     "confirmMessage": "为确认是要删除的账户，请按原样输入下方的 Juple ID。",
     "confirmPlaceholder": "输入 Juple ID",
-    "deleteNow": "永久删除账户"
+    "deleteNow": "永久删除账户",
+    "appleRemovalTitle": "在 Apple 账户中移除 Juple",
+    "appleRemovalMessage": "你的 Juple 账户已删除。Apple 的“通过 Apple 登录”列表中可能仍会显示 Juple。如需移除，请在 iPhone 上打开“设置”→你的姓名→“通过 Apple 登录”→Juple→“删除”。你也可以在 account.apple.com 的“登录与安全”中查看该列表。",
+    "appleRemovalOpen": "查看 Apple 指南"
   },
   "settings": {
     "language": "语言",

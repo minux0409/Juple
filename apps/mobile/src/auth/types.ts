@@ -132,7 +132,7 @@ export interface AuthContextValue extends AuthState {
   signIn: (provider?: 'google' | 'apple') => Promise<void>;
   signOut: () => Promise<void>;
   /** The account was deleted on the server: clear everything local (each step best effort) and land on the sign-in screen. */
-  completeAccountDeletion: () => Promise<void>;
+  completeAccountDeletion: (outcome?: { readonly appleManualRevocationAdvised: boolean }) => Promise<void>;
   getValidAccessToken: (
     options?: GetValidAccessTokenOptions,
   ) => Promise<string>;

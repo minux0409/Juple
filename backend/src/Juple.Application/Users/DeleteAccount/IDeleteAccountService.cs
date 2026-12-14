@@ -22,5 +22,10 @@ public interface IDeleteAccountService
     /// RecentAuthentication), otherwise RecentAuthenticationRequiredException and nothing is
     /// touched. What is deleted is exactly DeleteAsync.
     /// </summary>
-    Task DeleteRecentlyAuthenticatedAsync(long userId, DateTimeOffset? authenticatedAtUtc, CancellationToken cancellationToken = default);
+    /// <returns>
+    /// True when the account signed in with Apple and Apple's authorization was not revoked here and now (no token stored, or the
+    /// immediate attempt did not succeed): the person should be told how to remove Juple in their Apple Account themselves. The
+    /// deletion itself is complete either way.
+    /// </returns>
+    Task<bool> DeleteRecentlyAuthenticatedAsync(long userId, DateTimeOffset? authenticatedAtUtc, CancellationToken cancellationToken = default);
 }
