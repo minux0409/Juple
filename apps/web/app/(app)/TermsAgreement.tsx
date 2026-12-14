@@ -8,7 +8,6 @@ import { parseTermsStatus, TERMS_ACCEPTANCE_PATH, type TermsStatus } from '../..
 import { BrandIcon } from './BrandIcon';
 import styles from './app.module.css';
 import { parsePublishedTerms, type PublishedTermsDocument } from '../../lib/termsDocument.generated';
-import { SubscriptionRights } from './SubscriptionRights';
 import { legalFallbackNotices, legalLanguage } from '../../lib/legalDocumentPolicy.generated';
 
 type Document = 'terms' | 'privacy';
@@ -193,7 +192,6 @@ export function TermsAgreement({
         <button className={`${styles.primaryAction} ${styles.agreementNext}`} data-agreement-next disabled={busy || !allChecked} type="submit">
           {busy ? dictionary.saving : dictionary.agreementNext}
         </button>
-        <SubscriptionRights api={api} dictionary={dictionary} onSessionLost={onSessionLost} />
         {onClose ? <button type="button" data-agreement-return onClick={onClose}>{dictionary.close}</button> : null}
       </form>
     </main>

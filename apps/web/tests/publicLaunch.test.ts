@@ -6,7 +6,7 @@ import { accountDeletionDocument, operatorFacts, pendingLegalReview, privacyDocu
 import { getDictionary } from '../lib/i18n.ts';
 import { planLandingStore } from '../lib/publicLanding.ts';
 import { buildShareMetadata } from '../lib/shareView.ts';
-import { buildSiteMetadata, SITE_SHARE_IMAGE } from '../lib/siteMetadata.ts';
+import { buildHomeMetadata, buildSiteMetadata, SITE_SHARE_IMAGE } from '../lib/siteMetadata.ts';
 import { isPublicOnly, PUBLIC_LANDING_PATH, PUBLIC_ONLY_NOT_FOUND_PATH, routePublicOnly } from '../lib/publicOnly.ts';
 
 const source = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
@@ -123,7 +123,12 @@ describe('public landing page', () => {
     assert.deepEqual(meta.twitter, { card: 'summary', title: 'Juple', description: 'A description.', images: ['/brand/juple-share-512.png'] });
     assert.deepEqual(routePublicOnly(SITE_SHARE_IMAGE.url), { kind: 'serve' }, 'the preview image is served in public-only mode');
     assert.ok(readFileSync(new URL('../public/brand/juple-share-512.png', import.meta.url)).length > 0);
-    assert.match(source('app/welcome/page.tsx'), /buildSiteMetadata\(dict\.landingDescription, '\/'\)/);
+    // "/" (and /welcome, which is "/" in public-only mode) is the indexable home: the same canonical and image, built on the above.
+    assert.match(source('app/welcome/page.tsx'), /return buildHomeMetadata\(/);
+    const home = buildHomeMetadata('ko');
+    assert.equal(home.alternates?.canonical, 'https://juple.co.kr/');
+    assert.deepEqual(home.openGraph?.images, [SITE_SHARE_IMAGE]);
+    assert.deepEqual(home.robots, { index: true, follow: true });
     const layout = source('app/layout.tsx');
     assert.match(layout, /metadataBase: new URL\(SITE_URL\)/);
     assert.match(layout, /images: \[SITE_SHARE_IMAGE\]/);
@@ -140,7 +145,12 @@ describe('public landing page', () => {
 
   it('public-only /welcome has no sign-in and no App Store; the landing links the legal pages and shows the operator details', () => {
     const page = source('app/welcome/page.tsx');
-    const code = page.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
+    // The structured data for search engines names both official listings; nothing a visitor sees or follows does.
+    const structured = /^\s*const structuredData = buildHomeStructuredData\(.*$/m;
+    assert.match(page, structured);
+    assert.equal(page.match(/\bstructuredData\b/g)?.length, 2, 'it only goes into the JSON-LD script');
+    assert.match(page, /<script dangerouslySetInnerHTML=\{\{ __html: structuredData \}\} type="application\/ld\+json" \/>/);
+    const code = page.replace(structured, '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
     assert.doesNotMatch(code, /signIn|SignInCta|primaryAction|AppRoot|msal|appStore|App Store|apps\.apple\.com/i);
     assert.match(page, /planLandingStore\(\{ platform: resolveClientPlatform\(requestHeaders\.get\('user-agent'\)\), googlePlayUrl: storeConfig\.googlePlayUrl \}\)/);
     assert.match(page, /<JupleLanding locale=\{locale\} store=\{store\} \/>/);
@@ -157,13 +167,13 @@ describe('public landing page', () => {
     assert.doesNotMatch(layout, /JupleLanding|SignInCta|signedOutLanding/);
     assert.match(layout, /businessFacts=\{businessFacts\}/);
     const root = source('app/(app)/AppRoot.tsx');
-    assert.match(root, /if \(status === 'signedOut'\) \{\s*return <Landing businessFacts=\{businessFacts\} dictionary=\{dictionary\} language=\{language\} notice=\{notice\} onSignIn=\{signIn\} \/>/);
+    assert.match(root, /if \(status === 'signedOut'\) \{\s*return <Landing businessFacts=\{businessFacts\} dictionary=\{dictionary\} download=\{appDownload\} language=\{language\} notice=\{notice\} onSignIn=\{signIn\} onSocialSignIn=\{config\?\.jupleSignIn \? socialSignIn : undefined\} \/>/);
     const login = source('app/(app)/Landing.tsx');
     assert.match(login, /className=\{styles\.signInLayout\}/);
     assert.match(login, /onClick=\{onSignIn\}/);
     for (const path of ['/privacy', '/terms', '/account-deletion']) assert.ok(login.includes(`href={legalDocumentLink('${path}', language)!}`));
     assert.match(source('app/welcome/page.tsx'), /<JupleLanding locale=\{locale\} store=\{store\} \/>/);
-    assert.match(source('app/(app)/page.tsx'), /buildSiteMetadata\(dict\.landingDescription, '\/'\)/);
+    assert.match(source('app/(app)/page.tsx'), /return buildHomeMetadata\(/);
   });
 });
 

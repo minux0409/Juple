@@ -745,7 +745,45 @@ export function updatePolicyText(latestBuild: number, minimumSupportedBuild: num
 
 // ---- paths -------------------------------------------------------------------------------------------------------------------
 
+export interface MemberDeletionStarted {
+  readonly requestId: number;
+  readonly signInEmail: string;
+  readonly verificationCode: string;
+  readonly expiresAtUtc: string;
+  readonly accountCreatedAtUtc: string;
+  readonly linkCount: number;
+  readonly ownedCollectionCount: number;
+  readonly hasStoreSubscription: boolean;
+}
+
+const MEMBER_DELETION_FAILURES: Readonly<Record<string, string>> = {
+  memberNotFound: '해당 Juple ID의 계정이 없습니다.',
+  operatorAccount: '관리자 계정은 여기서 삭제할 수 없습니다.',
+  selfServiceAccount: 'Google · Apple 계정은 본인이 앱에서 삭제합니다.',
+  directoryDeletionDisabled: '로그인 계정(Entra) 삭제가 켜져 있지 않아 처리할 수 없습니다.',
+  signInEmailUnavailable: '가입 이메일을 확인할 수 없어 처리할 수 없습니다.',
+  requestClosed: '만료됐거나 이미 처리됐거나 시도 횟수를 넘긴 요청입니다. 1단계부터 다시 진행하세요.',
+  wrongVerificationCode: '확인 코드가 일치하지 않습니다.',
+  confirmationMismatch: 'Juple ID가 요청의 대상과 일치하지 않거나 확인에 체크하지 않았습니다.',
+};
+
+export function memberDeletionFailureMessage(code: string | null): string | null {
+  return code === null ? null : (MEMBER_DELETION_FAILURES[code] ?? null);
+}
+
+/** The mail the operator sends to the sign-in address. It names no account detail beyond the code. */
+export function memberDeletionMail(started: Pick<MemberDeletionStarted, 'verificationCode'>): string {
+  return [
+    '제목: [Juple] 계정 삭제 요청 확인',
+    'Juple 계정 삭제 요청을 접수했습니다. 본인이 요청한 것이 맞다면 이 메일 주소에서 아래 확인 코드를 적어 답장해 주세요.',
+    `확인 코드: ${started.verificationCode} (14일 동안 유효)`,
+    '삭제하면 저장한 링크와 컬렉션을 복구할 수 없습니다. 요청한 적이 없다면 답장하지 마세요. 아무 것도 삭제되지 않습니다.',
+  ].join('\n\n');
+}
+
 export const v2Paths = {
+  memberDeletions: '/api/v1/admin/member-deletions',
+  memberDeletionConfirm: (requestId: number) => `/api/v1/admin/member-deletions/${requestId}/confirm`,
   kpis: '/api/v1/admin/dashboard/kpis',
   series: (metric: DashboardMetric, period: Period) => `/api/v1/admin/dashboard/series?metric=${metric}&${periodQuery(period)}`,
   users: (query: UserDirectoryQuery) => {

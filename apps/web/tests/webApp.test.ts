@@ -27,6 +27,7 @@ const DEV_ENV = {
   JUPLE_WEB_BASE_URL: 'http://localhost:3000/',
   JUPLE_PUBLIC_WEB_HOST: 'Dev.Juple.co.kr',
   JUPLE_WEB_PERF_DIAGNOSTICS: 'false',
+  JUPLE_WEB_SIGN_IN: 'false',
 };
 
 describe('web app runtime config', () => {
@@ -170,7 +171,9 @@ describe('routes: the public viewer and legal pages never require sign-in', () =
   it('the (app) route group holds only the signed-in pages; the public viewer, legal pages and the redirect bridge live outside it', () => {
     const group = new URL('../app/(app)/', import.meta.url);
     const routeDirs = readdirSync(group, { withFileTypes: true }).filter(entry => entry.isDirectory()).map(entry => entry.name).sort();
-    assert.deepEqual(routeDirs, ['@modal', 'archive', 'collections', 'items', 'me', 'notifications', 'save', 'shared']);
+    // "auth" holds only the Google / Apple return page, which draws nothing itself.
+    assert.deepEqual(routeDirs, ['@modal', 'archive', 'auth', 'collections', 'items', 'me', 'notifications', 'save', 'shared']);
+    assert.ok(existsSync(new URL('auth/juple/callback/page.tsx', group)));
     for (const outside of ['c/[publicId]/page.tsx', 'privacy/page.tsx', 'terms/page.tsx', 'account-deletion/page.tsx', 'auth/callback/page.tsx']) {
       assert.ok(existsSync(new URL(`../app/${outside}`, import.meta.url)), outside);
     }

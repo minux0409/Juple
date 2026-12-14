@@ -1,6 +1,7 @@
 'use client';
 
 import type { AccountInfo } from '@azure/msal-browser';
+import { getBrowserJupleSession, type JupleAccount, type SocialProvider } from '../../lib/jupleSession';
 import { useRouter } from 'next/navigation';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { PROFILE_PATH, type UserProfile } from '../../lib/accountDisplay';
@@ -44,6 +45,14 @@ import { ConfirmDialog } from './ConfirmDialog';
 import { ReauthDialog } from './ReauthDialog';
 import { clearStableImageUris } from '../../lib/stableImageUri';
 
+/** Who is signed in, as the pages need it - MSAL's account, or the Juple account of a Google / Apple sign-in. */
+export type AccountView = Pick<AccountInfo, 'homeAccountId' | 'localAccountId' | 'name' | 'username'>;
+
+/** A Google / Apple account has no sign-in name in the browser: the profile carries what to show. */
+function jupleAccountView(account: JupleAccount): AccountView {
+  return { homeAccountId: `juple:${account.id}`, localAccountId: account.id, username: '' };
+}
+
 interface SignedInApp {
   readonly openTermsAgreement: () => void;
   readonly api: AppApi;
@@ -53,7 +62,7 @@ interface SignedInApp {
   readonly languagePreference: LanguagePreference;
   /** Saves the 언어 choice for this browser and re-renders the app in it. */
   readonly setLanguagePreference: (preference: LanguagePreference) => void;
-  readonly account: AccountInfo;
+  readonly account: AccountView;
   /** The Juple profile (nickname / Juple ID / photo) - null until loaded or if it could not be (the label then falls back). */
   readonly profile: UserProfile | null;
   /** The server's answer after a profile change (e.g. a new nickname) - shown everywhere at once. */
@@ -148,7 +157,10 @@ export function AppRoot({
   const config = useMemo(() => configProp, [configKey]);
   const [continueOnWeb, chooseContinueOnWeb] = useContinueOnWeb();
   const [status, setStatus] = useState<AuthStatus>(config ? 'initializing' : 'configMissing');
-  const [account, setAccount] = useState<AccountInfo | null>(null);
+  const [account, setAccount] = useState<AccountView | null>(null);
+  const [provider, setProvider] = useState<SocialProvider | null>(null);
+  // Google / Apple sign-in (JUPLE_WEB_SIGN_IN); null = the Entra sign-in below. Browser only: nothing of it runs on the server.
+  const juple = useMemo(() => (config?.jupleSignIn && typeof window !== 'undefined' ? getBrowserJupleSession(config) : null), [config]);
   const [notice, setNotice] = useState<string | null>(null);
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [entitlement, setEntitlement] = useState<Entitlement | null>(null);
@@ -189,11 +201,14 @@ export function AppRoot({
       apiBaseUrl: config.apiBaseUrl,
       onTiming: perf ? timing => perf.onApiTiming(timing) : reportApiTimingInDevelopment,
       getAccessToken: async ({ forceRefresh }) => {
+        if (juple) {
+          return juple.getAccessToken(forceRefresh);
+        }
         const msal = currentMsal();
         return msal ? acquireApiToken(msal, config, forceRefresh) : null;
       },
     });
-  }, [config]);
+  }, [config, juple]);
   // Every call goes through here: a refusal for the missing Terms agreement brings the Agreement back (the call still fails as before).
   const termsApi = useMemo(() => rawApi ? createTermsAwareApi(rawApi, {
     onRequired: () => {
@@ -260,6 +275,12 @@ export function AppRoot({
       // Best effort, after the account exists: who to show (the mobile 내 페이지's own source). A failure only leaves the fallback label.
       api<UserProfile>({ path: PROFILE_PATH }).then(setProfile, () => undefined);
     } catch (error) {
+      if (isAccountCreationRefused(error) && juple) {
+        // Juple creates the account during a fresh Google / Apple sign-in: an old session without one is over.
+        await juple.signOut();
+        await clearLocalSession(dictionary.sessionEnded);
+        return;
+      }
       if (isAccountCreationRefused(error)) {
         // No Juple account for this sign-in and the sign-in is old: never create one silently. Ask for the credentials once.
         const msal = currentMsal();
@@ -283,7 +304,7 @@ export function AppRoot({
       }
       setStatus(statusAfterBootstrapFailure(error));
     }
-  }, [api, clearLocalSession, config, dictionary.sessionEnded, requireReauthentication]);
+  }, [api, clearLocalSession, config, dictionary.sessionEnded, juple, language, requireReauthentication]);
 
   // Session checks (see lib/sessionValidation.ts): right after the app is ready (a reload included), when the tab becomes visible or
   // focused again, and every few minutes while it is visible. Only an Entra answer of "sign in again" opens the dialog; a failure to
@@ -296,6 +317,9 @@ export function AppRoot({
       validatorRef.current ??
       (validatorRef.current = createSessionValidator({
         validate: async () => {
+          if (juple) {
+            return juple.checkSession();
+          }
           const msal = currentMsal();
           return msal ? checkSession(msal, config) : 'transient';
         },
@@ -319,7 +343,17 @@ export function AppRoot({
       document.removeEventListener('visibilitychange', onVisible);
       window.removeEventListener('focus', onVisible);
     };
-  }, [config, requireReauthentication, status]);
+  }, [config, juple, requireReauthentication, status]);
+
+  // What another tab did with the same Google / Apple session.
+  useEffect(
+    () =>
+      juple?.subscribe({
+        signedOut: () => void clearLocalSession(null),
+        accountChanged: () => window.location.reload(),
+      }),
+    [clearLocalSession, juple],
+  );
 
   useEffect(() => {
     if (!config) {
@@ -327,6 +361,34 @@ export function AppRoot({
     }
     let active = true;
     (async () => {
+      if (juple) {
+        const started = await juple.start();
+        if (!active) {
+          return;
+        }
+        if (started.returnTo !== null) {
+          // Back to the page that asked (the code leaves the address bar with it). A link's sheet is only opened by a full load.
+          if (started.returnTo.startsWith('/items/')) {
+            window.location.replace(started.returnTo);
+            return;
+          }
+          router.replace(started.returnTo);
+        }
+        if (started.kind === 'signedIn') {
+          setAccount(jupleAccountView(started.account));
+          setProvider(started.account.provider);
+          setReauthentication(started.reauthentication);
+          await bootstrap();
+        } else if (started.kind === 'unavailable') {
+          setStatus('bootstrapFailed');
+        } else {
+          if (started.failure) {
+            setNotice(started.failure === 'cancelled' ? dictionary.signInCancelled : dictionary.signInFailed);
+          }
+          setStatus('signedOut');
+        }
+        return;
+      }
       try {
         const msal = await getMsal(config);
         const signedIn = await resolveSignedInAccount(msal);
@@ -377,7 +439,32 @@ export function AppRoot({
     }
   }, [config, dictionary, language]);
 
+  const socialSignIn = useCallback(
+    (chosen: SocialProvider) => {
+      if (!juple) {
+        return;
+      }
+      setNotice(null);
+      setStatus('redirecting');
+      const { pathname, search, hash } = window.location;
+      juple
+        .startSignIn(chosen, { returnTo: `${pathname}${search}${hash}`, language, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone })
+        .catch(() => {
+          setNotice(dictionary.signInFailed);
+          setStatus('signedOut');
+        });
+    },
+    [dictionary.signInFailed, juple, language],
+  );
+
   const signOut = useCallback(() => {
+    if (juple && config) {
+      setStatus('redirecting');
+      clearStableImageUris();
+      forgetAllUnlocks();
+      void juple.signOut().finally(() => window.location.assign(config.webBaseUrl));
+      return;
+    }
     const msal = currentMsal();
     if (!msal || !config) {
       return;
@@ -388,10 +475,40 @@ export function AppRoot({
     msal.logoutRedirect({ account: msal.getActiveAccount() ?? undefined, postLogoutRedirectUri: config.webBaseUrl }).catch(() => {
       void clearLocalSession(null);
     });
-  }, [clearLocalSession, config]);
+  }, [clearLocalSession, config, juple]);
 
   const reauthenticate = useCallback(
     (purpose: ReauthenticationPurpose) => {
+      if (juple) {
+        if (!api || !provider) {
+          return;
+        }
+        setStatus('redirecting');
+        const { pathname, search, hash } = window.location;
+        api<{ readonly ticket: string }>({
+          method: 'POST',
+          path: '/api/v1/auth/reauthentication',
+          // The server knows three actions; setting the lock password for the first time is the same one as resetting it.
+          body: { purpose: purpose === 'collectionLockSetup' ? 'collectionLockReset' : purpose },
+        })
+          .then(({ ticket }) =>
+            juple.startSignIn(provider, {
+              returnTo: `${pathname}${search}${hash}`,
+              language,
+              timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+              reauthentication: { ticket, purpose },
+            }),
+          )
+          .catch(error => {
+            if (isSessionLost(error)) {
+              requireReauthentication();
+            } else {
+              setReauthentication({ purpose, outcome: 'incomplete' });
+            }
+            setStatus('ready');
+          });
+        return;
+      }
       const msal = currentMsal();
       if (!msal || !config) {
         return;
@@ -406,7 +523,7 @@ export function AppRoot({
         });
       });
     },
-    [config, language],
+    [api, config, juple, language, provider, requireReauthentication],
   );
 
   const onSessionLost = requireReauthentication;
@@ -414,6 +531,13 @@ export function AppRoot({
   // 로그인하기: forget this tab's tokens and account (local only - Entra already ended the session), then sign in again and come back
   // to the same page. Nothing the page held (a half-written form) is kept.
   const confirmReauthentication = useCallback(async () => {
+    if (juple) {
+      // Which of Google / Apple to use is the person's choice: back to the sign-in page, which returns to this address.
+      await clearLocalSession(dictionary.sessionEnded);
+      validatorRef.current = null;
+      setReauthRequired(false);
+      return;
+    }
     const msal = currentMsal();
     if (!config || !msal) {
       return;
@@ -431,7 +555,7 @@ export function AppRoot({
       setNotice(signInFailureMessage(error, dictionary));
       setStatus('signedOut');
     }
-  }, [clearLocalSession, config, dictionary, language]);
+  }, [clearLocalSession, config, dictionary, juple, language]);
 
   const setLanguagePreference = useCallback(
     (preference: LanguagePreference) => {
@@ -484,12 +608,12 @@ export function AppRoot({
       return <CenteredMessage message={dictionary.configMissingMessage} title={dictionary.configMissingTitle} />;
     }
     if (status === 'signedOut') {
-      return <Landing businessFacts={businessFacts} dictionary={dictionary} download={appDownload} language={language} notice={notice} onSignIn={signIn} />;
+      return <Landing businessFacts={businessFacts} dictionary={dictionary} download={appDownload} language={language} notice={notice} onSignIn={signIn} onSocialSignIn={config?.jupleSignIn ? socialSignIn : undefined} />;
     }
     if (status === 'bootstrapFailed') {
       return (
         <CenteredMessage
-          action={{ label: dictionary.retry, onPress: () => void bootstrap() }}
+          action={{ label: dictionary.retry, onPress: () => (juple && !account ? window.location.reload() : void bootstrap()) }}
           message={dictionary.loadFailedMessage}
           title={dictionary.loadFailedTitle}
         />
@@ -506,7 +630,16 @@ export function AppRoot({
           api={api}
           dictionary={dictionary}
           language={language}
-          onAccepted={accepted => { setTerms(accepted); if (accepted.isAccepted) closeTermsAgreement(); }}
+          onAccepted={accepted => {
+            setTerms(accepted);
+            if (accepted.isAccepted) {
+              closeTermsAgreement();
+              // The profile is refused until the Terms are accepted, so a first sign-in has none yet.
+              if (!profile) {
+                api<UserProfile>({ path: PROFILE_PATH }).then(setProfile, () => undefined);
+              }
+            }
+          }}
           onClose={!requiresTermsAcceptance(terms) ? closeTermsAgreement : undefined}
           onSessionLost={onSessionLost}
           version={terms.currentVersion}

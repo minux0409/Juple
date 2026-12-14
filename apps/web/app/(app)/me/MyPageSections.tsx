@@ -323,7 +323,10 @@ export function AccountSection({ showTitle = true }: { readonly showTitle?: bool
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const method = profile?.signInMethod === 'email' || profile?.signInMethod === 'google' || profile?.signInMethod === 'apple' ? profile.signInMethod : 'unknown';
-  const email = method === 'email' ? emailOf(account.username) : null;
+  // A Google / Apple account: the address it gave at sign-in (possibly Apple's private relay, possibly none). Never used to
+  // tell the provider, and there is no password of ours to talk about.
+  const social = account.homeAccountId.startsWith('juple:');
+  const email = method === 'email' ? emailOf(account.username) : emailOf(profile?.signInEmail ?? undefined);
   const methodLabel = { email: dictionary.accountMethodEmail, google: dictionary.accountMethodGoogle, apple: dictionary.accountMethodApple, unknown: dictionary.accountMethodUnknown }[method];
 
   return (
@@ -341,7 +344,7 @@ export function AccountSection({ showTitle = true }: { readonly showTitle?: bool
         </div>
         {email ? (
           <div className={styles.settingsRow}>
-            <span className={styles.settingsLabel}>{dictionary.accountMethodEmail}</span>
+            <span className={styles.settingsLabel}>{method === 'email' ? dictionary.accountMethodEmail : dictionary.signInEmailLabel}</span>
             <span className={styles.settingsValue} dir="ltr">
               {email}
             </span>
@@ -355,7 +358,7 @@ export function AccountSection({ showTitle = true }: { readonly showTitle?: bool
             <Glyph className={styles.settingsChevron} name="Chevron" size={16} />
           </button>
         ) : null}
-        {method === 'google' || method === 'apple' ? (
+        {!social && (method === 'google' || method === 'apple') ? (
           <p className={styles.settingsNote}>{method === 'google' ? dictionary.accountPasswordManagedByGoogle : dictionary.accountPasswordManagedByApple}</p>
         ) : null}
       </div>

@@ -20,6 +20,7 @@ import {
   type UserLinkHistory,
   type UserSearchField,
 } from '../../../lib/adminV2';
+import { useAdmin } from '../AdminRoot';
 import { Chart } from '../v2/Chart';
 import { LoadState, PageTitle, Panel, Segmented } from '../v2/ui';
 import { useAdminResource } from '../v2/useAdminResource';
@@ -39,6 +40,7 @@ const PAGE_SIZE = 20;
  * person's saving history from their sign-up day. The selection is in the URL (?user=), so a reload keeps it.
  */
 function Users() {
+  const { me } = useAdmin();
   const router = useRouter();
   const params = useSearchParams();
   const selectedId = Number(params.get('user')) || null;
@@ -61,6 +63,7 @@ function Users() {
   return (
     <div className="v2-users">
       <PageTitle eyebrow="사용자" title="사용자" />
+      {me.role === 'Owner' ? <p><Link href="/users/member-deletion">기존 회원 삭제 요청</Link></p> : null}
       <Panel className="v2-users-list">
         <form
           className="v2-toolbar"

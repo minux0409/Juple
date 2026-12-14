@@ -7702,6 +7702,19 @@ button.reactionChipMine:hover {
   cursor: pointer;
   box-shadow: 0 8px 22px rgba(106, 92, 255, 0.18);
 }
+/* Google / Apple: each provider's own button colours (light and dark), the app's size and corner. */
+.socialSignIn { display: grid; gap: 12px; }
+.socialButton { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 52px; padding: 8px 20px; border: 1px solid transparent; border-radius: 13px; font: inherit; font-size: 18px; font-weight: 600; line-height: 1.35; text-align: center; cursor: pointer; }
+.socialButton svg { flex: none; }
+/* Apple's logo box carries its own padding and is as tall as the button. */
+.appleMark { width: 44px; height: 44px; margin-block: -8px; margin-inline: -10px; }
+.googleMark { flex: none; width: 20px; height: 20px; background: url('/brand/google-g-light.png') center / contain no-repeat; }
+:global(html[data-theme='dark']) .googleMark { background-image: url('/brand/google-g-dark.png'); }
+.socialButton span { min-width: 0; overflow-wrap: anywhere; }
+.socialButtonGoogle { background: #fff; border-color: #747775; color: #1f1f1f; }
+.socialButtonApple { background: #000; border-color: #000; color: #fff; }
+:global(html[data-theme='dark']) .socialButtonGoogle { background: #131314; border-color: #8e918f; color: #e3e3e3; }
+:global(html[data-theme='dark']) .socialButtonApple { background: #fff; border-color: #fff; color: #000; }
 .authProviderNote { margin: 14px 0 0; color: var(--app-text-tertiary, var(--app-text-secondary)); font-size: 12px; line-height: 1.5; text-align: center; }
 .signInFooter { grid-column: 1 / -1; margin-top: 4px; }
 .signInFooter nav { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px 20px; }

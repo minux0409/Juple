@@ -3,6 +3,8 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import type { AppDownload } from '../../lib/appDownload';
+import type { SocialProvider } from '../../lib/jupleSession';
+import { SocialSignInButtons } from './SocialSignInButtons';
 import type { AppDictionary, AppLanguage } from '../../lib/appI18n';
 import { legalDocumentLink } from '../../lib/legalDocumentPolicy.generated';
 import { BrandIcon } from './BrandIcon';
@@ -15,11 +17,12 @@ export interface BusinessFact {
   readonly value: string;
 }
 
-/** Signed out: one focused entry into the existing Entra sign-up / sign-in flow. */
+/** Signed out: one focused entry into sign-up / sign-in - Google or Apple when configured, else the Entra page. */
 export function Landing({
   dictionary,
   notice,
   onSignIn,
+  onSocialSignIn,
   businessFacts,
   language = 'ko',
   download,
@@ -27,6 +30,8 @@ export function Landing({
   readonly dictionary: AppDictionary;
   readonly notice: string | null;
   readonly onSignIn: () => void;
+  /** Set = Google / Apple sign-in: its two buttons replace the Entra button and note. */
+  readonly onSocialSignIn?: (provider: SocialProvider) => void;
   readonly businessFacts: readonly BusinessFact[];
   readonly language?: AppLanguage;
   /** The official store listings (lib/appDownload.ts): plain links in the footer, so visitors and crawlers can reach both apps. */
@@ -65,8 +70,14 @@ export function Landing({
           <h2 className={styles.signInTitle} id="sign-in-title">{dictionary.signInTitle}</h2>
           <p className={styles.signInDescription}>{dictionary.signInDescription}</p>
           {notice ? <p className={styles.notice} role="alert">{notice}</p> : null}
-          <button className={styles.signInButton} onClick={onSignIn} type="button">{dictionary.signIn}</button>
-          <p className={styles.authProviderNote}>{dictionary.signInMicrosoftNote}</p>
+          {onSocialSignIn ? (
+            <SocialSignInButtons dictionary={dictionary} onSignIn={onSocialSignIn} />
+          ) : (
+            <>
+              <button className={styles.signInButton} onClick={onSignIn} type="button">{dictionary.signIn}</button>
+              <p className={styles.authProviderNote}>{dictionary.signInMicrosoftNote}</p>
+            </>
+          )}
         </section>
         <footer className={styles.signInFooter}>
           <nav aria-label={dictionary.termsLink}>

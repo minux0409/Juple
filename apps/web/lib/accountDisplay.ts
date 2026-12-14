@@ -15,6 +15,8 @@ export interface UserProfile {
   readonly profileImageUrl?: string | null;
   /** How the account signs in, as the server reports it (mobile resolveSignInMethod): 'email' | 'google' | 'apple'; anything else is unknown. */
   readonly signInMethod?: string | null;
+  /** The e-mail Google / Apple gave for a Google / Apple account (display only); null for every other account. */
+  readonly signInEmail?: string | null;
 }
 
 export const PROFILE_PATH = '/api/v1/users/me/profile';
