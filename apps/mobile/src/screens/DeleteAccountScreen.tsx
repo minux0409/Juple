@@ -82,7 +82,7 @@ export function DeleteAccountScreen() {
     setNotice(null);
     setIsBusy(true);
     try {
-      const outcome = await reauthenticateSameAccount();
+      const outcome = await reauthenticateSameAccount('deleteAccount');
       if (outcome === 'reauthenticated') {
         setTyped('');
         setStep('confirm');

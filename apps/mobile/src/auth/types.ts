@@ -128,7 +128,8 @@ export interface DataRetention {
 export type { GetValidAccessTokenOptions };
 
 export interface AuthContextValue extends AuthState {
-  signIn: () => Promise<void>;
+  /** Juple sign-in: the chosen button (required there). Microsoft Entra ignores it - its own page asks. */
+  signIn: (provider?: 'google' | 'apple') => Promise<void>;
   signOut: () => Promise<void>;
   /** The account was deleted on the server: clear everything local (each step best effort) and land on the sign-in screen. */
   completeAccountDeletion: () => Promise<void>;

@@ -1,43 +1,68 @@
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Text, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
 import { Pressable } from '../components/Pressable';
 import { useAuth } from '../auth/AuthContext';
+import type { SocialProvider } from '../auth/jupleAuthClient';
+import { isJupleSignIn } from '../auth/signInMode';
+import { SocialSignInButtons } from '../auth/SocialSignInButtons';
 import { JupleBrandMark } from '../components/JupleBrandMark';
 import { colors, themedStyles } from '../theme/tokens';
 
 export function SignInScreen() {
   const { t } = useTranslation();
   const { signIn, isSigningIn, error } = useAuth();
+  const [chosen, setChosen] = useState<SocialProvider | null>(null);
 
   return (
-    <View style={styles.container}>
+    // Scrolls only when a large system font or a short window needs it.
+    <ScrollView contentContainerStyle={styles.container} testID="sign-in-screen">
       <JupleBrandMark size="large" style={styles.brand} />
       <Text style={styles.tagline}>
         {t('auth.taglineLine1')}
         {'\n'}
         {t('auth.taglineLine2')}
       </Text>
-      <Pressable
-        accessibilityRole="button"
-        disabled={isSigningIn}
-        onPress={signIn}
-        style={[styles.button, isSigningIn && styles.buttonDisabled]}
-      >
-        <Text style={styles.buttonLabel}>
-          {isSigningIn ? t('auth.signingIn') : t('auth.signIn')}
-        </Text>
-      </Pressable>
-      {error ? <Text style={styles.error}>{error}</Text> : null}
-    </View>
+      {isJupleSignIn() ? (
+        <View style={styles.social}>
+          <SocialSignInButtons
+            busy={isSigningIn ? chosen : null}
+            disabled={isSigningIn}
+            onSignIn={provider => {
+              setChosen(provider);
+              signIn(provider).catch(() => undefined);
+            }}
+          />
+        </View>
+      ) : (
+        <Pressable
+          accessibilityRole="button"
+          disabled={isSigningIn}
+          onPress={() => { signIn().catch(() => undefined); }}
+          style={[styles.button, isSigningIn && styles.buttonDisabled]}
+        >
+          <Text style={styles.buttonLabel}>
+            {isSigningIn ? t('auth.signingIn') : t('auth.signIn')}
+          </Text>
+        </Pressable>
+      )}
+      {error ? <Text accessibilityRole="alert" style={styles.error}>{error}</Text> : null}
+    </ScrollView>
   );
 }
 
 const styles = themedStyles(() => ({
   container: {
-    flex: 1,
+    flexGrow: 1,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 24,
+    paddingVertical: 24,
+  },
+  social: {
+    alignSelf: 'center',
+    maxWidth: 360,
+    width: '100%',
   },
   brand: {
     marginBottom: 16,

@@ -8,7 +8,6 @@ import { openStore } from '../../appUpdate/openStore';
 jest.mock('../../appUpdate/appUpdatePolicyApi', () => ({ fetchAppUpdatePolicy: jest.fn() }));
 jest.mock('../../appUpdate/openStore', () => ({ openStore: jest.fn() }));
 jest.mock('react-native-device-info', () => ({ getBundleId: () => 'com.juple.app' }));
-jest.mock('../SubscriptionRights', () => ({ SubscriptionRights: () => null }));
 
 const policy = { latestBuild: 42, minimumSupportedBuild: 24, storeUrl: 'https://play.google.com/store/apps/details?id=com.juple.app' };
 beforeAll(async () => { await i18n.changeLanguage('ko'); });

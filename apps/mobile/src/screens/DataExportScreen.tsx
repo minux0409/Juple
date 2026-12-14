@@ -118,7 +118,7 @@ export function DataExportScreen() {
     setIsBusy(true);
     setNotice(null);
     try {
-      const outcome = await reauthenticateSameAccount();
+      const outcome = await reauthenticateSameAccount('dataExport');
       if (outcome !== 'reauthenticated') {
         if (isMounted.current) {
           setNotice(t(outcome === 'differentAccount' ? 'settings.collectionLockDifferentAccount' : 'settings.collectionLockSignInCancelled'));

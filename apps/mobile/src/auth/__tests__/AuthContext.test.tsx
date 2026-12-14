@@ -6,10 +6,12 @@ import { Text } from 'react-native';
 import '../../i18n';
 import { AuthProvider, useAuth } from '../AuthContext';
 import { EntraAuthError } from '../entraAuthClient';
-import { clearSession, getValidAccessToken, saveAuthorizedSession } from '../session/authSessionManager';
+import { clearSession, getValidAccessToken, onSessionInvalidated, saveAuthorizedSession } from '../session/authSessionManager';
+import { unregisterCurrentPushDeviceBestEffort } from '../../push/pushLogoutUnregister';
 import { validateBackendSession } from '../authSessionApi';
 import { bootstrapCurrentUser } from '../userBootstrapApi';
 import { collectionShortcutService } from '../../shortcuts/CollectionShortcutService';
+import { isAppleCredentialGone } from '../appleCredentialState';
 
 jest.mock('react-native-app-auth', () => ({
   authorize: jest.fn(),
@@ -46,6 +48,12 @@ jest.mock('../../shortcuts/CollectionShortcutService', () => ({
 
 jest.mock('../../push/pushLogoutUnregister', () => ({
   unregisterCurrentPushDeviceBestEffort: jest.fn(),
+}));
+
+jest.mock('../appleCredentialState', () => ({
+  canCheckAppleCredential: jest.fn(() => true),
+  isAppleCredentialGone: jest.fn().mockResolvedValue(false),
+  onAppleCredentialRevoked: jest.fn(() => jest.fn()),
 }));
 
 // While signed in the provider runs a periodic session check (an interval): every tree is unmounted after its test so none outlives it.
@@ -178,6 +186,17 @@ describe('AuthProvider bootstrap - session restore failure handling', () => {
     await renderAuthProvider();
 
     expect(collectionShortcutService.clear).not.toHaveBeenCalled();
+  });
+
+  it('signs this device out when iOS says the Apple authorization is gone', async () => {
+    jest.mocked(getValidAccessToken).mockResolvedValue('a-valid-token');
+    jest.mocked(validateBackendSession).mockResolvedValue('valid');
+    jest.mocked(isAppleCredentialGone).mockResolvedValueOnce(true);
+
+    const renderer = await renderAuthProvider();
+
+    expect(clearSession).toHaveBeenCalled();
+    expect(readProbeText(renderer)).toMatch(/^false:/);
   });
 
   it('keeps existing behavior for a normal, successful refresh', async () => {
@@ -524,6 +543,19 @@ describe('AuthProvider - completing an account deletion', () => {
 
     expect(readProbeText(renderer)).toBe('false:false');
     expect(authorize).not.toHaveBeenCalled();
+  });
+
+  it('a session refused while cleaning up after the deletion is expected, not a "sign in again" message', async () => {
+    const { renderer, complete } = await renderSignedIn();
+    const invalidated = jest.mocked(onSessionInvalidated).mock.calls[0][0];
+    jest.mocked(unregisterCurrentPushDeviceBestEffort).mockImplementationOnce(async () => invalidated());
+
+    await act(async () => {
+      await complete();
+    });
+
+    expect(renderer.root.findAll(node => node.props.visible === true)).toHaveLength(0);
+    expect(readProbeText(renderer)).toBe('false:false');
   });
 
   it('a restart after the deletion (no stored session) is the sign-in state - nothing is started by itself', async () => {

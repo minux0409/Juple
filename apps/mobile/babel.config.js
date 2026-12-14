@@ -14,6 +14,8 @@ module.exports = {
       {
         include: [
           'JUPLE_API_ENV',
+          // 'juple' = Google / Apple sign-in (see src/auth/signInMode.ts); unset = Microsoft Entra.
+          'JUPLE_SIGN_IN',
           'JUPLE_API_BASE_URL',
           'JUPLE_PUBLIC_WEB_HOST',
           'JUPLE_ENTRA_PROD_INSTANCE',

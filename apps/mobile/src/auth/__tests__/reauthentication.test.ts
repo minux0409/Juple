@@ -125,7 +125,7 @@ describe('reauthenticateSameAccount', () => {
     jest.mocked(getCachedIdToken).mockReturnValue(current);
     jest.mocked(authorizeWithEntra).mockResolvedValue({ ...newSession, idToken: meAgain } as never);
 
-    await expect(reauthenticateSameAccount()).resolves.toBe('reauthenticated');
+    await expect(reauthenticateSameAccount('dataExport')).resolves.toBe('reauthenticated');
 
     expect(authorizeWithEntra).toHaveBeenCalledWith({
       prompt: 'login',
@@ -138,7 +138,7 @@ describe('reauthenticateSameAccount', () => {
     jest.mocked(getCachedIdToken).mockReturnValue(null);
     jest.mocked(authorizeWithEntra).mockResolvedValue({ ...newSession, idToken: meAgain } as never);
 
-    await reauthenticateSameAccount();
+    await reauthenticateSameAccount('dataExport');
 
     expect(authorizeWithEntra).toHaveBeenCalledWith({ prompt: 'login', max_age: '300' });
   });
@@ -147,7 +147,7 @@ describe('reauthenticateSameAccount', () => {
     jest.mocked(getCachedIdToken).mockReturnValue(me);
     jest.mocked(authorizeWithEntra).mockResolvedValue({ ...newSession, idToken: meAgain } as never);
 
-    await expect(reauthenticateSameAccount()).resolves.toBe('reauthenticated');
+    await expect(reauthenticateSameAccount('dataExport')).resolves.toBe('reauthenticated');
 
     expect(authorizeWithEntra).toHaveBeenCalledWith({ prompt: 'login', max_age: '300' });
     expect(saveAuthorizedSession).toHaveBeenCalledWith({ ...newSession, idToken: meAgain });
@@ -157,18 +157,18 @@ describe('reauthenticateSameAccount', () => {
     jest.mocked(getCachedIdToken).mockReturnValue(me);
     jest.mocked(authorizeWithEntra).mockResolvedValue({ ...newSession, idToken: someoneElse } as never);
 
-    await expect(reauthenticateSameAccount()).resolves.toBe('differentAccount');
+    await expect(reauthenticateSameAccount('dataExport')).resolves.toBe('differentAccount');
     expect(saveAuthorizedSession).not.toHaveBeenCalled();
   });
 
   it('an unknown current account, or a result without tokens, is not saved either', async () => {
     jest.mocked(getCachedIdToken).mockReturnValue(null);
     jest.mocked(authorizeWithEntra).mockResolvedValue({ ...newSession, idToken: meAgain } as never);
-    await expect(reauthenticateSameAccount()).resolves.toBe('differentAccount');
+    await expect(reauthenticateSameAccount('dataExport')).resolves.toBe('differentAccount');
 
     jest.mocked(getCachedIdToken).mockReturnValue(me);
     jest.mocked(authorizeWithEntra).mockResolvedValue({ accessToken: 'a', idToken: meAgain } as never);
-    await expect(reauthenticateSameAccount()).resolves.toBe('incomplete');
+    await expect(reauthenticateSameAccount('dataExport')).resolves.toBe('incomplete');
 
     expect(saveAuthorizedSession).not.toHaveBeenCalled();
   });
@@ -177,7 +177,7 @@ describe('reauthenticateSameAccount', () => {
     jest.mocked(getCachedIdToken).mockReturnValue(me);
     jest.mocked(authorizeWithEntra).mockRejectedValue(new Error('cancelled'));
 
-    await expect(reauthenticateSameAccount()).rejects.toThrow('cancelled');
+    await expect(reauthenticateSameAccount('dataExport')).rejects.toThrow('cancelled');
     expect(saveAuthorizedSession).not.toHaveBeenCalled();
   });
 });

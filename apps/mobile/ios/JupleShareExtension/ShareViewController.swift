@@ -88,7 +88,12 @@ final class ShareViewController: UIViewController {
     showMessage(ShareStrings.connecting, buttons: [], spinner: true)
     do {
       let token = try await ShareAccessToken.fetch(for: session, urlSession: urlSession)
-      api = JupleShareAPI(baseURL: base, accessToken: token, urlSession: urlSession)
+      let tokenSession = urlSession
+      api = JupleShareAPI(baseURL: base, accessToken: token, urlSession: urlSession) {
+        // Read again: a rotated (version 2) refresh token was written back after the first use.
+        guard let current = ShareSession.load() else { throw ShareAuthError.sessionExpired }
+        return try await ShareAccessToken.fetch(for: current, urlSession: tokenSession)
+      }
     } catch ShareAuthError.sessionExpired {
       showMessage(ShareStrings.sessionExpired, buttons: [(ShareStrings.done, #selector(closeKeepingQueue))])
       return

@@ -66,6 +66,11 @@ describe('iOS Share extension queue (NativeIncomingShareIOS)', () => {
     defaultsUses.forEach(use => expect(use).toMatch(/forKey: (quickSaveKey|appLanguageKey)\)/));
     const session = iosSource('JupleShareExtension/ShareSession.swift');
     expect(session).toMatch(/kSecAttrAccessGroup as String: PendingShareStore\.appGroupIdentifier/);
-    expect(session).not.toMatch(/SecItemAdd|SecItemUpdate|UserDefaults/);
+    // The extension never creates an item; it only writes back the rotated token of its OWN restricted session (version 2), and only
+    // while the item still holds the token it used.
+    expect(session).not.toMatch(/SecItemAdd|UserDefaults/);
+    expect(session.match(/SecItemUpdate/g)).toHaveLength(1);
+    expect(session).toMatch(/if session\.version == 2, let rotated = response\.refreshToken[\s\S]{0,120}ShareSessionStore\.replace\(refreshToken: used, with: rotated\)/);
+    expect(session).toMatch(/guard var payload = read\(\), payload\["refreshToken"\] as\? String == used else \{ return \}/);
   });
 });

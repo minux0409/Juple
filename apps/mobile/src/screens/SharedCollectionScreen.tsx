@@ -9,6 +9,8 @@ import { StackScreenSafeArea } from '../components/StackScreenSafeArea';
 import { ApiError } from '../api/ApiError';
 import { useAuthenticatedApi } from '../api/useAuthenticatedApi';
 import { useAuth } from '../auth/AuthContext';
+import { isJupleSignIn } from '../auth/signInMode';
+import { SocialSignInButtons } from '../auth/SocialSignInButtons';
 import {
   getPublicCollection,
   unlockPublicCollection,
@@ -62,7 +64,7 @@ export function SharedCollectionScreen({ route, navigation }: Props) {
   const [isUnlocking, setIsUnlocking] = useState(false);
   const isUnlockingRef = useRef(false);
 
-  const { isAuthenticated, signIn } = useAuth();
+  const { isAuthenticated, isSigningIn, signIn } = useAuth();
   const authenticatedRequest = useAuthenticatedApi();
 
   // A signed-in Owner / member never sees an add or request dialog: the link opens their normal Collection. Decided before anything else is
@@ -386,14 +388,20 @@ export function SharedCollectionScreen({ route, navigation }: Props) {
     <StackScreenSafeArea testID="shared-collection-entry">
       {!isAuthenticated ? (
         <ConfirmDialog
-          confirmLabel={t('common.confirm')}
+          // Juple sign-in: the two buttons are in the dialog itself (iOS cannot stack a second dialog on this one).
+          confirmLabel={t(isJupleSignIn() ? 'common.cancel' : 'common.confirm')}
           destructive={false}
           message={t('sharedCollection.signInRequired')}
-          onConfirm={() => { signIn().catch(() => undefined); }}
+          onConfirm={isJupleSignIn() ? cancel : () => { signIn().catch(() => undefined); }}
           title={isPublic ? t('sharedCollection.addTitle') : t('sharedCollection.requestTitle')}
           visible
         >
           {profile(false)}
+          {isJupleSignIn() ? (
+            <View style={styles.signInButtons}>
+              <SocialSignInButtons disabled={isSigningIn} onSignIn={provider => { signIn(provider).catch(() => undefined); }} />
+            </View>
+          ) : null}
         </ConfirmDialog>
       ) : isWaiting ? (
         <ConfirmDialog
@@ -447,6 +455,7 @@ export function SharedCollectionScreen({ route, navigation }: Props) {
 }
 
 const styles = themedStyles(() => ({
+  signInButtons: { marginTop: spacing.lg },
   centerContainer: {
     alignItems: 'center',
     flex: 1,

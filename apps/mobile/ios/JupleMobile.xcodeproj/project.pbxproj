@@ -16,6 +16,7 @@
 		7A25896B185B32B273ED2650 /* ShareStyle.swift in Sources */ = {isa = PBXBuildFile; fileRef = B97B0B92F559701C2D5F7307 /* ShareStyle.swift */; };
 		7A2FBE006AAB678274953FB9 /* ShareSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5EA99C8B8AE073764D5B3D0A /* ShareSession.swift */; };
 		81AB9BB82411601600AC10FF /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 81AB9BB72411601600AC10FF /* LaunchScreen.storyboard */; };
+		A7B1C2D3E4F5061728394A5B /* JupleAppleSignInModule.mm in Sources */ = {isa = PBXBuildFile; fileRef = B8C2D3E4F506172839405A6C /* JupleAppleSignInModule.mm */; };
 		87BB2765A92AB1EF342C09EF /* JupleApnsModule.mm in Sources */ = {isa = PBXBuildFile; fileRef = 6AFDF3BEC71BB7DEB995BEEF /* JupleApnsModule.mm */; };
 		919D290C6C08CCEE214CC5E2 /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = 586E3EFCC9B268C46EF74B8F /* Localizable.strings */; };
 		9A1470514F204C6A91E53701 /* JupleNotificationPermissions.mm in Sources */ = {isa = PBXBuildFile; fileRef = 9A1470514F204C6A91E53702 /* JupleNotificationPermissions.mm */; };
@@ -107,6 +108,7 @@
 		5709B34CF0A7D63546082F79 /* Pods-JupleMobile.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-JupleMobile.release.xcconfig"; path = "Target Support Files/Pods-JupleMobile/Pods-JupleMobile.release.xcconfig"; sourceTree = "<group>"; };
 		5AA68C113088FB820087EC42 /* JupleMobile.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; name = JupleMobile.entitlements; path = JupleMobile/JupleMobile.entitlements; sourceTree = "<group>"; };
 		5EA99C8B8AE073764D5B3D0A /* ShareSession.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ShareSession.swift; sourceTree = "<group>"; };
+		B8C2D3E4F506172839405A6C /* JupleAppleSignInModule.mm */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.cpp.objcpp; name = JupleAppleSignInModule.mm; path = JupleMobile/JupleAppleSignInModule.mm; sourceTree = "<group>"; };
 		6AFDF3BEC71BB7DEB995BEEF /* JupleApnsModule.mm */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.cpp.objcpp; name = JupleApnsModule.mm; path = JupleMobile/JupleApnsModule.mm; sourceTree = "<group>"; };
 		761780EC2CA45674006654EE /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AppDelegate.swift; path = JupleMobile/AppDelegate.swift; sourceTree = "<group>"; };
 		7B153E6BCB691DDD62ACFE40 /* ko */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.strings; name = ko; path = ko.lproj/Localizable.strings; sourceTree = "<group>"; };
@@ -157,6 +159,7 @@
 				1EBF9A0B28D516C65619E315 /* SceneDelegate.swift */,
 				9A1470514F204C6A91E53702 /* JupleNotificationPermissions.mm */,
 				5467ACAA806A3161118F682A /* ApnsBridge.swift */,
+				B8C2D3E4F506172839405A6C /* JupleAppleSignInModule.mm */,
 				6AFDF3BEC71BB7DEB995BEEF /* JupleApnsModule.mm */,
 				16685049CE6949FBFB253D15 /* JupleIncomingShareModule.mm */,
 			);
@@ -461,6 +464,7 @@
 				C5D9EAFA4AEF830E41BB208E /* SceneDelegate.swift in Sources */,
 				9A1470514F204C6A91E53701 /* JupleNotificationPermissions.mm in Sources */,
 				E8EA27665444706D076A25A1 /* ApnsBridge.swift in Sources */,
+				A7B1C2D3E4F5061728394A5B /* JupleAppleSignInModule.mm in Sources */,
 				87BB2765A92AB1EF342C09EF /* JupleApnsModule.mm in Sources */,
 				BA5D7AF571ADA645CC6D1915 /* PendingShareStore.swift in Sources */,
 				DE8300551FEE48CC9558FE77 /* JupleIncomingShareModule.mm in Sources */,

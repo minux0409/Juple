@@ -4,6 +4,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type PropsWithChildren,
 } from 'react';
@@ -18,6 +19,9 @@ import {
   SIGN_IN_PARAMETERS,
 } from './entraAuthClient';
 import { decodeIdTokenClaims, extractEmailClaim } from './idTokenClaims';
+import { authorizeWithJuple, endJupleSessionBestEffort, type SocialProvider } from './jupleAuthClient';
+import { canCheckAppleCredential, isAppleCredentialGone, onAppleCredentialRevoked } from './appleCredentialState';
+import { isJupleSignIn } from './signInMode';
 import {
   clearSession,
   getCachedIdToken,
@@ -33,6 +37,7 @@ import {
   FOREGROUND_CHECK_INTERVAL_MS,
 } from './session/sessionValidator';
 import { validateBackendSession } from './authSessionApi';
+import { requestAuthenticatedApi } from '../api/authenticatedApiClient';
 import { bootstrapCurrentUser, type UserBootstrapResult } from './userBootstrapApi';
 import { isUserCancelledSignIn } from './signInErrors';
 import { getDeviceRegionalSettings } from '../device/regionalSettings';
@@ -78,6 +83,43 @@ const SIGNED_OUT_STATE: AuthState = {
 };
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
+
+/** Longest the server sign-out may hold up signing out of the device. */
+const SERVER_SIGN_OUT_LIMIT_MS = 6_000;
+
+/** Juple sessions live on the server until told otherwise. Best effort and bounded - offline never keeps anyone signed in here. */
+async function signOutOfJupleServer(): Promise<void> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  await Promise.race([
+    getValidAccessToken().then(endJupleSessionBestEffort).catch(() => undefined),
+    new Promise<void>(resolve => {
+      timer = setTimeout(resolve, SERVER_SIGN_OUT_LIMIT_MS);
+    }),
+  ]);
+  clearTimeout(timer);
+}
+
+/** A sign-in that ends on the session manager's terms, whichever service ran it. */
+async function authorizeInteractively(parameters: Readonly<Record<string, string>>, provider: SocialProvider | undefined) {
+  if (isJupleSignIn() && provider) {
+    const tokens = await runInteractiveSignIn(() => authorizeWithJuple(provider));
+    return { ...tokens, idToken: undefined as string | undefined, provider };
+  }
+  const result = await runInteractiveSignIn(() => authorizeWithEntra(parameters));
+  if (!result.accessToken) {
+    throw new Error('Entra authorization completed without an access token.');
+  }
+  if (!result.refreshToken) {
+    throw new Error('Entra authorization did not include a refresh token required for session persistence.');
+  }
+  return {
+    accessToken: result.accessToken,
+    accessTokenExpirationDate: result.accessTokenExpirationDate,
+    refreshToken: result.refreshToken,
+    idToken: result.idToken as string | undefined,
+    provider: undefined,
+  };
+}
 
 /** Maps a caught authorization error to a message safe to show without exposing tokens. A cancel shows none (null). */
 function toSafeAuthErrorMessage(caughtError: unknown, t: TFunction): string | null {
@@ -137,7 +179,9 @@ export function AuthProvider({ children }: PropsWithChildren) {
   // Entra rejected the stored sign-in (e.g. the password was reset elsewhere - the session manager has already dropped the tokens):
   // one "다시 로그인이 필요합니다" dialog, however many requests noticed it, with a single 로그인하기 that goes to the sign-in screen.
   const [reauthRequired, setReauthRequired] = useState(false);
-  useEffect(() => onSessionInvalidated(() => setReauthRequired(true)), []);
+  // While the person is signing out, finding the session already over is not news.
+  const isSigningOut = useRef(false);
+  useEffect(() => onSessionInvalidated(() => setReauthRequired(!isSigningOut.current)), []);
 
   const confirmReauthentication = useCallback(async () => {
     // Local only: the stored session (already cleared by the manager - repeated here so nothing can outlive the dialog) and the
@@ -239,7 +283,17 @@ export function AuthProvider({ children }: PropsWithChildren) {
   // While signed in: ask Entra again (a forced refresh) when the app returns to the foreground and every few minutes while it stays
   // there, so a revoked sign-in is noticed before the in-memory access token expires. See session/sessionValidator.ts.
   // Not while an interactive sign-in is on screen: that sign-in is about to replace the session (see runInteractiveSignIn).
-  const [validator] = useState(() => createSessionValidator({ validate: () => (isInteractiveSignInInProgress() ? Promise.resolve() : getValidAccessToken({ forceRefresh: true })) }));
+  // Juple: the server checks revocation on every request, so asking it is enough - no refresh token is rotated just to look.
+  const [validator] = useState(() => createSessionValidator({
+    validate: () => {
+      if (isInteractiveSignInInProgress()) {
+        return Promise.resolve();
+      }
+      return isJupleSignIn()
+        ? requestAuthenticatedApi({ method: 'GET', path: '/api/v1/auth/session' })
+        : getValidAccessToken({ forceRefresh: true });
+    },
+  }));
   const isSignedIn = state.isAuthenticated && !state.isInitializing;
   useEffect(() => {
     if (!isSignedIn) {
@@ -291,7 +345,11 @@ export function AuthProvider({ children }: PropsWithChildren) {
     }
   }, []);
 
-  const signIn = useCallback(async () => {
+  const signIn = useCallback(async (provider?: SocialProvider) => {
+    // Juple has no hosted page that would ask: every caller offers the two buttons itself.
+    if (isJupleSignIn() && !provider) {
+      return;
+    }
     setState(previous =>
       previous.isSigningIn
         ? previous
@@ -299,24 +357,9 @@ export function AuthProvider({ children }: PropsWithChildren) {
     );
 
     try {
-      const result = await runInteractiveSignIn(() => authorizeWithEntra(SIGN_IN_PARAMETERS));
-      if (!result.accessToken) {
-        throw new Error(
-          'Entra authorization completed without an access token.',
-        );
-      }
-      if (!result.refreshToken) {
-        throw new Error(
-          'Entra authorization did not include a refresh token required for session persistence.',
-        );
-      }
+      const result = await authorizeInteractively(SIGN_IN_PARAMETERS, provider);
 
-      await saveAuthorizedSession({
-        accessToken: result.accessToken,
-        accessTokenExpirationDate: result.accessTokenExpirationDate,
-        refreshToken: result.refreshToken,
-        idToken: result.idToken,
-      });
+      await saveAuthorizedSession(result);
 
       setState(previous => ({
         ...previous,
@@ -351,16 +394,12 @@ export function AuthProvider({ children }: PropsWithChildren) {
           // account (e.g. it was just deleted). Creating one is an explicit act: ask for the credentials again. A cancel
           // leaves the app signed out - the old session is dropped first, so nothing stale is kept.
           await clearSession();
-          const confirmed = await runInteractiveSignIn(() => authorizeWithEntra(REAUTHENTICATION_PARAMETERS));
-          if (!confirmed.accessToken || !confirmed.refreshToken) {
-            throw new Error('Entra re-authentication completed without the tokens required for a session.');
+          if (isJupleSignIn()) {
+            // Juple's sign-in was just now, so there is no older browser session to get past by asking again.
+            throw new Error('Account creation was refused after a fresh sign-in.');
           }
-          await saveAuthorizedSession({
-            accessToken: confirmed.accessToken,
-            accessTokenExpirationDate: confirmed.accessTokenExpirationDate,
-            refreshToken: confirmed.refreshToken,
-            idToken: confirmed.idToken,
-          });
+          const confirmed = await authorizeInteractively(REAUTHENTICATION_PARAMETERS, undefined);
+          await saveAuthorizedSession(confirmed);
           bootstrapResult = await bootstrapUserAccount(confirmed.accessToken);
           if (bootstrapResult.status === 'signInRequired') {
             await clearSession();
@@ -393,12 +432,50 @@ export function AuthProvider({ children }: PropsWithChildren) {
   }, [t]);
 
   const signOut = useCallback(async () => {
-    await unregisterCurrentPushDeviceBestEffort();
-    await clearCollectionShortcutsOnLogoutBestEffort();
-    await purgeLegacyCollectionLockSecrets();
-    await clearSession();
-    setSignedOut();
+    isSigningOut.current = true;
+    try {
+      await unregisterCurrentPushDeviceBestEffort();
+      await clearCollectionShortcutsOnLogoutBestEffort();
+      await purgeLegacyCollectionLockSecrets();
+      if (isJupleSignIn()) {
+        await signOutOfJupleServer();
+      }
+      await clearSession();
+      setSignedOut();
+    } finally {
+      isSigningOut.current = false;
+    }
   }, [setSignedOut]);
+
+  // iOS, Sign in with Apple: when the person stopped using Apple with Juple (or deleted their Apple Account), this device signs
+  // out - session, Keychain and Share extension. Only that: the account's data is removed by the server's own handling of Apple's
+  // verified notification, never at a device's word.
+  useEffect(() => {
+    if (!isSignedIn || !canCheckAppleCredential()) {
+      return;
+    }
+    let active = true;
+    const check = async () => {
+      if ((await isAppleCredentialGone()) && active && !isSigningOut.current && !isInteractiveSignInInProgress()) {
+        await signOut();
+      }
+    };
+    const run = () => {
+      check().catch(() => undefined);
+    };
+    run();
+    const appState = AppState.addEventListener('change', next => {
+      if (next === 'active') {
+        run();
+      }
+    });
+    const stopListening = onAppleCredentialRevoked(run);
+    return () => {
+      active = false;
+      appState.remove();
+      stopListening();
+    };
+  }, [isSignedIn, signOut]);
 
   const completeAccountDeletion = useCallback(async () => {
     // The server deletion already succeeded: no local cleanup failure may turn that into anything but the sign-in screen, and nothing
@@ -410,11 +487,19 @@ export function AuthProvider({ children }: PropsWithChildren) {
         // best effort - see above
       }
     };
-    await attempt(unregisterCurrentPushDeviceBestEffort);
-    await attempt(clearCollectionShortcutsOnLogoutBestEffort);
-    await attempt(purgeLegacyCollectionLockSecrets);
-    await attempt(clearSession);
-    setState(SIGNED_OUT_STATE);
+    // The server already ended every session of the deleted account: a refusal met while cleaning up is expected, never a
+    // "your session expired" message.
+    isSigningOut.current = true;
+    try {
+      await attempt(unregisterCurrentPushDeviceBestEffort);
+      await attempt(clearCollectionShortcutsOnLogoutBestEffort);
+      await attempt(purgeLegacyCollectionLockSecrets);
+      await attempt(clearSession);
+      setReauthRequired(false);
+      setState(SIGNED_OUT_STATE);
+    } finally {
+      isSigningOut.current = false;
+    }
   }, []);
 
   // Display-only - re-decoded from the always-fresh module-level cache rather than threaded through

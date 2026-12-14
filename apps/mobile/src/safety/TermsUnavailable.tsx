@@ -5,7 +5,6 @@ import DeviceInfo from 'react-native-device-info';
 import { Pressable } from '../components/Pressable';
 import { colors, minTouchTarget, radii, spacing, themedStyles } from '../theme/tokens';
 import { JupleBrandMark } from '../components/JupleBrandMark';
-import { SubscriptionRights } from './SubscriptionRights';
 import { fetchAppUpdatePolicy } from '../appUpdate/appUpdatePolicyApi';
 import { openStore } from '../appUpdate/openStore';
 
@@ -46,7 +45,6 @@ export function TermsUnavailable({ onRetry, onSignOut }: { readonly onRetry: () 
         <Text style={styles.signOutLabel}>{t('appUpdate.action')}</Text>
       </Pressable>
       {updateFailed ? <Text accessibilityRole="alert" style={styles.message}>{t('appUpdate.openStoreFailed')}</Text> : null}
-      <SubscriptionRights />
     </ScrollView>
   );
 }

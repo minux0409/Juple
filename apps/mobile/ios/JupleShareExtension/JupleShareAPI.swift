@@ -46,13 +46,16 @@ struct ShareUnlockGrant: Decodable {
 /// same client identity headers (src/api/clientIdentityHeaders.ts). Nothing here is logged.
 final class JupleShareAPI {
   private let baseURL: URL
-  private let accessToken: String
+  private var accessToken: String
   private let urlSession: URLSession
+  /// A new access token when the current one stopped working (it lives ten minutes; a review sheet can stay open longer).
+  private let renewAccessToken: () async throws -> String
 
-  init(baseURL: URL, accessToken: String, urlSession: URLSession) {
+  init(baseURL: URL, accessToken: String, urlSession: URLSession, renewAccessToken: @escaping () async throws -> String) {
     self.baseURL = baseURL
     self.accessToken = accessToken
     self.urlSession = urlSession
+    self.renewAccessToken = renewAccessToken
   }
 
   struct SavedEntry: Decodable {
@@ -172,8 +175,15 @@ final class JupleShareAPI {
       request.setValue("application/json", forHTTPHeaderField: "Content-Type")
       request.httpBody = try JSONSerialization.data(withJSONObject: body)
     }
-    let (data, response) = try await urlSession.data(for: request)
-    let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+    var (data, response) = try await urlSession.data(for: request)
+    var status = (response as? HTTPURLResponse)?.statusCode ?? 0
+    // A 401 means the request was not processed, so sending it again with a new token cannot save anything twice.
+    if status == 401, let renewed = try? await renewAccessToken() {
+      accessToken = renewed
+      request.setValue("Bearer \(renewed)", forHTTPHeaderField: "Authorization")
+      (data, response) = try await urlSession.data(for: request)
+      status = (response as? HTTPURLResponse)?.statusCode ?? 0
+    }
     guard (200..<300).contains(status) else {
       let problem = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
       throw ShareAPIError(status: status, code: problem?["code"] as? String)

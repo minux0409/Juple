@@ -3,11 +3,14 @@ import {
   isEntraSessionInvalidError,
   EntraAuthError,
 } from '../entraAuthClient';
+import { refreshJupleSession } from '../jupleAuthClient';
+import { isJupleSignIn } from '../signInMode';
+import { clearShareExtensionSession, ensureJupleShareSession } from '../../share/shareExtensionSession';
 import { AuthSessionError } from './authSessionErrors';
 import { clearAuthSession, loadAuthSession, saveAuthSession } from './authSessionStorage';
 
 /**
- * Owns the Entra auth session lifecycle (in-memory access token cache, secure
+ * Owns the auth session lifecycle - Microsoft Entra, or Juple's own sign-in when the build uses it (see signInMode.ts) (in-memory access token cache, secure
  * refresh-token storage, refresh/single-flight, session invalidation) without
  * depending on React. Callable from any context, including a future
  * Headless JS task with no mounted React tree.
@@ -20,6 +23,8 @@ export interface AuthorizedSession {
   readonly accessTokenExpirationDate: string;
   readonly refreshToken: string;
   readonly idToken?: string;
+  readonly provider?: 'google' | 'apple';
+  readonly appleUserId?: string;
 }
 
 /**
@@ -110,7 +115,14 @@ export async function saveAuthorizedSession(
   await saveAuthSession({
     refreshToken: session.refreshToken,
     idToken: session.idToken,
+    ...(session.provider ? { provider: session.provider } : {}),
+    ...(session.appleUserId ? { appleUserId: session.appleUserId } : {}),
   });
+  if (isJupleSignIn()) {
+    // A new interactive sign-in: whatever the Share extension held belongs to the previous one.
+    await clearShareExtensionSession();
+    ensureJupleShareSession(session.accessToken).catch(() => undefined);
+  }
 }
 
 /**
@@ -169,7 +181,10 @@ async function refreshAccessToken(onStep?: (step: SessionRestoreStep) => void): 
 
     try {
       onStep?.('entraRefresh');
-      const result = await refreshEntraSession(session.refreshToken);
+      const juple = isJupleSignIn();
+      const result: { accessToken: string; accessTokenExpirationDate: string; refreshToken?: string | null; idToken?: string } = juple
+        ? await refreshJupleSession(session.refreshToken, async () => (await loadAuthSession())?.refreshToken ?? null)
+        : await refreshEntraSession(session.refreshToken);
       if (superseded()) {
         return currentSessionToken();
       }
@@ -183,6 +198,8 @@ async function refreshAccessToken(onStep?: (step: SessionRestoreStep) => void): 
         await saveAuthSession({
           refreshToken: result.refreshToken,
           idToken,
+          ...(session.provider ? { provider: session.provider } : {}),
+          ...(session.appleUserId ? { appleUserId: session.appleUserId } : {}),
         });
         if (superseded()) {
           return currentSessionToken();
@@ -191,6 +208,10 @@ async function refreshAccessToken(onStep?: (step: SessionRestoreStep) => void): 
       }
 
       setCachedAccessToken(result.accessToken, result.accessTokenExpirationDate);
+      if (juple) {
+        // Reissues the Share extension's session when it is missing or old (a cheap Keychain read otherwise).
+        ensureJupleShareSession(result.accessToken).catch(() => undefined);
+      }
       return result.accessToken;
     } catch (caughtError) {
       if (superseded()) {
@@ -201,7 +222,9 @@ async function refreshAccessToken(onStep?: (step: SessionRestoreStep) => void): 
         caughtError instanceof EntraAuthError
           ? caughtError.cause
           : caughtError;
-      if (isEntraSessionInvalidError(cause)) {
+      // Juple: a re-authentication ends the previous session on the server before its tokens reach the app. While that sign-in is
+      // still on screen, the old session's end is expected and says nothing about the person being signed out.
+      if (isEntraSessionInvalidError(cause) && !(isJupleSignIn() && isInteractiveSignInInProgress())) {
         await clearSessionInternal();
         notifySessionInvalidated();
       }

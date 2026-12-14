@@ -18,6 +18,8 @@ export interface UserProfile {
   /** Stable identity of the photo - changes exactly when it is replaced or removed. */
   readonly profileImageVersion?: string | null;
   readonly signInMethod?: string | null;
+  /** The address Google / Apple gave at sign-in (an Apple relay address as is); null when none, or for an email account. */
+  readonly signInEmail?: string | null;
 }
 
 /** Mirrors the Backend's UserDisplayName limit (user-perceived characters). */

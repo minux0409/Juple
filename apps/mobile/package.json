@@ -73,6 +73,7 @@
     "ios": {
       "modulesProvider": {
         "NativeApnsIOS": "JupleApnsModule",
+        "NativeAppleSignInIOS": "JupleAppleSignInModule",
         "NativeIncomingShareIOS": "JupleIncomingShareModule"
       }
     }

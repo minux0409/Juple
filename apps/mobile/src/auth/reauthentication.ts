@@ -1,6 +1,9 @@
 import { authorizeWithEntra, REAUTHENTICATION_PARAMETERS } from './entraAuthClient';
+import { authorizeWithJuple, jupleSignInFailure, requestReauthenticationTicket, type SensitiveActionPurpose } from './jupleAuthClient';
+import { loadAuthSession } from './session/authSessionStorage';
+import { isJupleSignIn } from './signInMode';
 import { decodeIdTokenClaims } from './idTokenClaims';
-import { getCachedIdToken, runInteractiveSignIn, saveAuthorizedSession } from './session/authSessionManager';
+import { getCachedIdToken, getValidAccessToken, runInteractiveSignIn, saveAuthorizedSession } from './session/authSessionManager';
 
 /**
  * "Sign in again to confirm it's you" for security-sensitive actions (Settings > 컬렉션 잠금's
@@ -98,7 +101,13 @@ export function buildReauthenticationParameters(
  * account; otherwise nothing is saved and the existing session stays exactly as it was. A cancelled
  * or failed sign-in rejects (EntraAuthError).
  */
-export async function reauthenticateSameAccount(): Promise<ReauthenticationOutcome> {
+export async function reauthenticateSameAccount(
+  purpose: SensitiveActionPurpose | 'passwordReset',
+): Promise<ReauthenticationOutcome> {
+  if (isJupleSignIn()) {
+    // A Google / Apple account has no password of ours to reset.
+    return purpose === 'passwordReset' ? 'incomplete' : reauthenticateWithJuple(purpose);
+  }
   const previousIdToken = getCachedIdToken();
   const result = await runInteractiveSignIn(() => authorizeWithEntra(buildReauthenticationParameters(previousIdToken)));
   if (!result.accessToken || !result.refreshToken) {
@@ -116,6 +125,33 @@ export async function reauthenticateSameAccount(): Promise<ReauthenticationOutco
     });
   } catch (cause) {
     // The sign-in itself succeeded; storing it did not - said apart from a failed sign-in (signInFailureCode 'session_save').
+    throw Object.assign(new Error('The re-authenticated session could not be stored.'), { code: 'session_save', cause });
+  }
+  return 'reauthenticated';
+}
+
+/**
+ * Juple sign-in: the app cannot read its opaque tokens, so the SERVER holds the sign-in to the same Google / Apple account - a
+ * one-time ticket names this session, and another account is refused without creating anything. The same button as at sign-in.
+ */
+async function reauthenticateWithJuple(purpose: SensitiveActionPurpose): Promise<ReauthenticationOutcome> {
+  const provider = (await loadAuthSession())?.provider;
+  if (!provider) {
+    return 'incomplete';
+  }
+  const ticket = await requestReauthenticationTicket(await getValidAccessToken(), purpose);
+  let tokens;
+  try {
+    tokens = await runInteractiveSignIn(() => authorizeWithJuple(provider, ticket));
+  } catch (error) {
+    if (jupleSignInFailure(error) === 'accountMismatch') {
+      return 'differentAccount';
+    }
+    throw error;
+  }
+  try {
+    await saveAuthorizedSession({ ...tokens, provider });
+  } catch (cause) {
     throw Object.assign(new Error('The re-authenticated session could not be stored.'), { code: 'session_save', cause });
   }
   return 'reauthenticated';

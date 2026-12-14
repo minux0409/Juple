@@ -9,6 +9,7 @@ import { getMyProfile, resolveSignInMethod, type SignInMethod, type UserProfile 
 import { useAuthenticatedApi } from '../api/useAuthenticatedApi';
 import { useAuth } from '../auth/AuthContext';
 import { reauthenticateSameAccount } from '../auth/reauthentication';
+import { isJupleSignIn } from '../auth/signInMode';
 import { reauthenticationFailureNotice } from '../auth/signInErrors';
 import { AppModal } from '../components/AppModal';
 import { LoadFailureState } from '../components/LoadFailureState';
@@ -74,6 +75,8 @@ export function AccountManagementScreen() {
   useEffect(() => (reloadToken > 0 ? loadProfile() : undefined), [loadProfile, reloadToken]);
 
   const method = resolveSignInMethod(profile);
+  // Juple's Google / Apple accounts show the address the provider gave (nothing when it gave none) and no word about passwords.
+  const isJupleSocial = isJupleSignIn() && (method === 'google' || method === 'apple');
 
   const [showResetGuide, setShowResetGuide] = useState(false);
 
@@ -89,7 +92,7 @@ export function AccountManagementScreen() {
     setIsSigningIn(true);
     try {
       // A finished sign-in (a reset or not) and an incomplete one both just return here, silently.
-      const outcome = await reauthenticateSameAccount();
+      const outcome = await reauthenticateSameAccount('passwordReset');
       if (outcome === 'differentAccount') {
         // Not a cancellation: the current session was deliberately kept, and the person should know why.
         setNotice(t('settings.collectionLockDifferentAccount'));
@@ -124,7 +127,13 @@ export function AccountManagementScreen() {
                 ) : (
                   <Text style={styles.rowValue}>{t(METHOD_LABEL_KEYS[method])}</Text>
                 )}
-                {method === 'google' || method === 'apple' ? (
+                {isJupleSocial && profile.signInEmail ? (
+                  <View style={styles.socialEmail}>
+                    <Text style={styles.rowDescription}>{t('account.signInEmail')}</Text>
+                    <Text selectable style={[styles.socialEmailValue, ltrTextStyle]} testID="account-sign-in-email">{profile.signInEmail}</Text>
+                  </View>
+                ) : null}
+                {!isJupleSocial && (method === 'google' || method === 'apple') ? (
                   <Text style={styles.rowDescription} testID="account-password-managed-elsewhere">
                     {t(method === 'google' ? 'account.passwordManagedByGoogle' : 'account.passwordManagedByApple')}
                   </Text>
@@ -212,6 +221,9 @@ const styles = themedStyles(() => ({
   emailValue: { color: colors.textSecondary, flex: 1, fontSize: 15, minWidth: 0, textAlign: 'right' },
   rowTitle: { color: colors.textPrimary, fontSize: 15, fontWeight: '600' },
   rowDescription: { color: colors.textSecondary, fontSize: 13, marginTop: 3 },
+  socialEmail: { marginTop: spacing.sm },
+  // A relay address is long: it wraps in full rather than being cut off.
+  socialEmailValue: { color: colors.textPrimary, fontSize: 15, marginTop: 2 },
   divider: { backgroundColor: colors.divider, height: StyleSheet.hairlineWidth, marginHorizontal: spacing.md },
   notice: { color: colors.textSecondary, fontSize: 14, marginTop: spacing.md },
   error: { color: colors.dangerText, fontSize: 14 },

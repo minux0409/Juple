@@ -88,7 +88,7 @@ export function CollectionLockSettingsScreen() {
 
   const signInAgain = async (purpose: SignInPurpose) => {
     try {
-      const outcome = await reauthenticateSameAccount();
+      const outcome = await reauthenticateSameAccount('collectionLockReset');
       if (outcome === 'reauthenticated') {
         setIsReplacingPassword(purpose === 'forgot');
         setDialogMode('new');
