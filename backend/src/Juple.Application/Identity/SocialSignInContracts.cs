@@ -9,7 +9,7 @@ namespace Juple.Application.Identity;
 public sealed record ProviderAuthentication(IdentityProvider Provider, string Subject, string? Email, string? RefreshToken, string ClientId);
 
 /// <summary>The provider round trip failed or its answer could not be trusted. The code is safe to log; it holds no token or claim.</summary>
-public sealed class ExternalSignInException(string code) : Exception("External sign-in failed: " + code)
+public class ExternalSignInException(string code) : Exception("External sign-in failed: " + code)
 {
     public string Code { get; } = code;
 }
@@ -52,6 +52,9 @@ public interface ISocialAccountStore
     Task<SocialAccount?> FindByUserIdAsync(long userId, CancellationToken cancellationToken = default);
 
     Task<SocialAccount?> FindByObjectIdAsync(Guid objectId, CancellationToken cancellationToken = default);
+
+    /// <summary>The provider identity behind a Juple token's subject.</summary>
+    Task<(IdentityProvider Provider, string Subject)?> FindIdentityByObjectIdAsync(Guid objectId, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Signs an existing identity in or creates its account - User, ExternalIdentity, SocialIdentity, trial ledger entry and provider

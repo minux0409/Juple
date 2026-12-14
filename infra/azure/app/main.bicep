@@ -274,11 +274,15 @@ param billingProgramStartAtUtc string = ''
 @description('Internal Juple user ids (numbers) offered the membership purchase BEFORE the program is launched - the App Review demo account, internal testers. Independent of billingProgramEnabled: it starts no trial and restricts nobody. Empty = nobody.')
 param billingPurchasePreviewUserIds array = []
 
-// ---- Juple's own Google / Apple sign-in (Authentication:Juple, see docs/juple-sign-in.md). OFF by default: with jupleSignInEnabled false
+// ---- Juple's own Google / Apple sign-in (Authentication:Juple, see docs/juple-sign-in.md). Disabled by default: with jupleSignInMode 'Disabled'
 // the API gets no sign-in secret and no sign-in setting and behaves exactly as before. Keys and provider secrets are never parameters -
 // they are Azure Key Vault references through the managed identity (vault = billingKeyVaultUri); only their NAMES are parameters.
-@description('Turns on Juple sign-in in the API. Requires billingKeyVaultUri, the settings below and the Key Vault secrets they name. Apply the AddJupleSocialSignIn migration first.')
-param jupleSignInEnabled bool = false
+@description('Who may use Juple sign-in: Disabled (nobody), Pilot (only jupleSignInPilotSubjects) or Enabled (everyone). Anything but Disabled requires billingKeyVaultUri, the settings below and the Key Vault secrets they name, and the sign-in migrations first.')
+@allowed([ 'Disabled', 'Pilot', 'Enabled' ])
+param jupleSignInMode string = 'Disabled'
+
+@description('Pilot mode: test identities as the API reports them ("google:<64 hex>" / "apple:<64 hex>"), never email addresses. Empty admits nobody.')
+param jupleSignInPilotSubjects array = []
 
 @description('The public https origin of the API with a trailing slash (e.g. https://api.juple.co.kr/) - issuer of Juple tokens and base of the provider callbacks.')
 param jupleSignInIssuer string = ''
@@ -573,7 +577,12 @@ var billingEnv = concat(
   purchasePreviewEnv
 )
 
-// ---- Juple sign-in secrets and settings (empty while jupleSignInEnabled is false).
+// ---- Juple sign-in secrets and settings (empty while the mode is Disabled).
+var jupleSignInOn = jupleSignInMode != 'Disabled'
+var jupleSignInPilotEnv = [for (subject, index) in jupleSignInPilotSubjects: {
+  name: 'Authentication__Juple__PilotSubjects__${index}'
+  value: subject
+}]
 var jupleSigningKeySecrets = [for (secretName, index) in jupleSignInSigningKeySecretNames: {
   name: 'juple-auth-signing-key-${index}'
   keyVaultUrl: '${billingKeyVaultUri}secrets/${secretName}'
@@ -619,7 +628,7 @@ var jupleIosRedirectEnv = [for (uri, index) in jupleSignInIosRedirectUris: {
   value: uri
 }]
 
-var jupleSignInSecrets = jupleSignInEnabled
+var jupleSignInSecrets = jupleSignInOn
   ? concat(jupleSigningKeySecrets, jupleEncryptionKeySecrets, jupleProviderTokenKeySecrets, [
       {
         name: 'juple-auth-google-client-secret'
@@ -634,10 +643,11 @@ var jupleSignInSecrets = jupleSignInEnabled
     ])
   : []
 
-var jupleSignInEnv = jupleSignInEnabled
+var jupleSignInEnv = jupleSignInOn
   ? concat(
       [
-        { name: 'Authentication__Juple__Enabled', value: 'true' }
+        // Mode, never the older Enabled flag: an image that does not know Pilot then stays off instead of opening to everyone.
+        { name: 'Authentication__Juple__Mode', value: jupleSignInMode }
         { name: 'Authentication__Juple__Issuer', value: jupleSignInIssuer }
         { name: 'Authentication__Juple__Google__ClientId', value: jupleSignInGoogleClientId }
         { name: 'Authentication__Juple__Google__ClientSecret', secretRef: 'juple-auth-google-client-secret' }
@@ -654,7 +664,8 @@ var jupleSignInEnv = jupleSignInEnabled
       jupleProviderTokenKeyEnv,
       jupleWebRedirectEnv,
       jupleAndroidRedirectEnv,
-      jupleIosRedirectEnv
+      jupleIosRedirectEnv,
+      jupleSignInPilotEnv
     )
   : []
 
@@ -830,7 +841,7 @@ module billingSettingsGuard 'billing-settings-guard.bicep' = if (googleBillingEn
 
 // Fail-closed Juple sign-in (see juple-sign-in-settings-guard.bicep): an incomplete configuration stops the deployment during validation
 // instead of rolling out a revision that cannot start.
-module jupleSignInSettingsGuard 'juple-sign-in-settings-guard.bicep' = if (jupleSignInEnabled) {
+module jupleSignInSettingsGuard 'juple-sign-in-settings-guard.bicep' = if (jupleSignInOn) {
   name: 'juple-${environmentName}-api-juple-sign-in-guard'
   params: {
     billingKeyVaultUri: billingKeyVaultUri

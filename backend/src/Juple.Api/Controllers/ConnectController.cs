@@ -35,6 +35,7 @@ public sealed class ConnectController : ControllerBase
         [FromServices] SocialSignInService signIn,
         [FromServices] JupleAuthOptions options,
         [FromServices] TimeProvider timeProvider,
+        [FromServices] JupleSignInPilot pilot,
         CancellationToken cancellationToken)
     {
         var request = HttpContext.GetOpenIddictServerRequest()!;
@@ -69,6 +70,11 @@ public sealed class ConnectController : ControllerBase
             return Refuse(Errors.AccessDenied, outcome.Failure!);
         }
 
+        if (!await pilot.AllowsAsync(account.ObjectId, cancellationToken))
+        {
+            return Refuse(Errors.AccessDenied, JupleSignInPilot.RefusedCode);
+        }
+
         var principal = JupleTokens.Create(account, timeProvider.GetUtcNow(), request.GetScopes());
         if (outcome.ReplacesSessionId is { } replaced)
         {
@@ -92,6 +98,8 @@ public sealed class ConnectController : ControllerBase
         [FromServices] OpenIddictValidationService validation,
         [FromServices] TimeProvider timeProvider,
         [FromServices] JupleSignInThrottle throttle,
+        [FromServices] JupleSignInPilot pilot,
+        [FromServices] ILogger<ConnectController> logger,
         CancellationToken cancellationToken)
     {
         var request = HttpContext.GetOpenIddictServerRequest()!;
@@ -108,6 +116,17 @@ public sealed class ConnectController : ControllerBase
                 }
 
                 return Refuse(Errors.InvalidGrant, "account_not_found");
+            }
+
+            // Taken off the Pilot list since: this session ends here.
+            if (!await pilot.AllowsAsync(objectId, cancellationToken))
+            {
+                if (long.TryParse(principal.GetAuthorizationId(), out var refused))
+                {
+                    await sessionService.EndAsync(refused, cancellationToken);
+                }
+
+                return Refuse(Errors.InvalidGrant, JupleSignInPilot.RefusedCode);
             }
 
             if (request.IsRefreshTokenGrantType() && principal.GetAuthorizationId() is { } current
@@ -156,6 +175,11 @@ public sealed class ConnectController : ControllerBase
                 (string?)request["juple_reauth"], (string?)request["ui_locales"], (string?)request["juple_tz"], cancellationToken);
             if (outcome.Account is not { } account)
             {
+                if (outcome.PilotRefusedKey is { } key)
+                {
+                    logger.LogWarning("auth.pilot.refused Key={Key}", key);
+                }
+
                 return Refuse(Errors.InvalidGrant, outcome.Failure!);
             }
 
@@ -172,7 +196,7 @@ public sealed class ConnectController : ControllerBase
 
         if (request.GrantType == JupleTokens.ShareSessionGrant)
         {
-            return await ShareSessionAsync(request, accounts, sessionService, sessions, clients, validation, throttle, timeProvider, cancellationToken);
+            return await ShareSessionAsync(request, accounts, sessionService, sessions, clients, validation, throttle, pilot, timeProvider, cancellationToken);
         }
 
         return Refuse(Errors.UnsupportedGrantType, "unsupported_grant_type");
@@ -190,6 +214,7 @@ public sealed class ConnectController : ControllerBase
         IOpenIddictApplicationManager clients,
         OpenIddictValidationService validation,
         JupleSignInThrottle throttle,
+        JupleSignInPilot pilot,
         TimeProvider timeProvider,
         CancellationToken cancellationToken)
     {
@@ -206,7 +231,8 @@ public sealed class ConnectController : ControllerBase
         if (!app.HasScope(JupleTokens.ApiScope) || !app.GetPresenters().Contains(request.ClientId!)
             || !Guid.TryParse(app.GetClaim(Claims.Subject), out var objectId)
             || !long.TryParse(app.GetAuthorizationId(), out var parentSession)
-            || await accounts.FindByObjectIdAsync(objectId, cancellationToken) is not { } account)
+            || await accounts.FindByObjectIdAsync(objectId, cancellationToken) is not { } account
+            || !await pilot.AllowsAsync(objectId, cancellationToken))
         {
             return Refuse(Errors.InvalidGrant, "not_allowed");
         }

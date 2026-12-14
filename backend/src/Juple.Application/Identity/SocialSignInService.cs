@@ -10,10 +10,12 @@ namespace Juple.Application.Identity;
 public sealed record BrowserSignInStart(Uri ProviderUri, long FlowId, string Binder);
 
 /// <summary>Where the browser goes next: back to the app's own authorization request, with a one-time ticket.</summary>
-public sealed record BrowserSignInCallback(string AuthorizeQuery, string Ticket);
+/// <summary>PilotRefusedKey: a Pilot-mode refusal - nothing to resume; the key is shown to the person.</summary>
+public sealed record BrowserSignInCallback(string AuthorizeQuery, string Ticket, string? PilotRefusedKey = null);
 
 /// <summary>Exactly one of Account and Failure is set. ReplacesSessionId: the session a re-authentication supersedes.</summary>
-public sealed record SignInOutcome(SocialAccount? Account, string? Failure, long? ReplacesSessionId, SensitiveAction? Purpose = null);
+public sealed record SignInOutcome(
+    SocialAccount? Account, string? Failure, long? ReplacesSessionId, SensitiveAction? Purpose = null, string? PilotRefusedKey = null);
 
 public static class SignInFailures
 {
@@ -35,6 +37,7 @@ public sealed class SocialSignInService(
     IProviderTokenProtector tokenProtector,
     ITrialIdentityHasher trialHasher,
     BillingOptions billingOptions,
+    JupleSignInPilot pilot,
     TimeProvider timeProvider)
 {
     private static readonly TimeSpan BrowserLifetime = TimeSpan.FromMinutes(10);
@@ -110,6 +113,10 @@ public sealed class SocialSignInService(
                     userId = account.UserId;
                 }
             }
+            catch (PilotAccountRefusedException refused)
+            {
+                return new BrowserSignInCallback(flow.AuthorizeQuery!, string.Empty, refused.PilotKey);
+            }
             catch (ExternalSignInException)
             {
                 failure = SignInFailures.ProviderError;
@@ -178,6 +185,10 @@ public sealed class SocialSignInService(
                 ? new SignInOutcome(null, SignInFailures.AccountMismatch, null)
                 : new SignInOutcome(account, null, reauthentication?.SessionId, reauthentication?.Purpose);
         }
+        catch (PilotAccountRefusedException refused)
+        {
+            return new SignInOutcome(null, JupleSignInPilot.RefusedCode, null, PilotRefusedKey: refused.PilotKey);
+        }
         catch (ExternalSignInException exception)
         {
             return new SignInOutcome(
@@ -227,6 +238,12 @@ public sealed class SocialSignInService(
     private async Task<SocialAccount?> SignInAsync(
         ProviderAuthentication authentication, long? expectedUserId, string? preferredLocale, string? timeZoneId, CancellationToken cancellationToken)
     {
+        // Before anything is written: no account, trial, identity or provider token exists for a refused Pilot sign-in.
+        if (!pilot.Allows(authentication.Provider, authentication.Subject))
+        {
+            throw new PilotAccountRefusedException(JupleSignInPilot.KeyOf(authentication.Provider, authentication.Subject));
+        }
+
         if (expectedUserId is { } expected)
         {
             var existing = await accounts.FindAsync(authentication.Provider, authentication.Subject, cancellationToken);

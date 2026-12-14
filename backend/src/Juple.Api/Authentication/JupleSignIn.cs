@@ -28,6 +28,7 @@ public static class JupleSignIn
         services.AddSingleton<IExternalProviderClient>(provider => provider.GetRequiredService<ExternalProviderClient>());
         services.AddSingleton<IAppleNotificationReader, AppleNotificationReader>();
         services.AddScoped<SocialSignInService>();
+        services.AddScoped<JupleSignInPilot>();
         services.AddHostedService<JupleClientRegistration>();
         services.AddSingleton<JupleOAuthParseCache>();
         services.AddSingleton<JupleSignInThrottle>();
@@ -97,6 +98,14 @@ public static class JupleSignIn
                 // Every request checks that its token and session were not revoked.
                 validation.EnableAuthorizationEntryValidation();
                 validation.EnableTokenEntryValidation();
+                if (options.IsPilot)
+                {
+                    // After every built-in check, so only a genuine, unrevoked token reaches it.
+                    validation.AddEventHandler<OpenIddict.Validation.OpenIddictValidationEvents.ProcessAuthenticationContext>(handler => handler
+                        .UseScopedHandler<JupleSignInPilotTokenGate>()
+                        .SetOrder(int.MaxValue - 100_000));
+                    services.AddScoped<JupleSignInPilotTokenGate>();
+                }
             });
 
         services.AddAuthentication().AddPolicyScheme(CustomerScheme, null, scheme =>

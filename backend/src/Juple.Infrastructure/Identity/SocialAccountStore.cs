@@ -23,6 +23,16 @@ public sealed class SocialAccountStore(JupleDbContext dbContext) : ISocialAccoun
                 external.UserId == social.UserId && external.TenantId == JupleIdentity.TenantId && external.ObjectId == objectId)),
             cancellationToken);
 
+    public async Task<(IdentityProvider Provider, string Subject)?> FindIdentityByObjectIdAsync(Guid objectId, CancellationToken cancellationToken = default)
+    {
+        var found = await (
+            from external in dbContext.ExternalIdentities.AsNoTracking()
+            join social in dbContext.SocialIdentities on external.UserId equals social.UserId
+            where external.TenantId == JupleIdentity.TenantId && external.ObjectId == objectId
+            select new { social.Provider, social.Subject }).FirstOrDefaultAsync(cancellationToken);
+        return found is null ? null : (found.Provider, found.Subject);
+    }
+
     public Task<string?> GetEmailAsync(long userId, CancellationToken cancellationToken = default) =>
         dbContext.SocialIdentities.AsNoTracking().Where(social => social.UserId == userId)
             .Select(social => social.Email).SingleOrDefaultAsync(cancellationToken);

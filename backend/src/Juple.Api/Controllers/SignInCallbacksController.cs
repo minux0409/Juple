@@ -122,6 +122,29 @@ public sealed class SignInCallbacks : ControllerBase
 
     public sealed record AppleNotificationRequest(string? Payload);
 
+    /// <summary>
+    /// Pilot mode: what a not-yet-listed account sees. The key names this provider account for the operator to add; it grants
+    /// nothing by itself. It is hex and a fixed provider name, so nothing here comes from the request.
+    /// </summary>
+    private ContentResult PilotRefusedPage(string key)
+    {
+        Response.Headers.CacheControl = "no-store";
+        return new ContentResult
+        {
+            StatusCode = StatusCodes.Status403Forbidden,
+            ContentType = "text/html; charset=utf-8",
+            Content = $"""
+                <!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+                <meta name="robots" content="noindex"><title>Juple</title>
+                <body style="font-family:system-ui,sans-serif;margin:2rem;line-height:1.6">
+                <p>새 로그인은 아직 테스트 중입니다. 테스터라면 아래 코드를 담당자에게 전달해 주세요.<br>
+                This sign-in is still being tested. Testers: send the code below to your contact.</p>
+                <p style="word-break:break-all"><code>{key}</code></p>
+                </body></html>
+                """,
+        };
+    }
+
     private async Task<IActionResult> CompleteAsync(
         IdentityProvider provider, string? state, string? code, string? error,
         SocialSignInService signIn, JupleAuthOptions options, CancellationToken cancellationToken)
@@ -132,6 +155,12 @@ public sealed class SignInCallbacks : ControllerBase
         {
             // Unknown, expired, replayed or foreign: nothing to resume. Back to the Web sign-in with a plain reason, never a code.
             return Redirect(QueryHelpers.AddQueryString(options.WebRedirectUris[0], "error", SignInFailures.ExpiredRequest));
+        }
+
+        if (result.PilotRefusedKey is { } key)
+        {
+            HttpContext.RequestServices.GetRequiredService<ILogger<SignInCallbacks>>().LogWarning("auth.pilot.refused Key={Key}", key);
+            return PilotRefusedPage(key);
         }
 
         return Redirect($"/connect/authorize{result.AuthorizeQuery}&juple_ticket={Uri.EscapeDataString(result.Ticket)}");

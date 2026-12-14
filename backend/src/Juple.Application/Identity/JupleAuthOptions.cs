@@ -1,5 +1,18 @@
 namespace Juple.Application.Identity;
 
+/// <summary>Who may use Juple's own sign-in. Entra sign-in (existing customers, operators) is not affected by any of these.</summary>
+public enum JupleSignInMode
+{
+    /// <summary>Nobody: the endpoints do not exist and Juple tokens are not accepted.</summary>
+    Disabled,
+
+    /// <summary>Only the listed test identities (<see cref="JupleAuthOptions.PilotSubjects"/>).</summary>
+    Pilot,
+
+    /// <summary>Everyone.</summary>
+    Enabled,
+}
+
 /// <summary>
 /// Juple's own sign-in (Authentication:Juple). OFF by default: nothing is registered and the API behaves as before. When on, every
 /// value below is required - the API refuses to start otherwise, naming the setting and never echoing a value. Keys and secrets
@@ -18,7 +31,25 @@ public sealed class JupleAuthOptions
     /// <summary>How long a failed Apple token revocation is retried before the token is erased (recorded as not revoked).</summary>
     public const int AppleRevocationDeadlineDays = 30;
 
-    public bool Enabled { get; set; }
+    private bool _enabled;
+
+    /// <summary>When set it decides; unset, the older <see cref="Enabled"/> flag means Enabled / Disabled as before.</summary>
+    public JupleSignInMode? Mode { get; set; }
+
+    /// <summary>Whether Juple's sign-in exists at all (Pilot or Enabled).</summary>
+    public bool Enabled
+    {
+        get => Mode is { } mode ? mode != JupleSignInMode.Disabled : _enabled;
+        set => _enabled = value;
+    }
+
+    public bool IsPilot => Mode == JupleSignInMode.Pilot;
+
+    /// <summary>
+    /// Pilot mode only: the test identities, as <see cref="JupleSignInPilot.KeyOf"/> writes them ("google:&lt;64 hex&gt;"). Never an
+    /// email address. Empty = nobody (the way to collect a tester's key, see docs/juple-sign-in.md).
+    /// </summary>
+    public List<string> PilotSubjects { get; set; } = [];
 
     /// <summary>The API's public https origin, e.g. https://api.juple.co.kr/ - issuer of Juple tokens and base of the provider callbacks.</summary>
     public string? Issuer { get; set; }
@@ -104,6 +135,11 @@ public sealed class JupleAuthOptions
         if (!Enabled)
         {
             return null;
+        }
+
+        if (IsPilot && PilotSubjects.Any(entry => !JupleSignInPilot.IsKey(entry)))
+        {
+            return $"{SectionName}:PilotSubjects must hold pilot keys (google:<64 hex> or apple:<64 hex>).";
         }
 
         if (!Uri.TryCreate(Issuer, UriKind.Absolute, out var issuer) || issuer.Scheme != Uri.UriSchemeHttps || issuer.AbsolutePath != "/")

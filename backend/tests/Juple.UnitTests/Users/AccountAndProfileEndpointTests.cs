@@ -325,6 +325,7 @@ public sealed class AccountAndProfileEndpointTests
         public Task<Juple.Application.Identity.SocialAccount?> FindAsync(Juple.Domain.Identity.IdentityProvider provider, string subject, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<Juple.Application.Identity.SocialAccount?> FindByUserIdAsync(long userId, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<Juple.Application.Identity.SocialAccount?> FindByObjectIdAsync(Guid objectId, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<(Juple.Domain.Identity.IdentityProvider Provider, string Subject)?> FindIdentityByObjectIdAsync(Guid objectId, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<Juple.Application.Identity.SocialAccount> SignInAsync(Juple.Application.Identity.SocialSignInData data, CancellationToken cancellationToken) => throw new NotSupportedException();
     }
 

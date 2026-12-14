@@ -1,4 +1,4 @@
-// Resource-less guard for Juple's own sign-in (deployed only when jupleSignInEnabled, see main.bicep): the deployment fails during
+// Resource-less guard for Juple's own sign-in (deployed only when jupleSignInMode is not Disabled, see main.bicep): the deployment fails during
 // validation, before anything changes, when a setting the API cannot start without is missing. Nothing is created or output. Only
 // public identifiers and Key Vault secret NAMES are received - never a key or a secret.
 targetScope = 'resourceGroup'
