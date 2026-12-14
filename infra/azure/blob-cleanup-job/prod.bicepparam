@@ -34,3 +34,8 @@ param entraAccountDeletionTenantId = '9cc10dba-a023-436b-a90b-181829718f38'
 param entraAccountDeletionClientId = '90d45800-2f56-4920-97d7-3323eb1c9372'
 param entraAccountDeletionClientSecretName = 'entra-account-deletion-client-secret-juple'
 param entraAccountDeletionClientSecretFromKeyVault = true
+
+// Apple token revocation retries (Juple sign-in). OFF until the cutover: set true with appleKeyId (the Sign in with Apple key, not the
+// billing key) in the same step that enables jupleSignInEnabled on the API, after the Key Vault secrets exist.
+param appleRevocationEnabled = false
+param appleTeamId = '3N2K257SW3'

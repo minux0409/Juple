@@ -47,12 +47,10 @@ param maxReplicas = 2
 // entitlement is applinks:juple.co.kr.
 param iosAppId = '3N2K257SW3.com.juple.app'
 
-// googlePlayUrl/appStoreUrl/appStoreAppId are deliberately left unassigned - main.bicep's own
-// "" defaults apply (storeConfig.ts/the two .well-known routes already treat "" identically to
-// "unset"). None of these three have a real value yet (no Play/App Store listing - see ../README.md and the root README.md's "Production release signing" section).
-// Add each here individually, with its own real confirmed value, only once it actually exists -
-// never a placeholder, and never dev.bicepparam's own Dev debug-keystore fingerprint (a
-// completely different, Dev-only certificate - see that file's own remarks).
+// The App Store listing is live: the public share page links to it and shows Apple's Smart App Banner. Literals so a redeploy keeps
+// them. googlePlayUrl comes from the deploying shell below.
+param appStoreUrl = 'https://apps.apple.com/kr/app/juple/id6826603114'
+param appStoreAppId = '6826603114'
 
 // Live Foundation/deploy-time values - none of these exist yet either (no Production Foundation
 // has been deployed - see ../README.md). Set the matching environment variable in the deploying
@@ -96,20 +94,21 @@ param googlePlayUrl = readEnvironmentVariable('JUPLE_WEB_PROD_GOOGLE_PLAY_URL', 
 param androidAssetlinksSha256Fingerprints = 'D5:2E:DD:99:E9:EC:7B:7F:38:12:9C:A9:1A:0F:12:9D:FE:CA:A0:6E:65:AF:F1:1B:D0:74:0B:4E:3C:F9:AB:D6'
 
 // Operator details for /privacy, /terms, /account-deletion and the landing page. NO value is committed: they come from the deploying
-// shell (the operator's confirmed details). Empty = left out of the pages (allowed only while launchSettingsRequired is false; the
-// launch deployment requires operator, representative, business number, address, effective date and the privacy officer).
-param legalOperatorName = readEnvironmentVariable('JUPLE_WEB_PROD_LEGAL_OPERATOR_NAME', '')
-param legalRepresentativeName = readEnvironmentVariable('JUPLE_WEB_PROD_LEGAL_REPRESENTATIVE_NAME', '')
-param legalBusinessRegistrationNumber = readEnvironmentVariable('JUPLE_WEB_PROD_LEGAL_BUSINESS_REGISTRATION_NUMBER', '')
+// shell (the operator's confirmed details). They are live on the site, so there is deliberately NO default: a deployment from a shell
+// that lacks one fails (BCP427) instead of silently removing the operator's details from the legal pages. An explicitly empty
+// variable still means "leave the line out". Read the current values from the running Web app before deploying.
+param legalOperatorName = readEnvironmentVariable('JUPLE_WEB_PROD_LEGAL_OPERATOR_NAME')
+param legalRepresentativeName = readEnvironmentVariable('JUPLE_WEB_PROD_LEGAL_REPRESENTATIVE_NAME')
+param legalBusinessRegistrationNumber = readEnvironmentVariable('JUPLE_WEB_PROD_LEGAL_BUSINESS_REGISTRATION_NUMBER')
 // 통신판매업 신고번호: only once one exists (empty = the line is left out).
-param legalEcommerceRegistrationNumber = readEnvironmentVariable('JUPLE_WEB_PROD_LEGAL_ECOMMERCE_REGISTRATION_NUMBER', '')
+param legalEcommerceRegistrationNumber = readEnvironmentVariable('JUPLE_WEB_PROD_LEGAL_ECOMMERCE_REGISTRATION_NUMBER')
 // 통신판매업 신고기관 (e.g. 광진구청), shown next to the report number.
-param legalEcommerceRegistrationAuthority = readEnvironmentVariable('JUPLE_WEB_PROD_LEGAL_ECOMMERCE_REGISTRATION_AUTHORITY', '')
-param legalBusinessAddress = readEnvironmentVariable('JUPLE_WEB_PROD_LEGAL_BUSINESS_ADDRESS', '')
+param legalEcommerceRegistrationAuthority = readEnvironmentVariable('JUPLE_WEB_PROD_LEGAL_ECOMMERCE_REGISTRATION_AUTHORITY')
+param legalBusinessAddress = readEnvironmentVariable('JUPLE_WEB_PROD_LEGAL_BUSINESS_ADDRESS')
 param legalEffectiveDate = readEnvironmentVariable('JUPLE_WEB_PROD_LEGAL_EFFECTIVE_DATE', '')
 // 개인정보 보호책임자 - its mailbox defaults to the confirmed contact mailbox.
-param legalPrivacyOfficerName = readEnvironmentVariable('JUPLE_WEB_PROD_LEGAL_PRIVACY_OFFICER_NAME', '')
-param legalPrivacyOfficerTitle = readEnvironmentVariable('JUPLE_WEB_PROD_LEGAL_PRIVACY_OFFICER_TITLE', '')
+param legalPrivacyOfficerName = readEnvironmentVariable('JUPLE_WEB_PROD_LEGAL_PRIVACY_OFFICER_NAME')
+param legalPrivacyOfficerTitle = readEnvironmentVariable('JUPLE_WEB_PROD_LEGAL_PRIVACY_OFFICER_TITLE')
 
 // The signed-in Juple Web app on Production (activated 2026-10-16): the Production External ID tenant and its "Juple" SPA app
 // registration (11ba52b5-...; SPA redirect URIs https://juple.co.kr/auth/callback and https://juple.co.kr, the Juple API's
@@ -122,6 +121,9 @@ param signedInWebEntraClientId = '11ba52b5-88aa-4e29-bb80-06b23b244b31'
 param signedInWebEntraApiScope = 'api://a61bc80e-2d14-4ff0-9fd7-bc6a63c8e2a0/access_as_user'
 param signedInWebBaseUrl = 'https://juple.co.kr'
 param signedInWebPublicHost = 'juple.co.kr'
+
+// Google / Apple sign-in through the Juple API instead of Entra: OFF until the API has it enabled (docs/juple-sign-in.md).
+param signedInWebJupleSignIn = false
 
 // The full site: "/" is the Juple landing for a signed-out visitor (웹에서 시작하기 -> sign-in) and the app once signed in; the legal
 // pages, the shared-Collection viewer and the app-link files stay public. Public-only mode (apps/web/lib/publicOnly.ts) is off.

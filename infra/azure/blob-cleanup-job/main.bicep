@@ -92,6 +92,19 @@ param entraAccountDeletionClientSecretName string = 'entra-account-deletion-clie
 @description('The deletion client secret as a value (parameter mode, Dev). Leave empty in vault mode. Never committed.')
 param entraAccountDeletionClientSecret string = ''
 
+// Apple token revocation of deleted Juple sign-in accounts (docs/juple-sign-in.md). The API tries it at deletion time; this Job retries
+// what Apple did not accept. Off by default. It needs only the Sign in with Apple key and the keys that open the sealed tokens - not
+// Authentication:Juple:Enabled, so a waiting revocation is still done while sign-in is switched off. Secrets are Key Vault references
+// only (vault = keyVaultUri); the parameters are their NAMES and must be the ones ../app/main.bicep reads.
+@description('Retries waiting Apple token revocations in this Job. Turn on together with (never after) jupleSignInEnabled on the API.')
+param appleRevocationEnabled bool = false
+param appleTeamId string = ''
+param appleKeyId string = ''
+param applePrivateKeySecretName string = 'juple-auth-apple-private-key'
+
+@description('Same objects { id, secretName } as jupleSignInProviderTokenKeys of the API - every key that may have sealed a stored token.')
+param providerTokenKeys array = [ { id: 1, secretName: 'juple-auth-provider-token-key-1' } ]
+
 @description('Smallest Consumption-plan cpu/memory pairing, same as ../app/main.bicep and ../job/main.bicep - listing/deleting a Dev-scale number of Blobs under a handful of pending prefixes needs nothing larger.')
 param containerCpu string = '0.25'
 param containerMemory string = '0.5Gi'
@@ -179,6 +192,56 @@ module entraDeletionSecretParameterGuard '../app/entra-deletion-secret-source-gu
   }
 }
 
+module appleRevocationGuard '../app/apple-revocation-settings-guard.bicep' = if (appleRevocationEnabled) {
+  name: 'juple-${environmentName}-blob-cleanup-job-apple-revocation-guard'
+  params: {
+    #disable-next-line BCP329
+    keyVaultUriProvided: empty(keyVaultUri) ? 0 : 1
+    #disable-next-line BCP329
+    appleTeamIdProvided: empty(appleTeamId) ? 0 : 1
+    #disable-next-line BCP329
+    appleKeyIdProvided: empty(appleKeyId) ? 0 : 1
+    #disable-next-line BCP329
+    providerTokenKeyCount: length(providerTokenKeys)
+  }
+}
+
+var providerTokenKeySecrets = [for (providerKey, index) in providerTokenKeys: {
+  name: 'juple-auth-provider-token-key-${index}'
+  keyVaultUrl: '${keyVaultUri}secrets/${providerKey.secretName}'
+  identity: managedIdentityResourceId
+}]
+var providerTokenKeyIdEnv = [for (providerKey, index) in providerTokenKeys: {
+  name: 'Authentication__Juple__ProviderTokenKeys__${index}__Id'
+  value: string(providerKey.id)
+}]
+var providerTokenKeyEnv = [for (providerKey, index) in providerTokenKeys: {
+  name: 'Authentication__Juple__ProviderTokenKeys__${index}__Key'
+  secretRef: 'juple-auth-provider-token-key-${index}'
+}]
+
+var appleRevocationSecrets = appleRevocationEnabled
+  ? concat(providerTokenKeySecrets, [
+      {
+        name: 'juple-auth-apple-private-key'
+        keyVaultUrl: '${keyVaultUri}secrets/${applePrivateKeySecretName}'
+        identity: managedIdentityResourceId
+      }
+    ])
+  : []
+
+var appleRevocationEnv = appleRevocationEnabled
+  ? concat(
+      [
+        { name: 'Authentication__Juple__Apple__TeamId', value: appleTeamId }
+        { name: 'Authentication__Juple__Apple__KeyId', value: appleKeyId }
+        { name: 'Authentication__Juple__Apple__PrivateKeyPem', secretRef: 'juple-auth-apple-private-key' }
+      ],
+      providerTokenKeyIdEnv,
+      providerTokenKeyEnv
+    )
+  : []
+
 resource blobCleanupJob 'Microsoft.App/jobs@2024-03-01' = {
   name: jobName
   location: location
@@ -219,7 +282,7 @@ resource blobCleanupJob 'Microsoft.App/jobs@2024-03-01' = {
         sqlConnectionStringSecret
       ], entraAccountDeletionEnabled ? [
         entraDeletionClientSecret
-      ] : [])
+      ] : [], appleRevocationSecrets)
     }
     template: {
       containers: [
@@ -277,7 +340,7 @@ resource blobCleanupJob 'Microsoft.App/jobs@2024-03-01' = {
               name: 'EntraAccountDeletion__ClientSecret'
               secretRef: 'entra-deletion-client-secret'
             }
-          ] : [])
+          ] : [], appleRevocationEnv)
         }
       ]
     }

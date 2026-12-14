@@ -36,3 +36,12 @@ param googleBasePlanId = readEnvironmentVariable('JUPLE_APP_PROD_GOOGLE_BASE_PLA
 param googleBasePlanIds = json(readEnvironmentVariable('JUPLE_APP_PROD_GOOGLE_BASE_PLAN_IDS', '[]'))
 param googlePubSubAudience = readEnvironmentVariable('JUPLE_APP_PROD_GOOGLE_PUBSUB_AUDIENCE')
 param googlePushServiceAccountEmail = readEnvironmentVariable('JUPLE_APP_PROD_GOOGLE_PUSH_SERVICE_ACCOUNT_EMAIL')
+
+// Apple App Store billing - ON in Production (the live settings). The product ids, issuer and key id are public identifiers;
+// the private key and the two handle keys are Key Vault secrets referenced by name (main.bicep's default names).
+param appleBillingEnabled = true
+param appleBundleId = 'com.juple.app'
+param appleProductIds = ['com.juple.app.membership.monthly', 'com.juple.app.membership.yearly']
+param appleIssuerId = 'cb27bb31-c1c8-4d08-bb15-09d9d2c1e257'
+param appleKeyId = '49R7C6LZYM'
+param appleAcceptSandbox = true

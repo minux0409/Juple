@@ -1221,3 +1221,18 @@ mojibake가 몇 시간 노출됐다. live 값을 `az` 출력에서 읽어 환경
 secrets through the API's managed identity. None of it has been deployed and no secret value is in any template or parameter file: the operator creates the Key Vault secrets
 (`google-play-service-account`, `google-purchase-token-key`, `google-account-hash-key`, later `trial-identity-hash-key`) at deploy time. The ordered external setup (Google Cloud, Play Console, Azure) is
 `docs/google-play-billing-setup.md` (R39-B2).
+
+## Juple sign-in (Google / Apple - defined, not deployed)
+
+`app/main.bicep` has default-off `jupleSignIn*` parameters and `web/main.bicep` has `signedInWebJupleSignIn`. Keys and provider secrets are Key Vault references (the API's existing vault and managed identity); only secret names are parameters.
+The operator creates these secrets before enabling: `juple-auth-signing-key` (RSA private key, PEM), `juple-auth-encryption-key` and `juple-auth-provider-token-key-1` (Base64, 32 bytes each), `juple-auth-google-client-secret`, `juple-auth-apple-private-key` (the Sign in with Apple `.p8` text).
+Enabling order and rollback: `docs/juple-sign-in.md`.
+
+## 워크로드별 이미지 digest 확인 (배포 전 필수)
+
+PROD의 API 이미지 워크로드들은 서로 다른 digest로 돌고 있을 수 있는데, 대부분의 `prod.bicepparam`이 같은 환경변수 `JUPLE_APP_PROD_IMAGE_DIGEST`를 읽는다. 한 워크로드를 배포하면서 다른 워크로드용으로 설정해 둔 값이 남아 있으면 의도하지 않은 이미지로 바뀐다.
+
+1. 배포할 워크로드마다 `az containerapp show` / `az containerapp job show`로 현재 digest를 읽는다.
+2. 이미지를 바꾸지 않을 배포라면 환경변수에 그 워크로드의 현재 digest를 넣는다. 워크로드를 넘어 재사용하지 않고, 배포 후 변수를 지운다.
+3. `az deployment group what-if`로 image와 env 차이가 의도한 것뿐인지 확인한 뒤 배포한다.
+4. `azure-cost-sync-job`처럼 digest가 파일에 고정된 템플릿은 파일 값이 현재 배포와 같은지 확인한다.

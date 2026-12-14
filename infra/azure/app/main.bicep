@@ -144,6 +144,19 @@ param maxReplicas int = 1
 param containerCpu string = '0.25'
 param containerMemory string = '0.5Gi'
 
+// ---- Admin Web workspace and business expenses (docs/admin-workspace.md). All off by default: nothing is emitted, so an
+// environment that does not set them is unchanged. They are configuration only - no secret.
+@description('AdminWorkspace__Enabled: the Admin Web workspace pages. Needs their migrations applied first.')
+param adminWorkspaceEnabled bool = false
+@description('Expenses__Enabled: business expense records in the Admin Web.')
+param expensesEnabled bool = false
+@description('Expenses__AzureSyncEnabled: import Azure cost rows for the scopes below.')
+param expensesAzureSyncEnabled bool = false
+@description('Expenses__AzureInsightsEnabled: show Azure cost insights for the scopes below.')
+param expensesAzureInsightsEnabled bool = false
+@description('Azure cost scopes as objects { scope: resource group id, environment: name }. Whole-subscription collection is never allowed here.')
+param expensesAzureCostScopes array = []
+
 var containerAppName = 'ca-juple-api-${environmentName}'
 
 // ASPNETCORE_ENVIRONMENT, from environmentName (no separate parameter): "Production" for prod,
@@ -260,6 +273,41 @@ param billingProgramStartAtUtc string = ''
 
 @description('Internal Juple user ids (numbers) offered the membership purchase BEFORE the program is launched - the App Review demo account, internal testers. Independent of billingProgramEnabled: it starts no trial and restricts nobody. Empty = nobody.')
 param billingPurchasePreviewUserIds array = []
+
+// ---- Juple's own Google / Apple sign-in (Authentication:Juple, see docs/juple-sign-in.md). OFF by default: with jupleSignInEnabled false
+// the API gets no sign-in secret and no sign-in setting and behaves exactly as before. Keys and provider secrets are never parameters -
+// they are Azure Key Vault references through the managed identity (vault = billingKeyVaultUri); only their NAMES are parameters.
+@description('Turns on Juple sign-in in the API. Requires billingKeyVaultUri, the settings below and the Key Vault secrets they name. Apply the AddJupleSocialSignIn migration first.')
+param jupleSignInEnabled bool = false
+
+@description('The public https origin of the API with a trailing slash (e.g. https://api.juple.co.kr/) - issuer of Juple tokens and base of the provider callbacks.')
+param jupleSignInIssuer string = ''
+
+@description('Google OAuth client id (Web application type). Not a secret.')
+param jupleSignInGoogleClientId string = ''
+
+@description('Apple Services ID (web sign-in), Team ID and the key id of the Sign in with Apple .p8 key. Not secrets. The native app audience is appleBundleId.')
+param jupleSignInAppleServicesId string = ''
+param jupleSignInAppleTeamId string = ''
+param jupleSignInAppleKeyId string = ''
+
+@description('Allowed redirect URIs of the juple-web / juple-android / juple-ios clients. The origin of each Web URI is also what may use the refresh cookie.')
+param jupleSignInWebRedirectUris array = []
+param jupleSignInAndroidRedirectUris array = []
+param jupleSignInIosRedirectUris array = []
+
+@description('Rate limits use the right-most X-Forwarded-For entry (the one the Container Apps ingress appends) as the caller. Must stay true behind the ingress.')
+param jupleSignInTrustForwardedClientIp bool = true
+
+@description('Key Vault secret NAMES (never values). Signing keys (RSA PEM) and encryption keys (Base64 32 bytes): the FIRST is in use, the rest only read older tokens during a rotation.')
+param jupleSignInSigningKeySecretNames array = [ 'juple-auth-signing-key' ]
+param jupleSignInEncryptionKeySecretNames array = [ 'juple-auth-encryption-key' ]
+
+@description('Keys sealing stored provider refresh tokens, as objects { id: 1..255, secretName } - the FIRST seals. An id is stored with the data: never reuse it for another key.')
+param jupleSignInProviderTokenKeys array = [ { id: 1, secretName: 'juple-auth-provider-token-key-1' } ]
+
+param jupleSignInGoogleClientSecretName string = 'juple-auth-google-client-secret'
+param jupleSignInApplePrivateKeySecretName string = 'juple-auth-apple-private-key'
 
 // Terms of Service consent (UGC safety). Deliberately WITHOUT defaults: the API's own default enforces acceptance, which would make an
 // older installed app that has no Terms screen fail its content writes with 403 the moment a new backend is deployed. Every environment
@@ -525,6 +573,91 @@ var billingEnv = concat(
   purchasePreviewEnv
 )
 
+// ---- Juple sign-in secrets and settings (empty while jupleSignInEnabled is false).
+var jupleSigningKeySecrets = [for (secretName, index) in jupleSignInSigningKeySecretNames: {
+  name: 'juple-auth-signing-key-${index}'
+  keyVaultUrl: '${billingKeyVaultUri}secrets/${secretName}'
+  identity: managedIdentityResourceId
+}]
+var jupleEncryptionKeySecrets = [for (secretName, index) in jupleSignInEncryptionKeySecretNames: {
+  name: 'juple-auth-encryption-key-${index}'
+  keyVaultUrl: '${billingKeyVaultUri}secrets/${secretName}'
+  identity: managedIdentityResourceId
+}]
+var jupleProviderTokenKeySecrets = [for (providerKey, index) in jupleSignInProviderTokenKeys: {
+  name: 'juple-auth-provider-token-key-${index}'
+  keyVaultUrl: '${billingKeyVaultUri}secrets/${providerKey.secretName}'
+  identity: managedIdentityResourceId
+}]
+
+var jupleSigningKeyEnv = [for (secretName, index) in jupleSignInSigningKeySecretNames: {
+  name: 'Authentication__Juple__SigningKeys__${index}'
+  secretRef: 'juple-auth-signing-key-${index}'
+}]
+var jupleEncryptionKeyEnv = [for (secretName, index) in jupleSignInEncryptionKeySecretNames: {
+  name: 'Authentication__Juple__EncryptionKeys__${index}'
+  secretRef: 'juple-auth-encryption-key-${index}'
+}]
+var jupleProviderTokenKeyIdEnv = [for (providerKey, index) in jupleSignInProviderTokenKeys: {
+  name: 'Authentication__Juple__ProviderTokenKeys__${index}__Id'
+  value: string(providerKey.id)
+}]
+var jupleProviderTokenKeyEnv = [for (providerKey, index) in jupleSignInProviderTokenKeys: {
+  name: 'Authentication__Juple__ProviderTokenKeys__${index}__Key'
+  secretRef: 'juple-auth-provider-token-key-${index}'
+}]
+var jupleWebRedirectEnv = [for (uri, index) in jupleSignInWebRedirectUris: {
+  name: 'Authentication__Juple__WebRedirectUris__${index}'
+  value: uri
+}]
+var jupleAndroidRedirectEnv = [for (uri, index) in jupleSignInAndroidRedirectUris: {
+  name: 'Authentication__Juple__AndroidRedirectUris__${index}'
+  value: uri
+}]
+var jupleIosRedirectEnv = [for (uri, index) in jupleSignInIosRedirectUris: {
+  name: 'Authentication__Juple__IosRedirectUris__${index}'
+  value: uri
+}]
+
+var jupleSignInSecrets = jupleSignInEnabled
+  ? concat(jupleSigningKeySecrets, jupleEncryptionKeySecrets, jupleProviderTokenKeySecrets, [
+      {
+        name: 'juple-auth-google-client-secret'
+        keyVaultUrl: '${billingKeyVaultUri}secrets/${jupleSignInGoogleClientSecretName}'
+        identity: managedIdentityResourceId
+      }
+      {
+        name: 'juple-auth-apple-private-key'
+        keyVaultUrl: '${billingKeyVaultUri}secrets/${jupleSignInApplePrivateKeySecretName}'
+        identity: managedIdentityResourceId
+      }
+    ])
+  : []
+
+var jupleSignInEnv = jupleSignInEnabled
+  ? concat(
+      [
+        { name: 'Authentication__Juple__Enabled', value: 'true' }
+        { name: 'Authentication__Juple__Issuer', value: jupleSignInIssuer }
+        { name: 'Authentication__Juple__Google__ClientId', value: jupleSignInGoogleClientId }
+        { name: 'Authentication__Juple__Google__ClientSecret', secretRef: 'juple-auth-google-client-secret' }
+        { name: 'Authentication__Juple__Apple__ServicesId', value: jupleSignInAppleServicesId }
+        { name: 'Authentication__Juple__Apple__BundleId', value: appleBundleId }
+        { name: 'Authentication__Juple__Apple__TeamId', value: jupleSignInAppleTeamId }
+        { name: 'Authentication__Juple__Apple__KeyId', value: jupleSignInAppleKeyId }
+        { name: 'Authentication__Juple__Apple__PrivateKeyPem', secretRef: 'juple-auth-apple-private-key' }
+        { name: 'Authentication__Juple__TrustForwardedClientIp', value: jupleSignInTrustForwardedClientIp ? 'true' : 'false' }
+      ],
+      jupleSigningKeyEnv,
+      jupleEncryptionKeyEnv,
+      jupleProviderTokenKeyIdEnv,
+      jupleProviderTokenKeyEnv,
+      jupleWebRedirectEnv,
+      jupleAndroidRedirectEnv,
+      jupleIosRedirectEnv
+    )
+  : []
+
 var mobileVersionPolicyEnv = concat(
   [
     {
@@ -561,6 +694,19 @@ var mobileVersionPolicyEnv = concat(
         }
       ]
 )
+
+var adminWorkspaceEnv = concat(
+  adminWorkspaceEnabled ? [ { name: 'AdminWorkspace__Enabled', value: 'true' } ] : [],
+  expensesEnabled ? [ { name: 'Expenses__Enabled', value: 'true' } ] : [],
+  expensesAzureSyncEnabled ? [ { name: 'Expenses__AzureSyncEnabled', value: 'true' } ] : [],
+  expensesAzureInsightsEnabled ? [ { name: 'Expenses__AzureInsightsEnabled', value: 'true' } ] : []
+)
+
+var expenseScopeEnv = flatten(map(range(0, length(expensesAzureCostScopes)), index => [
+  { name: 'Expenses__AzureScopes__${index}__Scope', value: expensesAzureCostScopes[index].scope }
+  { name: 'Expenses__AzureScopes__${index}__Environment', value: expensesAzureCostScopes[index].environment }
+  { name: 'Expenses__AzureScopes__${index}__AllowWholeSubscription', value: 'false' }
+]))
 
 var termsEnv = [
   {
@@ -682,6 +828,27 @@ module billingSettingsGuard 'billing-settings-guard.bicep' = if (googleBillingEn
   }
 }
 
+// Fail-closed Juple sign-in (see juple-sign-in-settings-guard.bicep): an incomplete configuration stops the deployment during validation
+// instead of rolling out a revision that cannot start.
+module jupleSignInSettingsGuard 'juple-sign-in-settings-guard.bicep' = if (jupleSignInEnabled) {
+  name: 'juple-${environmentName}-api-juple-sign-in-guard'
+  params: {
+    billingKeyVaultUri: billingKeyVaultUri
+    issuer: jupleSignInIssuer
+    googleClientId: jupleSignInGoogleClientId
+    appleServicesId: jupleSignInAppleServicesId
+    appleBundleId: appleBundleId
+    appleTeamId: jupleSignInAppleTeamId
+    appleKeyId: jupleSignInAppleKeyId
+    signingKeySecretNames: jupleSignInSigningKeySecretNames
+    encryptionKeySecretNames: jupleSignInEncryptionKeySecretNames
+    providerTokenKeys: jupleSignInProviderTokenKeys
+    webRedirectUris: jupleSignInWebRedirectUris
+    androidRedirectUris: jupleSignInAndroidRedirectUris
+    iosRedirectUris: jupleSignInIosRedirectUris
+  }
+}
+
 // The SQL connection string secret: a Key Vault reference (vault mode) or the supplied value (parameter mode).
 // Same secret name in both modes, so the env secretRef below never changes.
 var sqlConnectionStringSecret = sqlConnectionStringFromKeyVault
@@ -769,7 +936,8 @@ resource containerApp 'Microsoft.App/containerApps@2024-03-01' = {
         ],
         apiKeySecrets,
         billingSecrets,
-        entraDeletionSecrets
+        entraDeletionSecrets,
+        jupleSignInSecrets
       )
     }
     template: {
@@ -851,7 +1019,7 @@ resource containerApp 'Microsoft.App/containerApps@2024-03-01' = {
               name: 'PublicWeb__BaseUrl'
               value: publicWebBaseUrl
             }
-          ], authenticatedWebEnv, mobileVersionPolicyEnv, termsEnv, billingEnv, entraDeletionEnv, observabilityEnv, diagnosticsEnv, startupWarmupEnv)
+          ], authenticatedWebEnv, mobileVersionPolicyEnv, termsEnv, billingEnv, entraDeletionEnv, observabilityEnv, diagnosticsEnv, startupWarmupEnv, adminWorkspaceEnv, expenseScopeEnv, jupleSignInEnv)
           probes: [
             {
               type: 'Liveness'

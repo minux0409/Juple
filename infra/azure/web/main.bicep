@@ -89,6 +89,9 @@ param signedInWebEntraApiScope string = ''
 param signedInWebBaseUrl string = ''
 param signedInWebPublicHost string = ''
 
+@description('true = the signed-in Web app signs customers in with Google / Apple through the Juple API (JUPLE_WEB_SIGN_IN) instead of Entra. Turn on only after the API has Juple sign-in enabled with this Web origin in its redirect URIs.')
+param signedInWebJupleSignIn bool = false
+
 @description('Public-only launch mode (apps/web/lib/publicOnly.ts): true sets JUPLE_WEB_PUBLIC_ONLY=true, so the site serves only its public parts - a landing page at /, the legal pages, the shared-Collection viewer and the app-link files - and every other path (the signed-in app) is a 404. For a release without the signed-in Web app (Android-first). Default false = no env var, the full site as before.')
 param publicOnly bool = false
 
@@ -137,6 +140,8 @@ var signedInWebEnvEntries = {
   JUPLE_ENTRA_API_SCOPE: signedInWebEntraApiScope
   JUPLE_WEB_BASE_URL: signedInWebBaseUrl
   JUPLE_PUBLIC_WEB_HOST: signedInWebPublicHost
+  // Customer sign-in with Google / Apple through the Juple API instead of Entra; absent unless switched on.
+  JUPLE_WEB_SIGN_IN: signedInWebJupleSignIn ? 'true' : ''
 }
 var signedInWebEnv = map(filter(items(signedInWebEnvEntries), entry => !empty(entry.value)), entry => {
   name: entry.key

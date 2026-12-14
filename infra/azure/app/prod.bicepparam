@@ -125,20 +125,38 @@ param billingKeyVaultUri = readEnvironmentVariable('JUPLE_APP_PROD_BILLING_KEY_V
 param serviceBusNamespaceFqdn = readEnvironmentVariable('JUPLE_APP_PROD_SERVICE_BUS_NAMESPACE_FQDN')
 param billingEventsServiceBusNamespace = readEnvironmentVariable('JUPLE_APP_PROD_SERVICE_BUS_NAMESPACE_FQDN')
 
-// The subscription program (trial + enforcement) stays OFF: turning it on is a separate, approved
-// launch step (docs/subscription-launch-policy.md) that also needs billingProgramStartAtUtc and the
-// trial-identity-hash-key secret. Stated explicitly so it can never be enabled by omission or by a
-// stray environment variable.
-param billingProgramEnabled = false
+// The subscription program (trial + enforcement) has been ON since 2026-11-27. These are literals so a redeploy can neither
+// switch it off nor move its start (every account's trial window is computed from that instant). The trial hash key is the
+// existing Key Vault secret trial-identity-hash-key - never generate a new one.
+param billingProgramEnabled = true
+param billingProgramStartAtUtc = '2026-11-27T01:00:07Z'
+// The App Review / internal preview account (internal Juple user id).
+param billingPurchasePreviewUserIds = [38]
 
-// Terms consent (main.bicep has no default on purpose - the API code default is to ENFORCE). Production stays OFF: the store build
-// that people have (v25) has no Terms screen, so enforcing would refuse their content writes with 403. Activation order: deploy the
-// new backend with this false -> ship the build with the Terms screen (closed testing) -> confirm it is stable -> make it the
-// minimum supported build (mobileAndroidMinimumSupportedBuild) and confirm older builds are forced to update -> only then true.
-// Age-14 rollout: keep the live version during the compatible backend deployment.
-// Only after age-aware iOS/Android/Web clients are available, activate 2026-10-25 + enforcement together.
-param termsEnforceAcceptance = false
-param termsCurrentVersion = '2026-10-14'
+// Apple App Store billing - ON in Production (the live settings). The product ids, issuer and key id are public identifiers;
+// the private key and the two handle keys are Key Vault secrets referenced by name (main.bicep's default names).
+param appleBillingEnabled = true
+param appleBundleId = 'com.juple.app'
+param appleProductIds = ['com.juple.app.membership.monthly', 'com.juple.app.membership.yearly']
+param appleIssuerId = 'cb27bb31-c1c8-4d08-bb15-09d9d2c1e257'
+param appleKeyId = '49R7C6LZYM'
+param appleAcceptSandbox = true
+
+// Terms consent (main.bicep has no default on purpose). Production ENFORCES the 2026-11-27 terms (in force since that day).
+// Raising the version asks everyone to agree again - change it only together with the published terms.
+param termsEnforceAcceptance = true
+param termsCurrentVersion = '2026-11-27'
+
+// Juple's own Google / Apple sign-in (docs/juple-sign-in.md): OFF. Enabling is a separate, approved step - first the
+// AddJupleSocialSignIn migration and the Key Vault secrets (main.bicep names them), then this flag together with the public ids:
+// jupleSignInGoogleClientId, jupleSignInAppleServicesId, jupleSignInAppleKeyId. Secret values never go into this file.
+param jupleSignInEnabled = false
+param jupleSignInIssuer = 'https://api.juple.co.kr/'
+param jupleSignInAppleTeamId = '3N2K257SW3'
+param jupleSignInWebRedirectUris = ['https://juple.co.kr/auth/juple/callback']
+param jupleSignInAndroidRedirectUris = ['com.juple.app.auth://oauthredirect']
+param jupleSignInIosRedirectUris = ['com.juple.app.auth://oauthredirect']
+param jupleSignInTrustForwardedClientIp = true
 
 // Entra sign-in account deletion (docs/account-deletion-entra.md) - ON since the Production activation round (2026-10-15):
 // app registration "Juple Account Deletion" in the Production External ID tenant (Graph application permission User.ReadWrite.All,
@@ -160,12 +178,26 @@ param entraAccountDeletionClientSecretName = 'entra-account-deletion-client-secr
 //   3. raise mobileAndroidMinimumSupportedBuild only when older builds must stop (forced update: a blocking dialog with no way in).
 // A forced minimum for a build Play is not yet serving would lock users out of the app.
 //   optional update:  latest = 25, minimum = 24     required update:  latest = 25, minimum = 25
-// 24 is the first build that carries this client (23 predates the pre-sign-in check). The latest is 31 (Android Alpha v31), the value
-// the live API has served since that rollout - kept equal here so a redeploy from this file never lowers it.
-param mobileAndroidLatestBuild = 31
+// 24 is the first build that carries this client (23 predates the pre-sign-in check). These equal the live API configuration so a
+// redeploy from this file never lowers them. Builds saved in the Admin Web (admin.MobileVersionPolicies) take precedence over these.
+param mobileAndroidLatestBuild = 33
 param mobileAndroidMinimumSupportedBuild = 24
 param mobileAndroidStoreUrl = 'https://play.google.com/store/apps/details?id=com.juple.app'
-// iOS is not released: mobileIos* stay at main.bicep's own defaults (0 / 0 / empty).
+param mobileIosLatestBuild = 8
+param mobileIosMinimumSupportedBuild = 0
+param mobileIosStoreUrl = 'https://apps.apple.com/kr/app/id6826603114'
+
+// Admin Web workspace and business expenses (live since their rollout). Cost rows come from this resource group only.
+param adminWorkspaceEnabled = true
+param expensesEnabled = true
+param expensesAzureSyncEnabled = true
+param expensesAzureInsightsEnabled = true
+param expensesAzureCostScopes = [
+  { scope: '/subscriptions/37402353-9fc3-4fd7-bc9a-d5d2197b6b6b/resourceGroups/rg-juple-prod', environment: 'PROD' }
+]
+
+// Traffic reaches a replica only after the start-up endpoint says it is ready.
+param readinessProbePath = '/health/ready'
 
 // Application Insights connection string (../monitoring/main.bicep). Optional and currently inert -
 // the backend has no telemetry SDK yet (see docs/production-bring-up.md).
