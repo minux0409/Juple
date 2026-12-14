@@ -84,3 +84,30 @@ Removed immediately: profile, all links/Collections/memos/comments/friends/notif
 ## Official membership trial separation (source prepared, not applied)
 
 The official `billing.MembershipTrialLedger` is independent of historical `billing.TrialLedger`. Both use the existing 24-month-after-trial-end cutoff; cleanup shares one bounded batch budget. No existing record is backfilled/deleted by the additive migration, and this change does not enable a cleanup job. Account deletion retains official email-hash memory separately. After lawful purging, lifetime re-registration recognition is not guaranteed; legal review must reconcile this retention limit with a lifetime-once promise. See `membership-launch-readiness.md`.
+
+## Google / Apple sign-in data (Authentication:Juple, not yet enabled)
+
+| Data | Why | Removed |
+| --- | --- | --- |
+| `identity.SocialIdentities`: provider, the provider's subject, the sign-in email if the provider gave a verified one, dates | signing in; the email is only shown in account settings | with the account |
+| `identity.ProviderTokens`: Apple refresh token, sealed (AES-256-GCM) | revoking Juple's access at Apple when the account is deleted | erased once Apple accepts the revocation; after 30 days without success erased and the row kept 90 days as "abandoned" |
+| `identity.OAuthSessions` / `OAuthTokens`: Juple's own sessions | keeping the person signed in | with the account; otherwise by the retention Job after expiry |
+| `identity.AuthFlows`: hashes of one-time sign-in values | completing one sign-in (minutes) | by the retention Job one day after expiry |
+| `billing.MembershipTrialLedger`: `HMAC(key, "juple-trial-social-v1|provider|subject")` + trial window | the same Google / Apple account cannot start a second free trial by deleting and signing up again | the ledger's existing rule: 24 months after the trial ended |
+| The account and all its data, on Apple's `consent-revoked` / `account-deleted` notification | Apple's account-deletion requirement (TN3194) | at once, like an account deletion by the person; the trial hash below stays |
+| `identity.ProviderEvents`: provider, event id, type, dates | an Apple notification is applied once | retention Job, 90 days |
+| `admin.MemberDeletionRequests`: internal user and operator ids, ticket reference, code hash, dates | proof that a manual deletion of an email member was requested and confirmed | **no automatic removal - [REVIEW REQUIRED] period**; holds no email or name |
+
+**Legal / policy review items (not decided here):**
+
+1. Whether keeping the trial hash for 24 months is compatible with Apple's "delete all user-related account data" when the account is deleted because of a revocation.
+2. Whether a hash of the Google / Apple identifier is personal data.
+3. Its purpose and legal basis.
+4. Whether 24 months is proportionate.
+5. The 90-day period of Apple notification records.
+6. The 90-day period of abandoned revocations.
+7. The period of the earlier members' deletion request records (none today).
+
+- No email, name or raw subject is in the ledger. A keyed hash is not claimed to be anonymous; the legal basis and the privacy-policy wording are **[REVIEW REQUIRED]**, like the existing ledger entry.
+- Limits, stated plainly: another Google or Apple account gets its own trial, and after the 24 months the same account does too.
+- Existing Entra members who sign up again with Google / Apple get a new trial once (decision for this transition): the old and new ledger keys are deliberately unrelated, and nothing matches them by email.
