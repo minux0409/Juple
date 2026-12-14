@@ -1,5 +1,5 @@
 import ReactTestRenderer, { act } from 'react-test-renderer';
-import { KeyboardAvoidingView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Keyboard, KeyboardAvoidingView, Platform, StyleSheet, Text, TextInput, View } from 'react-native';
 import { KeyboardSafeView } from '../KeyboardSafeView';
 
 /**
@@ -7,6 +7,8 @@ import { KeyboardSafeView } from '../KeyboardSafeView';
  * (see the round's device checklist for the real behavior on Samsung Android 16 and Android 8.1).
  */
 describe('KeyboardSafeView', () => {
+  afterEach(() => jest.restoreAllMocks());
+
   const render = (element: React.ReactElement) => {
     let renderer!: ReactTestRenderer.ReactTestRenderer;
     act(() => {
@@ -15,7 +17,8 @@ describe('KeyboardSafeView', () => {
     return renderer;
   };
 
-  it('avoids the keyboard with padding (works on every Android API level, API 27 included, and on iOS)', () => {
+  it('avoids the keyboard with padding on Android (every API level, API 27 included)', () => {
+    jest.replaceProperty(Platform, 'OS', 'android');
     const renderer = render(<KeyboardSafeView><TextInput /></KeyboardSafeView>);
 
     const avoiding = renderer.root.findByType(KeyboardAvoidingView);
@@ -23,6 +26,25 @@ describe('KeyboardSafeView', () => {
     expect(avoiding.props.enabled).toBe(true);
     expect(StyleSheet.flatten(avoiding.props.style)).toMatchObject({ flex: 1 });
     expect(renderer.root.findAllByType(TextInput)).toHaveLength(1);
+  });
+
+  it('on iOS avoids only a keyboard with a real height (folding iPhone Duo posts zero-height ones)', () => {
+    jest.replaceProperty(Platform, 'OS', 'ios');
+    const listeners = new Map<string, (event: { endCoordinates: { height: number } }) => void>();
+    jest.spyOn(Keyboard, 'addListener').mockImplementation(((name: string, listener: (event: { endCoordinates: { height: number } }) => void) => {
+      listeners.set(name, listener);
+      return { remove: () => listeners.delete(name) };
+    }) as never);
+    const renderer = render(<KeyboardSafeView><TextInput /></KeyboardSafeView>);
+    const avoidanceEnabled = () => renderer.root.findByType(KeyboardAvoidingView).props.enabled;
+
+    expect(avoidanceEnabled()).toBe(false);
+    act(() => listeners.get('keyboardWillShow')?.({ endCoordinates: { height: 0 } }));
+    expect(avoidanceEnabled()).toBe(false);
+    act(() => listeners.get('keyboardWillShow')?.({ endCoordinates: { height: 300 } }));
+    expect(avoidanceEnabled()).toBe(true);
+    act(() => listeners.get('keyboardWillHide')?.({ endCoordinates: { height: 0 } }));
+    expect(avoidanceEnabled()).toBe(false);
   });
 
   it('keeps the container\'s own style (padding, alignment) on an inner view, because the padding avoidance replaces the outer view\'s bottom padding', () => {

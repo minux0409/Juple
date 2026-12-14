@@ -22,7 +22,7 @@ describe('every screen error mapper honours the handled subscription refusal', (
     const pattern = /function (get\w*Error\w*Message)\(\s*error: unknown[^{]*?\)\s*:\s*string\s*\{/g;
     let match: RegExpExecArray | null = pattern.exec(text);
     while (match) {
-      mappers.push({ file: file.slice(SRC.length + 1), name: match[1], body: text.slice(match.index + match[0].length, match.index + match[0].length + 160) });
+      mappers.push({ file: file.slice(SRC.length + 1), name: match[1], body: text.slice(match.index + match[0].length, match.index + match[0].length + 400) });
       match = pattern.exec(text);
     }
   }
@@ -33,7 +33,8 @@ describe('every screen error mapper honours the handled subscription refusal', (
 
   it('each one starts with the shared guard, so a new mapper cannot forget it', () => {
     const missing = mappers
-      .filter(mapper => !/^\s*if \(isHandledSubscriptionRefusal\(error\)\) \{\s*return '';/.test(mapper.body))
+      // Comments may precede the guard, and it may also cover the Terms refusal; it must still be the first statement.
+      .filter(mapper => !/^\s*(?:\/\/[^\n]*\n\s*)*if \(isHandledSubscriptionRefusal\(error\)(?: \|\| isTermsRequiredError\(error\))?\) \{\s*return '';/.test(mapper.body))
       .map(mapper => `${mapper.file}: ${mapper.name}`);
     expect(missing).toEqual([]);
   });

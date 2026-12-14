@@ -409,17 +409,18 @@ describe('CategoryPickerModal responsive Grid (phone 4; a tablet sizes its colum
     const columns = () => renderer.root.findByType(FlatList).props.numColumns;
     const tileBasis = () => StyleSheet.flatten(renderer.root.findByProps({ accessibilityLabel: 'Groceries' }).props.style).flexBasis;
     expect(columns()).toBe(4);
-    expect(tileBasis()).toBe('25%');
+    // A number, not a percentage: (window - the sheet's 24dp padding on each side) / columns (see layout/gridRowWidth).
+    expect(tileBasis()).toBe((411 - 48) / 4);
 
     setWindow(891, 411); // phone landscape: still a phone
     expect(columns()).toBe(4);
     setWindow(600, 960);
     expect(columns()).toBe(5);
-    expect(tileBasis()).toBe('20%');
-    // The sheet stops at 640dp, so a 10in landscape window gets the same 5 tiles - not 8 specks.
+    expect(tileBasis()).toBe((600 - 48) / 5);
+    // Columns are counted as for a 640dp sheet, so a 10in landscape window gets the same 5 tiles - not 8 specks - each a fifth of the row.
     setWindow(1280, 800);
     expect(columns()).toBe(5);
-    expect(tileBasis()).toBe('20%');
+    expect(tileBasis()).toBe((1280 - 48) / 5);
     expect(renderer.root.findByProps({ accessibilityLabel: 'Travel' })).toBeTruthy();
     act(() => renderer.unmount()); // before afterEach changes the width again
   });
