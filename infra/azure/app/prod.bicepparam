@@ -149,12 +149,17 @@ param termsCurrentVersion = '2026-11-27'
 
 // Juple's own Google / Apple sign-in (docs/juple-sign-in.md): OFF. Enabling is a separate, approved step - first the
 // AddJupleSocialSignIn migration and the Key Vault secrets (main.bicep names them), then this flag together with the public ids:
-// jupleSignInGoogleClientId, jupleSignInAppleServicesId, jupleSignInAppleKeyId. Secret values never go into this file.
+// jupleSignInGoogleClientId, jupleSignInAppleServicesId, jupleSignInAppleKeyId (public identifiers, registered below; inert while
+// the mode is Disabled). Secret values never go into this file.
 param jupleSignInMode = 'Disabled'
 // 'Pilot' admits only these; keys come from the refusal page of the tester's own sign-in (docs/juple-sign-in.md, Pilot mode).
 param jupleSignInPilotSubjects = []
 param jupleSignInIssuer = 'https://api.juple.co.kr/'
+param jupleSignInGoogleClientId = '112483990517-sv935f08j7hrlb3gbrmudh811uqr3grq.apps.googleusercontent.com'
+param jupleSignInAppleServicesId = 'com.juple.app.signin'
 param jupleSignInAppleTeamId = '3N2K257SW3'
+// The Sign in with Apple key, not the billing key (appleKeyId above).
+param jupleSignInAppleKeyId = 'PUF553L3HG'
 param jupleSignInWebRedirectUris = ['https://juple.co.kr/auth/juple/callback']
 param jupleSignInAndroidRedirectUris = ['com.juple.app.auth://oauthredirect']
 param jupleSignInIosRedirectUris = ['com.juple.app.auth://oauthredirect']
