@@ -49,9 +49,16 @@ public sealed class AppleNotificationStore(
                 return AppleNotificationOutcomes.Duplicate;
             }
 
-            (outcome, deletion) = await ApplyToAccountAsync(notification, authorization, cancellationToken);
-            dbContext.ProviderEvents.Add(new ProviderEvent(
-                IdentityProvider.Apple, notification.EventId, notification.Type, notification.EventAtUtc, receivedAtUtc, outcome));
+            long? reviewUserId;
+            (outcome, deletion, reviewUserId) = await ApplyToAccountAsync(notification, authorization, cancellationToken);
+            var handled = new ProviderEvent(
+                IdentityProvider.Apple, notification.EventId, notification.Type, notification.EventAtUtc, receivedAtUtc, outcome);
+            if (reviewUserId is { } userToReview)
+            {
+                handled.RequireReview(userToReview);
+            }
+
+            dbContext.ProviderEvents.Add(handled);
             await dbContext.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
         }
@@ -123,33 +130,33 @@ public sealed class AppleNotificationStore(
         return new Checked(social.LastSignInAtUtc, state);
     }
 
-    private async Task<(string Outcome, AccountDeletionResult? Deletion)> ApplyToAccountAsync(
+    private async Task<(string Outcome, AccountDeletionResult? Deletion, long? ReviewUserId)> ApplyToAccountAsync(
         AppleNotification notification, Checked? authorization, CancellationToken cancellationToken)
     {
         var deleted = notification.Type is AppleNotificationTypes.AccountDeleted or AppleNotificationTypes.AccountDelete;
         var email = notification.Type is AppleNotificationTypes.EmailDisabled or AppleNotificationTypes.EmailEnabled;
         if (!deleted && !email && notification.Type != AppleNotificationTypes.ConsentRevoked)
         {
-            return (AppleNotificationOutcomes.Ignored, null);
+            return (AppleNotificationOutcomes.Ignored, null, null);
         }
 
         var social = await Identity(notification).SingleOrDefaultAsync(cancellationToken);
         if (social is null)
         {
-            return (AppleNotificationOutcomes.UnknownAccount, null);
+            return (AppleNotificationOutcomes.UnknownAccount, null, null);
         }
 
         if (email)
         {
             return (social.TryRecordEmailForwarding(notification.Type == AppleNotificationTypes.EmailDisabled, notification.EventAtUtc)
                 ? AppleNotificationOutcomes.EmailForwardingUpdated
-                : AppleNotificationOutcomes.Stale, null);
+                : AppleNotificationOutcomes.Stale, null, null);
         }
 
         // An account made after the event is another account of the same person: the event was about the one they had before.
         if (notification.EventAtUtc < social.CreatedAtUtc)
         {
-            return (AppleNotificationOutcomes.Stale, null);
+            return (AppleNotificationOutcomes.Stale, null, null);
         }
 
         if (!deleted && SignedInSince(social, notification))
@@ -163,13 +170,13 @@ public sealed class AppleNotificationStore(
 
             if (authorization.State == AppleAuthorizationState.Valid)
             {
-                return (AppleNotificationOutcomes.Stale, null);
+                return (AppleNotificationOutcomes.Stale, null, null);
             }
 
             if (authorization.State is null)
             {
                 await EndSessionsAsync(social.UserId, cancellationToken);
-                return (AppleNotificationOutcomes.ReviewRequired, null);
+                return (AppleNotificationOutcomes.ReviewRequired, null, social.UserId);
             }
         }
 
@@ -183,13 +190,13 @@ public sealed class AppleNotificationStore(
                 social.RecordProviderAccountDeleted(notification.EventAtUtc);
             }
 
-            return (AppleNotificationOutcomes.OperatorProtected, null);
+            return (AppleNotificationOutcomes.OperatorProtected, null, social.UserId);
         }
 
         var userId = social.UserId;
         // The deletion removes the rows with set-based statements: nothing tracked may be written back afterwards.
         dbContext.ChangeTracker.Clear();
-        return (AppleNotificationOutcomes.AccountDeleted, await accountDeletion.DeleteDataAsync(userId, cancellationToken));
+        return (AppleNotificationOutcomes.AccountDeleted, await accountDeletion.DeleteDataAsync(userId, cancellationToken), null);
     }
 
     private async Task EndSessionsAsync(long userId, CancellationToken cancellationToken)

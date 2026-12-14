@@ -63,7 +63,11 @@ function Users() {
   return (
     <div className="v2-users">
       <PageTitle eyebrow="사용자" title="사용자" />
-      {me.role === 'Owner' ? <p><Link href="/users/member-deletion">기존 회원 삭제 요청</Link></p> : null}
+      {me.role === 'Owner' ? (
+        <p>
+          <Link href="/users/member-deletion">기존 회원 삭제 요청</Link> · <Link href="/users/apple-reviews">Apple 알림 확인</Link>
+        </p>
+      ) : null}
       <Panel className="v2-users-list">
         <form
           className="v2-toolbar"

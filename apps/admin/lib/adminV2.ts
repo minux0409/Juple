@@ -781,7 +781,25 @@ export function memberDeletionMail(started: Pick<MemberDeletionStarted, 'verific
   ].join('\n\n');
 }
 
+/** An Apple notification waiting for an operator: the Juple ID, what arrived and when - nothing from Apple's payload. */
+export interface AppleReview {
+  readonly id: number;
+  readonly jupleId: string;
+  readonly type: string;
+  readonly outcome: string;
+  readonly eventAtUtc: string;
+  readonly receivedAtUtc: string;
+}
+
+export function appleReviewGuidance(outcome: string): string {
+  return outcome === 'operatorProtected'
+    ? '관리자 계정이라 자동 삭제하지 않았습니다. 해당 관리자에게 직접 확인하세요.'
+    : '연결 해제를 Apple에 확인할 수 없어 세션만 종료했습니다. 본인이 다시 로그인하면 자동으로 닫힙니다. 삭제를 원한다는 본인 요청 없이는 삭제하지 마세요.';
+}
+
 export const v2Paths = {
+  appleReviews: '/api/v1/admin/apple-reviews',
+  appleReviewResolve: (id: number) => `/api/v1/admin/apple-reviews/${id}/resolve`,
   memberDeletions: '/api/v1/admin/member-deletions',
   memberDeletionConfirm: (requestId: number) => `/api/v1/admin/member-deletions/${requestId}/confirm`,
   kpis: '/api/v1/admin/dashboard/kpis',

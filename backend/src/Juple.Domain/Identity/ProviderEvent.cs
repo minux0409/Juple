@@ -9,6 +9,7 @@ public sealed class ProviderEvent
     public const int EventIdMaxLength = 128;
     public const int TypeMaxLength = 32;
     public const int OutcomeMaxLength = 32;
+    public const int ResolutionMaxLength = 32;
 
     private ProviderEvent()
     {
@@ -37,4 +38,16 @@ public sealed class ProviderEvent
     public DateTimeOffset ReceivedAtUtc { get; private set; }
 
     public string Outcome { get; private set; } = null!;
+
+    /// <summary>
+    /// Set when the notification needs a person to look at it: the internal id of the account (never an Apple subject). Cleared when
+    /// that account is deleted. A review is open while this is set and <see cref="ReviewResolvedAtUtc"/> is null.
+    /// </summary>
+    public long? ReviewUserId { get; private set; }
+
+    public DateTimeOffset? ReviewResolvedAtUtc { get; private set; }
+
+    public string? ReviewResolution { get; private set; }
+
+    public void RequireReview(long userId) => ReviewUserId = userId;
 }

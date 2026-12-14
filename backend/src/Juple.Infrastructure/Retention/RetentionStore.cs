@@ -69,7 +69,10 @@ public sealed class RetentionStore(JupleDbContext dbContext) : IRetentionStore
 
     public async Task<int> DeleteProviderEventsAsync(DateTimeOffset receivedBeforeUtc, int batchSize, CancellationToken cancellationToken = default)
     {
-        var ids = await dbContext.ProviderEvents.AsNoTracking().Where(providerEvent => providerEvent.ReceivedAtUtc < receivedBeforeUtc)
+        // A notification still waiting for an operator is kept, however old.
+        var ids = await dbContext.ProviderEvents.AsNoTracking()
+            .Where(providerEvent => providerEvent.ReceivedAtUtc < receivedBeforeUtc
+                && (providerEvent.ReviewUserId == null || providerEvent.ReviewResolvedAtUtc != null))
             .OrderBy(providerEvent => providerEvent.ReceivedAtUtc).Select(providerEvent => providerEvent.Id).Take(batchSize).ToListAsync(cancellationToken);
         return ids.Count == 0 ? 0 : await dbContext.ProviderEvents.Where(providerEvent => ids.Contains(providerEvent.Id)).ExecuteDeleteAsync(cancellationToken);
     }

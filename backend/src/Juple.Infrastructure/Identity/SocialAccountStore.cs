@@ -77,6 +77,12 @@ public sealed class SocialAccountStore(JupleDbContext dbContext) : ISocialAccoun
                 .Select(external => external.ObjectId)
                 .SingleAsync(cancellationToken);
             social.RecordSignIn(data.Email, data.NowUtc);
+            // The person has signed in again, so a notification waiting for a look no longer needs one.
+            await dbContext.ProviderEvents
+                .Where(seen => seen.Provider == data.Provider && seen.ReviewUserId == social.UserId && seen.ReviewResolvedAtUtc == null)
+                .ExecuteUpdateAsync(setters => setters
+                    .SetProperty(seen => seen.ReviewResolvedAtUtc, data.NowUtc)
+                    .SetProperty(seen => seen.ReviewResolution, ProviderReviewResolutions.SignedInAgain), cancellationToken);
         }
 
         if (data.SealedRefreshToken is { } sealedToken)

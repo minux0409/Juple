@@ -396,6 +396,12 @@ public sealed class AccountDeletionStore(JupleDbContext dbContext, TimeProvider?
                     .SetProperty(token => token.RevocationRequestedAtUtc, nowUtc), cancellationToken);
         }
 
+        // A handled notification keeps no link to a deleted account.
+        await dbContext.ProviderEvents.Where(seen => seen.ReviewUserId == userId)
+            .ExecuteUpdateAsync(setters => setters
+                .SetProperty(seen => seen.ReviewUserId, (long?)null)
+                .SetProperty(seen => seen.ReviewResolvedAtUtc, seen => seen.ReviewResolvedAtUtc ?? nowUtc)
+                .SetProperty(seen => seen.ReviewResolution, seen => seen.ReviewResolution ?? ProviderReviewResolutions.AccountDeleted), cancellationToken);
         await dbContext.AuthFlows.Where(flow => flow.UserId == userId || flow.ResultUserId == userId).ExecuteDeleteAsync(cancellationToken);
         await dbContext.SocialIdentities.Where(identity => identity.UserId == userId).ExecuteDeleteAsync(cancellationToken);
         return (revocationIds, social?.Provider == IdentityProvider.Apple);

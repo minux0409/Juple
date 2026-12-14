@@ -80,6 +80,9 @@ public sealed class ProviderEventConfiguration : IEntityTypeConfiguration<Provid
         builder.Property(providerEvent => providerEvent.Outcome).HasMaxLength(ProviderEvent.OutcomeMaxLength).IsRequired();
         builder.HasIndex(providerEvent => new { providerEvent.Provider, providerEvent.EventId }).IsUnique().HasDatabaseName("UX_ProviderEvents_Provider_EventId");
         builder.HasIndex(providerEvent => providerEvent.ReceivedAtUtc).HasDatabaseName("IX_ProviderEvents_ReceivedAtUtc");
+        builder.Property(providerEvent => providerEvent.ReviewResolution).HasMaxLength(ProviderEvent.ResolutionMaxLength);
+        builder.HasIndex(providerEvent => providerEvent.ReviewUserId)
+            .HasFilter("[ReviewUserId] IS NOT NULL").HasDatabaseName("IX_ProviderEvents_ReviewUserId");
     }
 }
 

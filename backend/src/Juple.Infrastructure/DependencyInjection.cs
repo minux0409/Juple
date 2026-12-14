@@ -79,6 +79,7 @@ public static class DependencyInjection
         services.AddScoped<Juple.Application.Identity.SensitiveActionProofs>();
         services.AddScoped<Juple.Application.Admin.IMemberDeletionStore, Juple.Infrastructure.Admin.MemberDeletionStore>();
         services.AddScoped<Juple.Application.Admin.AdminMemberDeletionService>();
+        services.AddScoped<Juple.Application.Admin.IAppleReviewStore, Juple.Infrastructure.Admin.AppleReviewStore>();
         services.AddScoped<Juple.Application.Billing.IEntitlementStore, Juple.Infrastructure.Billing.EntitlementStore>();
         services.AddScoped<Juple.Infrastructure.Billing.MembershipGrantStore>();
         services.AddScoped<Juple.Application.Billing.IMembershipGrantReader>(sp => sp.GetRequiredService<Juple.Infrastructure.Billing.MembershipGrantStore>());

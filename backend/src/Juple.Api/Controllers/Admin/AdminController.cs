@@ -98,6 +98,29 @@ public sealed class AdminController(
 
     public sealed record ConfirmMemberDeletionRequest(string? VerificationCode, string? ConfirmJupleId, bool Confirm);
 
+    /// <summary>
+    /// Verified Apple notifications that need a person to look: the authorization was reported gone but could not be confirmed, or
+    /// the account is an operator's. Listing and marking checked change nothing about any account. Owner only.
+    /// </summary>
+    [HttpGet("apple-reviews")]
+    public Task<IActionResult> ListAppleReviewsAsync([FromServices] IAppleReviewStore reviews, CancellationToken cancellationToken) =>
+        AdminResults.RunAsync(this, async () => AdminRequestContext.GetRequired(HttpContext).Role != AdminRole.Owner
+            ? StatusCode(StatusCodes.Status403Forbidden, new { code = "ownerRequired" })
+            : Ok(await reviews.ListOpenAsync(100, cancellationToken)));
+
+    [HttpPost("apple-reviews/{id:long}/resolve")]
+    public Task<IActionResult> ResolveAppleReviewAsync(long id, [FromServices] IAppleReviewStore reviews, CancellationToken cancellationToken) =>
+        AdminResults.RunAsync(this, async () =>
+        {
+            var admin = AdminRequestContext.GetRequired(HttpContext);
+            if (admin.Role != AdminRole.Owner)
+            {
+                return StatusCode(StatusCodes.Status403Forbidden, new { code = "ownerRequired" });
+            }
+
+            return await reviews.ResolveAsync(id, admin.UserId, timeProvider.GetUtcNow(), cancellationToken) ? NoContent() : NotFound();
+        });
+
     [HttpGet("users/{userId:long}/link-stats")]
     public Task<IActionResult> GetUserLinkStatsAsync(long userId, [FromQuery] string? range, [FromServices] IAdminAnalyticsService analytics, CancellationToken cancellationToken) =>
         AdminResults.RunAsync(this, async () => Ok(await analytics.GetUserLinkStatsAsync(userId, range, cancellationToken)));

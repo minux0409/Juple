@@ -1997,6 +1997,16 @@ namespace Juple.Infrastructure.Persistence.Migrations
                     b.Property<DateTimeOffset>("ReceivedAtUtc")
                         .HasColumnType("datetimeoffset");
 
+                    b.Property<string>("ReviewResolution")
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<DateTimeOffset?>("ReviewResolvedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<long?>("ReviewUserId")
+                        .HasColumnType("bigint");
+
                     b.Property<string>("Type")
                         .IsRequired()
                         .HasMaxLength(32)
@@ -2006,6 +2016,10 @@ namespace Juple.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("ReceivedAtUtc")
                         .HasDatabaseName("IX_ProviderEvents_ReceivedAtUtc");
+
+                    b.HasIndex("ReviewUserId")
+                        .HasDatabaseName("IX_ProviderEvents_ReviewUserId")
+                        .HasFilter("[ReviewUserId] IS NOT NULL");
 
                     b.HasIndex("Provider", "EventId")
                         .IsUnique()

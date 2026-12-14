@@ -713,6 +713,15 @@ static async Task<int> RunBlobCleanupRetryOnceAsync(IServiceProvider rootService
         // And revokes the Apple tokens of deleted accounts that could not be revoked at deletion time.
         var appleFailed = await RunAppleRevocationsAsync(scope.ServiceProvider, logger);
 
+        // Apple notifications waiting for an operator: an error line until they are checked, so the log queries in use pick it up.
+        var (openReviews, oldestReview) = await scope.ServiceProvider.GetRequiredService<Juple.Application.Admin.IAppleReviewStore>().GetOpenStatsAsync();
+        if (openReviews != 0)
+        {
+            logger.LogError(
+                "auth.apple.review.open Count={Count} OldestAgeDays={OldestAgeDays}",
+                openReviews, (int)(TimeProvider.System.GetUtcNow() - oldestReview!.Value).TotalDays);
+        }
+
         // The same scheduled pass also finishes any Entra sign-in account deletion that did not succeed right away (idempotent).
         var entraResult = await scope.ServiceProvider.GetRequiredService<Juple.Application.Users.DeleteAccount.IEntraIdentityDeletionService>().RunPendingAsync();
         if (entraResult.Skipped)

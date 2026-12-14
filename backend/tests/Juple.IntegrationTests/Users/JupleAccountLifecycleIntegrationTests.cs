@@ -6,7 +6,9 @@ using Juple.Application.Identity;
 using Juple.Application.Users.DeleteAccount;
 using Juple.Domain.Admin;
 using Juple.Domain.Identity;
+using Juple.Infrastructure.Admin;
 using Juple.Infrastructure.DataExport;
+using Juple.Infrastructure.Retention;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -337,6 +339,69 @@ public sealed class JupleAccountLifecycleIntegrationTests(JupleSignInFixture fix
         Assert.True(await check.Users.AnyAsync(candidate => candidate.Id == user));
     }
 
+    [Fact]
+    public async Task ANotificationForReview_IsListedOnce_KeptByRetention_AndClosedOnlyByAnOperator()
+    {
+        var client = Fixture.Client();
+        var (subject, _, user) = await AppleAccountAsync(client);
+        var payload = await UnclearRevocationAsync(subject);
+        Assert.Equal(HttpStatusCode.OK, (await Notify(client, payload)).StatusCode);
+        // Apple sends it again: one review, not two.
+        Assert.Equal(HttpStatusCode.OK, (await Notify(client, payload)).StatusCode);
+
+        await using var db = Fixture.NewContext();
+        var jupleId = await db.Users.Where(candidate => candidate.Id == user).Select(candidate => candidate.PublicCode).SingleAsync();
+        var reviews = new AppleReviewStore(db);
+        var item = Assert.Single(await reviews.ListOpenAsync(1000), open => open.JupleId == jupleId);
+        Assert.Equal(("consent-revoked", AppleNotificationOutcomes.ReviewRequired), (item.Type, item.Outcome));
+        Assert.True((await reviews.GetOpenStatsAsync()).Count >= 1);
+
+        // However old, an unchecked one is not purged.
+        var retention = new RetentionStore(db);
+        await retention.DeleteProviderEventsAsync(DateTimeOffset.UtcNow.AddDays(1), 1000);
+        Assert.True(await db.ProviderEvents.AnyAsync(seen => seen.Id == item.Id));
+
+        Assert.True(await reviews.ResolveAsync(item.Id, user, DateTimeOffset.UtcNow));
+        Assert.False(await reviews.ResolveAsync(item.Id, user, DateTimeOffset.UtcNow));
+        Assert.DoesNotContain(await reviews.ListOpenAsync(1000), open => open.Id == item.Id);
+        Assert.Equal(1, await db.AdminAuditLogs.CountAsync(
+            log => log.Action == AdminAuditActions.AppleReviewResolved && log.TargetId == item.Id.ToString()));
+        // Checking it deleted nothing.
+        Assert.True(await db.Users.AnyAsync(candidate => candidate.Id == user));
+        await db.AdminAuditLogs.Where(log => log.AdminUserId == user).ExecuteDeleteAsync();
+    }
+
+    [Theory]
+    [InlineData(true, ProviderReviewResolutions.SignedInAgain)]
+    [InlineData(false, ProviderReviewResolutions.AccountDeleted)]
+    public async Task AReview_ClosesItself_WhenThePersonSignsInAgainOrTheAccountIsDeleted(bool signsIn, string resolution)
+    {
+        var client = Fixture.Client();
+        var (subject, _, user) = await AppleAccountAsync(client);
+        Assert.Equal(HttpStatusCode.OK, (await Notify(client, await UnclearRevocationAsync(subject))).StatusCode);
+        long id;
+        await using (var db = Fixture.NewContext())
+        {
+            id = await db.ProviderEvents.Where(seen => seen.ReviewUserId == user).Select(seen => seen.Id).SingleAsync();
+        }
+
+        if (signsIn)
+        {
+            await Fixture.SignInAsync(client, subject, null, provider: "apple");
+        }
+        else
+        {
+            Assert.Equal(HttpStatusCode.OK, (await Notify(client, Fixture.Provider.Notification("account-deleted", subject, DateTimeOffset.UtcNow))).StatusCode);
+        }
+
+        await using var check = Fixture.NewContext();
+        var handled = await check.ProviderEvents.SingleAsync(seen => seen.Id == id);
+        Assert.Equal(resolution, handled.ReviewResolution);
+        Assert.NotNull(handled.ReviewResolvedAtUtc);
+        // No link to a deleted account remains.
+        Assert.Equal(signsIn ? user : null, handled.ReviewUserId);
+    }
+
     [Theory]
     [InlineData("account-deleted")]
     [InlineData("account-delete")]
@@ -537,6 +602,15 @@ public sealed class JupleAccountLifecycleIntegrationTests(JupleSignInFixture fix
         };
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", access);
         return client.SendAsync(request);
+    }
+
+    /// <summary>Consent revoked, and no stored token to ask Apple with: the notification left for an operator.</summary>
+    private async Task<string> UnclearRevocationAsync(string subject)
+    {
+        await using var db = Fixture.NewContext();
+        var identity = await db.SocialIdentities.Where(candidate => candidate.Subject == subject).Select(candidate => candidate.Id).SingleAsync();
+        await db.ProviderTokens.Where(token => token.SocialIdentityId == identity).ExecuteDeleteAsync();
+        return Fixture.Provider.Notification("consent-revoked", subject, DateTimeOffset.UtcNow.AddSeconds(1));
     }
 
     private static Task<HttpResponseMessage> Notify(HttpClient client, string payload) =>
