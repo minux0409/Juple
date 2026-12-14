@@ -76,6 +76,36 @@ public sealed class AdminMemberDeletionServiceTests
         await Refused(MemberDeletionException.RequestClosed,
             world.Service.CompleteAsync(AdminId, true, started.RequestId, started.VerificationCode, "K7MP4Q8N", true));
         Assert.Empty(world.Deleted);
+        Assert.Equal(5, world.Store.WrongCodes.Count);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    public async Task NoCode_DeletesNothing_HoweverOftenTheOwnerConfirms(string? code)
+    {
+        var world = new World();
+        var started = await world.Service.StartAsync(AdminId, true, "K7MP4Q8N", "inquiry 12");
+
+        await Refused(MemberDeletionException.WrongCode,
+            world.Service.CompleteAsync(AdminId, true, started.RequestId, code, "K7MP4Q8N", true));
+        Assert.Empty(world.Deleted);
+    }
+
+    [Fact]
+    public async Task ADeletionThatFailed_LeavesTheCodeUsable()
+    {
+        var world = new World();
+        var started = await world.Service.StartAsync(AdminId, true, "K7MP4Q8N", "inquiry 12");
+        world.Deletion.Fail = true;
+
+        await Assert.ThrowsAsync<InvalidOperationException>(
+            () => world.Service.CompleteAsync(AdminId, true, started.RequestId, started.VerificationCode, "K7MP4Q8N", true));
+        Assert.Null(world.Store.Request!.CompletedAtUtc);
+
+        world.Deletion.Fail = false;
+        await world.Service.CompleteAsync(AdminId, true, started.RequestId, started.VerificationCode, "K7MP4Q8N", true);
+        Assert.Equal([7L], world.Deleted);
     }
 
     [Theory]
@@ -121,12 +151,14 @@ public sealed class AdminMemberDeletionServiceTests
             {
                 Target = new MemberDeletionTarget(7, new ExternalIdentityPrincipal(Tenant, Guid.NewGuid()), isOperator, social, Clock.Now, 3, 1, false),
             };
+            Deletion = new Deletion(Deleted);
             Service = new AdminMemberDeletionService(
-                Store, new Directory(), new Deletion(Deleted),
+                Store, new Directory(), Deletion,
                 new EntraAccountDeletionOptions { Enabled = directoryDeletion, TenantId = Tenant }, Clock);
         }
 
         public Clock Clock { get; } = new();
+        public Deletion Deletion { get; }
         public FakeStore Store { get; }
         public List<long> Deleted { get; } = [];
         public AdminMemberDeletionService Service { get; }
@@ -151,9 +183,42 @@ public sealed class AdminMemberDeletionServiceTests
 
         public Task<MemberDeletionRequest?> FindAsync(long requestId, CancellationToken cancellationToken = default) => Task.FromResult(Request);
 
-        public Task RecordFailedAttemptAsync(long requestId, CancellationToken cancellationToken = default)
+        // The counting and claiming rules live in SQL (MemberDeletionStoreIntegrationTests); this stands in for them.
+        public int Attempts { get; private set; }
+
+        public bool Claimed { get; private set; }
+
+        public List<long> WrongCodes { get; } = [];
+
+        public Task<bool> TryReserveAttemptAsync(long requestId, DateTimeOffset nowUtc, int maxAttempts, CancellationToken cancellationToken = default)
         {
-            Request!.RecordFailedAttempt();
+            var open = !Claimed && Request!.CompletedAtUtc is null && Request.ExpiresAtUtc > nowUtc && Attempts < maxAttempts;
+            Attempts += open ? 1 : 0;
+            return Task.FromResult(open);
+        }
+
+        public Task RefundAttemptAsync(long requestId, CancellationToken cancellationToken = default)
+        {
+            Attempts--;
+            return Task.CompletedTask;
+        }
+
+        public Task RecordWrongCodeAsync(long requestId, long adminUserId, DateTimeOffset nowUtc, CancellationToken cancellationToken = default)
+        {
+            WrongCodes.Add(requestId);
+            return Task.CompletedTask;
+        }
+
+        public Task<bool> TryClaimAsync(long requestId, DateTimeOffset nowUtc, CancellationToken cancellationToken = default)
+        {
+            var claimed = !Claimed;
+            Claimed = true;
+            return Task.FromResult(claimed);
+        }
+
+        public Task ReleaseClaimAsync(long requestId, DateTimeOffset expiresAtUtc, CancellationToken cancellationToken = default)
+        {
+            Claimed = false;
             return Task.CompletedTask;
         }
 
@@ -178,8 +243,15 @@ public sealed class AdminMemberDeletionServiceTests
 
     private sealed class Deletion(List<long> deleted) : IDeleteAccountService
     {
+        public bool Fail { get; set; }
+
         public Task DeleteAsync(long userId, CancellationToken cancellationToken = default)
         {
+            if (Fail)
+            {
+                return Task.FromException(new InvalidOperationException("The database is unavailable."));
+            }
+
             deleted.Add(userId);
             return Task.CompletedTask;
         }

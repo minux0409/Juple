@@ -44,6 +44,10 @@ public sealed class MemberDeletionStore(JupleDbContext dbContext) : IMemberDelet
     public async Task<long> CreateAsync(MemberDeletionRequest request, long adminUserId, CancellationToken cancellationToken = default)
     {
         await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
+        // Only the newest code of an account works.
+        await dbContext.MemberDeletionRequests
+            .Where(open => open.TargetUserId == request.TargetUserId && open.CompletedAtUtc == null && open.ExpiresAtUtc > request.CreatedAtUtc)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(open => open.ExpiresAtUtc, request.CreatedAtUtc), cancellationToken);
         dbContext.MemberDeletionRequests.Add(request);
         await dbContext.SaveChangesAsync(cancellationToken);
         Audit(adminUserId, AdminAuditActions.MemberDeletionStarted, request.Id, $"User {request.TargetUserId}", request.CreatedAtUtc);
@@ -55,10 +59,32 @@ public sealed class MemberDeletionStore(JupleDbContext dbContext) : IMemberDelet
     public Task<MemberDeletionRequest?> FindAsync(long requestId, CancellationToken cancellationToken = default) =>
         dbContext.MemberDeletionRequests.AsNoTracking().SingleOrDefaultAsync(request => request.Id == requestId, cancellationToken);
 
-    public Task RecordFailedAttemptAsync(long requestId, CancellationToken cancellationToken = default) =>
-        dbContext.MemberDeletionRequests.Where(request => request.Id == requestId)
+    public async Task<bool> TryReserveAttemptAsync(long requestId, DateTimeOffset nowUtc, int maxAttempts, CancellationToken cancellationToken = default) =>
+        await Open(requestId, nowUtc).Where(request => request.FailedAttempts < maxAttempts)
             .ExecuteUpdateAsync(
-                setters => setters.SetProperty(request => request.FailedAttempts, request => request.FailedAttempts + 1), cancellationToken);
+                setters => setters.SetProperty(request => request.FailedAttempts, request => request.FailedAttempts + 1), cancellationToken) == 1;
+
+    public Task RefundAttemptAsync(long requestId, CancellationToken cancellationToken = default) =>
+        dbContext.MemberDeletionRequests.Where(request => request.Id == requestId && request.FailedAttempts > 0)
+            .ExecuteUpdateAsync(
+                setters => setters.SetProperty(request => request.FailedAttempts, request => request.FailedAttempts - 1), cancellationToken);
+
+    public async Task RecordWrongCodeAsync(long requestId, long adminUserId, DateTimeOffset nowUtc, CancellationToken cancellationToken = default)
+    {
+        Audit(adminUserId, AdminAuditActions.MemberDeletionCodeRejected, requestId, null, nowUtc);
+        await dbContext.SaveChangesAsync(cancellationToken);
+    }
+
+    public async Task<bool> TryClaimAsync(long requestId, DateTimeOffset nowUtc, CancellationToken cancellationToken = default) =>
+        await Open(requestId, nowUtc)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(request => request.ExpiresAtUtc, nowUtc), cancellationToken) == 1;
+
+    public Task ReleaseClaimAsync(long requestId, DateTimeOffset expiresAtUtc, CancellationToken cancellationToken = default) =>
+        dbContext.MemberDeletionRequests.Where(request => request.Id == requestId && request.CompletedAtUtc == null)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(request => request.ExpiresAtUtc, expiresAtUtc), cancellationToken);
+
+    private IQueryable<MemberDeletionRequest> Open(long requestId, DateTimeOffset nowUtc) =>
+        dbContext.MemberDeletionRequests.Where(request => request.Id == requestId && request.CompletedAtUtc == null && request.ExpiresAtUtc > nowUtc);
 
     public async Task RecordConfirmedAsync(long requestId, long adminUserId, DateTimeOffset nowUtc, CancellationToken cancellationToken = default)
     {

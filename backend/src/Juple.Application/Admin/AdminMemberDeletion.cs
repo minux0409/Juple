@@ -23,12 +23,24 @@ public interface IMemberDeletionStore
 
     Task<MemberDeletionTarget?> FindTargetByUserIdAsync(long userId, CancellationToken cancellationToken = default);
 
-    /// <summary>Saves the request and its audit record together.</summary>
+    /// <summary>Saves the request and its audit record together, and closes every earlier open request for the same account.</summary>
     Task<long> CreateAsync(MemberDeletionRequest request, long adminUserId, CancellationToken cancellationToken = default);
 
     Task<MemberDeletionRequest?> FindAsync(long requestId, CancellationToken cancellationToken = default);
 
-    Task RecordFailedAttemptAsync(long requestId, CancellationToken cancellationToken = default);
+    /// <summary>Counts one attempt, atomically, on an open request; false when it is closed or out of attempts.</summary>
+    Task<bool> TryReserveAttemptAsync(long requestId, DateTimeOffset nowUtc, int maxAttempts, CancellationToken cancellationToken = default);
+
+    /// <summary>Gives the counted attempt back: the code was right.</summary>
+    Task RefundAttemptAsync(long requestId, CancellationToken cancellationToken = default);
+
+    Task RecordWrongCodeAsync(long requestId, long adminUserId, DateTimeOffset nowUtc, CancellationToken cancellationToken = default);
+
+    /// <summary>Closes an open request for this caller alone, so one code can never start two deletions.</summary>
+    Task<bool> TryClaimAsync(long requestId, DateTimeOffset nowUtc, CancellationToken cancellationToken = default);
+
+    /// <summary>Reopens a claimed request whose deletion failed.</summary>
+    Task ReleaseClaimAsync(long requestId, DateTimeOffset expiresAtUtc, CancellationToken cancellationToken = default);
 
     Task RecordConfirmedAsync(long requestId, long adminUserId, DateTimeOffset nowUtc, CancellationToken cancellationToken = default);
 
@@ -115,16 +127,19 @@ public sealed class AdminMemberDeletionService(
         RequireOwner(isOwner);
         var now = timeProvider.GetUtcNow();
         var request = await store.FindAsync(requestId, cancellationToken);
-        if (request is null || request.CompletedAtUtc is not null || request.ExpiresAtUtc <= now || request.FailedAttempts >= MaxFailedAttempts)
+        // The attempt is counted before the code is looked at: parallel guesses cannot pass the limit together.
+        if (request is null || !await store.TryReserveAttemptAsync(requestId, now, MaxFailedAttempts, cancellationToken))
         {
             throw new MemberDeletionException(MemberDeletionException.RequestClosed);
         }
 
         if (!CryptographicOperations.FixedTimeEquals(request.CodeHash, Hash((verificationCode ?? string.Empty).Trim().ToUpperInvariant())))
         {
-            await store.RecordFailedAttemptAsync(requestId, cancellationToken);
+            await store.RecordWrongCodeAsync(requestId, adminUserId, now, cancellationToken);
             throw new MemberDeletionException(MemberDeletionException.WrongCode);
         }
+
+        await store.RefundAttemptAsync(requestId, cancellationToken);
 
         // Everything is checked again now: the account may have changed since the code was sent.
         var target = Eligible(await store.FindTargetByUserIdAsync(request.TargetUserId, cancellationToken));
@@ -134,9 +149,23 @@ public sealed class AdminMemberDeletionService(
             throw new MemberDeletionException(MemberDeletionException.ConfirmationMismatch);
         }
 
-        await store.RecordConfirmedAsync(requestId, adminUserId, now, cancellationToken);
-        // The same deletion the person would have run: all data, and the directory account through its durable task.
-        await deleteAccountService.DeleteAsync(target.UserId, cancellationToken);
+        if (!await store.TryClaimAsync(requestId, now, cancellationToken))
+        {
+            throw new MemberDeletionException(MemberDeletionException.RequestClosed);
+        }
+
+        try
+        {
+            await store.RecordConfirmedAsync(requestId, adminUserId, now, cancellationToken);
+            // The same deletion the person would have run: all data, and the directory account through its durable task.
+            await deleteAccountService.DeleteAsync(target.UserId, cancellationToken);
+        }
+        catch
+        {
+            await store.ReleaseClaimAsync(requestId, request.ExpiresAtUtc, CancellationToken.None);
+            throw;
+        }
+
         await store.CompleteAsync(requestId, adminUserId, timeProvider.GetUtcNow(), cancellationToken);
     }
 

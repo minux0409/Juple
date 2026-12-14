@@ -65,6 +65,7 @@ public static class AdminAuditActions
     public const string MemberDeletionStarted = "account.member_deletion.started";
     public const string MemberDeletionConfirmed = "account.member_deletion.confirmed";
     public const string MemberDeletionCompleted = "account.member_deletion.completed";
+    public const string MemberDeletionCodeRejected = "account.member_deletion.code_rejected";
 }
 
 public static class AdminAuditTargets

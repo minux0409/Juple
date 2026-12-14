@@ -46,8 +46,6 @@ public sealed class MemberDeletionRequest
 
     public DateTimeOffset? CompletedAtUtc { get; private set; }
 
-    public void RecordFailedAttempt() => FailedAttempts++;
-
     public void Complete(long adminUserId, DateTimeOffset completedAtUtc)
     {
         CompletedByAdminUserId = adminUserId;
