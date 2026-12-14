@@ -96,6 +96,7 @@ The official `billing.MembershipTrialLedger` is independent of historical `billi
 | `billing.MembershipTrialLedger`: `HMAC(key, "juple-trial-social-v1|provider|subject")` + trial window | the same Google / Apple account cannot start a second free trial by deleting and signing up again | the ledger's existing rule: 24 months after the trial ended |
 | The account and all its data, on Apple's `consent-revoked` / `account-deleted` notification | Apple's account-deletion requirement (TN3194) | at once, like an account deletion by the person; the trial hash below stays |
 | `identity.ProviderEvents`: provider, event id, type, dates | an Apple notification is applied once | retention Job, 90 days |
+| `identity.ProviderEvents` waiting for an operator: also the internal user id, when and how it was checked | so the notification is not lost | kept until checked (then the 90 days); the user id is erased when the account is deleted |
 | `admin.MemberDeletionRequests`: internal user and operator ids, ticket reference, code hash, dates | proof that a manual deletion of an email member was requested and confirmed | **no automatic removal - [REVIEW REQUIRED] period**; holds no email or name |
 
 **Legal / policy review items (not decided here):**

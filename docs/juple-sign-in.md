@@ -1,6 +1,42 @@
 # Juple sign-in (Google / Apple)
 
-Juple's own authorization server (OpenIddict 7.10.1) for customers. Everything here is behind `Authentication:Juple:Enabled` (default **off**: nothing is registered, the endpoints answer 404, customers sign in with Entra as before). Operators keep signing in with Entra.
+Juple's own authorization server (OpenIddict 7.10.1) for customers. Everything here is behind `Authentication:Juple:Mode` (default **Disabled**: nothing is registered, the endpoints answer 404, customers sign in with Entra as before). Operators keep signing in with Entra in every mode.
+
+## Modes: Disabled, Pilot, Enabled
+
+| `Authentication:Juple:Mode` | Who can use Google / Apple sign-in | Existing Entra customers and operators |
+| --- | --- | --- |
+| `Disabled` (default) | nobody; the endpoints answer 404 | unchanged |
+| `Pilot` | only the accounts in `PilotSubjects` | unchanged |
+| `Enabled` | everyone | unchanged - ending Entra customer sign-in is a separate step (cutover 5-E, a code change) |
+
+`Mode`, when set, decides; the older `Enabled=true` still means Enabled when `Mode` is absent. Bicep: `jupleSignInMode` and `jupleSignInPilotSubjects` in `infra/azure/app/main.bicep`; only `Authentication__Juple__Mode` is emitted, so an image from before this change stays off.
+
+**An account is named by its verified provider subject, never by email** (so Apple private relay addresses work). A list entry is `google:<64 hex>` or `apple:<64 hex>`: SHA-256 of `juple-pilot-v1|<provider>|<subject>`. It is not the subject or an email; the API refuses to start in Pilot with any other shape of entry.
+
+Registering a test account (the subject is not known in advance):
+
+1. Deploy with `Pilot` and the list as it is (empty at first: nobody can sign in).
+2. The tester starts "Google / Apple 로 계속하기" in a browser (Web preview or Android). The attempt is refused with a page that shows their key; nothing is created.
+3. The tester sends the key to the operator. The operator adds it to `jupleSignInPilotSubjects` and deploys (a new revision).
+4. The tester signs in again.
+
+For iOS native Apple sign-in no page is shown; the API logs `auth.pilot.refused Key=apple:...`. Only add a key that a known tester reported (or that appears at the time they tried): anyone on the internet can try to sign in and will see their own key.
+
+What the server enforces, independent of any app or web flag:
+
+- the gate runs after the provider token is verified and **before anything is written**: no user, social identity, trial record, provider token or Juple token for an account not on the list (browser callback and iOS native grant alike);
+- token issuance (code, refresh, re-authentication ticket, share session) checks the list again, and in Pilot every authenticated request does (database lookup per request, Pilot only);
+- a short-lived sign-in flow record (no user data) is still written when anyone starts a browser sign-in, as in `Enabled`;
+- a refused native Apple sign-in still exchanges Apple's code with Apple; the returned token is discarded and nothing is stored.
+
+Changes take effect with the new revision:
+
+- removing an account from the list: its next request is refused and its refresh ends the session (app, web and share extension). Its data stays;
+- `Pilot` -> `Enabled`: sessions continue;
+- ending the pilot without opening to everyone: **use `Pilot` with an empty list, not `Disabled`**. Every customer session stops the same way, while Apple notifications and token revocation keep working. `Disabled` also turns off the notification endpoint (404), so a notification sent then is lost unless Apple repeats it (not verified).
+
+Pilot accounts are real accounts with real data in Production. Delete them in the app after testing; their trial hash stays for the ledger's normal period.
 
 ## Model
 
@@ -100,10 +136,12 @@ One transaction deletes the account, its sessions (app, web, share extension), s
 Failure review:
 
 - A token that is already invalid: Apple answers 200, the row is removed.
-- No token was ever stored (a sign-in that returned none): deletion proceeds and there is nothing to revoke. Apple's guidance is then to point the person to [manual revocation](https://support.apple.com/en-us/102571); the app does not show this yet - **[PRODUCT DECISION]** (the privacy draft mentions the Apple settings).
+- No token was ever stored (a sign-in that returned none): deletion proceeds and there is nothing to revoke.
 - Permanent (wrong key or client id, `revoke_400`) and temporary (`revoke_503`, `revoke_unavailable`) failures are retried the same way; a permanent one shows as `LastRevocationErrorCode` repeating, and ends as abandoned.
 - Monitoring: Job log `account.apple-revocation.run` (pending / abandoned counts), `.failed` (code), `.abandoned` (error); the Job's exit code is 1 on a failure or abandonment.
 - Failure records hold the client id, a short error code, attempt counts, dates and - until success or abandonment - the sealed token and the subject hash. No email, name or raw token; logs carry codes only.
+
+**Telling the person.** When the deleted account signed in with Apple and nothing confirms the revocation at that moment (no stored token, or the immediate attempt did not succeed), `DELETE /api/v1/account` answers `200 {"appleManualRevocationAdvised": true}` instead of 204. Android and iOS show a dialog after the sign-out, the Web lands on `/account-deleted`; both give Apple's steps (iPhone: Settings > name > Sign in with Apple > Juple > Delete; account.apple.com > Sign-In & Security) and link [Apple's guide](https://support.apple.com/102571), in the app's 17 languages. The wording says the account is deleted and that Apple may still list Juple - it never says the revocation happened. Nothing about the deleted account is shown or kept for this. Apple's article gives the removal steps for iPhone; for the web it only describes viewing the list. The localized names of Apple's menu items were not checked against Apple devices. A revocation that is abandoned after 30 days cannot be announced: the account and its email are gone.
 
 While waiting the row holds the sealed token and `SHA-256(provider|subject)`, so that a new sign-in by the same person drops the old revocation instead of revoking the new grant. Deletion never waits for Apple. The Job needs `appleRevocationEnabled` and the Apple key settings (`infra/azure/blob-cleanup-job`). Google: no token is stored (only the identity is read), so there is nothing to revoke.
 
@@ -138,7 +176,19 @@ What is never deleted by a notification:
 | no stored token to ask with | **nothing is deleted**; sessions end, outcome `review_required`, logged as an error |
 | no usable answer | 503, nothing recorded, so a redelivery is handled again |
 
-Handling `review_required` / `operator_protected` / `auth.apple.notification.undetermined`: an operator contacts the person (or waits for them to ask); the person can delete the account in the app. There is no automatic follow-up. **Not verified:** how often and for how long Apple redelivers after a 503, and how Apple answers a refresh-token check after a real revocation. Apple also limits such checks (about once a day per token); here they happen only for this case.
+### Reviewing what was left for a person
+
+`review_required` and `operator_protected` are stored with the account to look at (never the Apple subject or payload), once per notification id.
+
+| Step | How |
+| --- | --- |
+| Notice | log lines `auth.apple.notification.review` (on receipt) and `auth.apple.review.open Count= OldestAgeDays=` (error, every run of the blob cleanup Job while anything is open), in the existing Log Analytics workspace - no new service |
+| Query | `ContainerAppConsoleLogs_CL \| where Log_s has "auth.apple.review" or Log_s has "auth.apple.notification"` |
+| Look | Admin > 사용자 > Apple 알림 확인 (Owner): Juple ID, kind, times, guidance |
+| Act | contact the person if needed. Never delete on the notification alone. 확인 완료 records who checked (`account.apple_review.resolved`) and changes nothing else |
+| Closes by itself | the person signs in again, or the account is deleted (the link to the account is then erased) |
+
+An unchecked item is never purged by retention. `auth.apple.notification.undetermined` is different: nothing was stored (503), so only the log line shows it and Apple's redelivery is what handles it. **Not verified:** how often and for how long Apple redelivers after a 503, and how Apple answers a refresh-token check after a real revocation. Apple also limits such checks (about once a day per token); here they happen only for this case.
 
 ## Members of the earlier email sign-in
 
@@ -146,15 +196,15 @@ No account is migrated or merged. A member who can still sign in deletes the acc
 
 1. Enter the Juple ID and a ticket number. The server reads the account's sign-in address from Entra and shows it with a one-time code (14 days, 5 attempts, only its hash stored).
 2. Mail the code **to that address** (the page gives the text). The member replies from it.
-3. Enter the code and the Juple ID again and confirm. The normal account deletion runs, including the Entra user.
+3. Enter the code and the Juple ID again and confirm. The normal account deletion runs, including the Entra user. Issuing a new code closes the earlier ones.
 
 Operator accounts (any `AdminUsers` row), Google / Apple accounts and accounts of another tenant are refused, as is everything while Entra deletion is off. Audit: `member_deletion.started` / `confirmed` / `completed` (ids only).
 
 Security review:
 
-- The proof is the code: it goes only to the address read from the directory, is bound to one request and one account, expires in 14 days, allows 5 wrong attempts, is stored as a hash and cannot be used after completion. Eligibility and the Juple ID are checked again at confirmation.
-- A forged `From` address alone is useless without the code. The limit is that **the server cannot see the mail**: the operator checks that the reply (not a new mail) came from that address with passing SPF/DKIM, and never sends the code anywhere else. An Owner operator could confirm without any reply; the audit record is the control.
-- Several open requests for one account stay valid until each expires.
+- The server verifies the code; there is no way to confirm without it. It is bound to one request and one account, expires in 14 days, allows 5 wrong attempts (counted atomically before comparing; each is audited as `member_deletion.code_rejected`), is stored as a hash, is claimed by one confirmation only and cannot be used after completion. Eligibility and the Juple ID are checked again at confirmation.
+- **Limit of the identity check: the operator sees the code** (they must mail it), and the server cannot see the mail. A forged `From` address alone is useless, but an Owner could type the code without any reply; the audit record is the only control against that. The operator checks that the reply (not a new mail) came from that address with passing SPF/DKIM, and never sends the code elsewhere.
+- Improvements that need no paid mail service, **not built**: (a) keep the Entra self-service path open until 5-E so the member resets the password with Entra's email code and deletes in the app - then no operator is involved (preferred while it lasts); (b) a second Owner approves (there is one Owner today).
 - Automatic verification (a confirmation link) would need outgoing mail from the server, which Juple does not have and this change does not add.
 - A member who has lost that mailbox cannot be verified this way - **[REVIEW REQUIRED]** what else is acceptable.
 
@@ -226,9 +276,9 @@ Before:
 
 Apply and deploy, sign-in still off everywhere:
 
-Order: backup and restore check -> `AddJupleSocialSignIn` -> `AddAppleLifecycleAndMemberDeletion` -> verify -> new API -> workers / Jobs -> verify existing customer and operator sign-in -> limited activation. **The new code reads the new tables even while `Authentication:Juple:Enabled` is off**, so no new image goes out before both migrations.
+Order: backup and restore check -> `AddJupleSocialSignIn` -> `AddAppleLifecycleAndMemberDeletion` -> `AddAppleNotificationReview` -> verify -> new API -> workers / Jobs -> verify existing customer and operator sign-in -> limited activation. **The new code reads the new tables even while sign-in is Disabled**, so no new image goes out before all three migrations.
 
-5. Apply `AddJupleSocialSignIn` (`infra/sql/auth/add-juple-social-sign-in.sql`), then `AddAppleLifecycleAndMemberDeletion` (`infra/sql/auth/add-apple-lifecycle-and-member-deletion.sql`), **before any new API, worker or Job image**: the new code reads these tables even while sign-in is off (entitlement, account deletion, retention Job).
+5. Apply `AddJupleSocialSignIn` (`infra/sql/auth/add-juple-social-sign-in.sql`), then `AddAppleLifecycleAndMemberDeletion` (`infra/sql/auth/add-apple-lifecycle-and-member-deletion.sql`), then `AddAppleNotificationReview` (`infra/sql/auth/add-apple-notification-review.sql`), **before any new API, worker or Job image**: the new code reads these tables even while sign-in is off (entitlement, account deletion, retention Job).
 6. Deploy API, then workers and Jobs, then Web; verify each workload's digest.
 7. Check the .NET runtime in the built image (`dotnet --list-runtimes`): the Dockerfile's `aspnet:10.0` tag floats, so confirm it is the current security patch.
 8. Regression: existing customer (Entra) sign-in on Web, Android, iOS; operator Admin sign-in; membership and billing screens; public pages.
@@ -236,11 +286,11 @@ Order: backup and restore check -> `AddJupleSocialSignIn` -> `AddAppleLifecycleA
 Enabling (separate approval):
 
 9. Register the redirect / callback URIs at Google and Apple. Put keys and provider secrets in Key Vault / Container Apps secrets.
-10. API: `Authentication:Juple:Enabled=true`, `Issuer`, keys, providers, `TrustForwardedClientIp=true`, `WebRedirectUris:0=https://juple.co.kr/auth/juple/callback` (also where expired attempts are sent), Android / iOS redirect URIs. In Bicep: `jupleSignInEnabled` and the `jupleSignIn*` parameters of `infra/azure/app/main.bicep` (Key Vault secret names only; `app/prod.bicepparam` still needs the Google client id, Apple Services ID and key id).
+10. API: `Authentication:Juple:Mode=Pilot` first (see Modes above), `Issuer`, keys, providers, `TrustForwardedClientIp=true`, `WebRedirectUris:0=https://juple.co.kr/auth/juple/callback` (also where expired attempts are sent), Android / iOS redirect URIs. In Bicep: `jupleSignInMode`, `jupleSignInPilotSubjects` and the `jupleSignIn*` parameters of `infra/azure/app/main.bicep` (Key Vault secret names only; `app/prod.bicepparam` still needs the Google client id, Apple Services ID and key id).
 11. Web, after the API is verified: `signedInWebJupleSignIn = true` in `web/prod.bicepparam` (`JUPLE_WEB_SIGN_IN=true`). This replaces the Entra sign-in on the Web: existing Entra customers can no longer sign in there.
 
 Rollback:
 
 - Web: remove `JUPLE_WEB_SIGN_IN` (back to Entra).
-- API: flag off, or the previous digest. The added tables can stay; do not drop them.
+- API: `Pilot` with an empty list, `Disabled`, or the previous digest. The added tables can stay; do not drop them.
 - Once people have signed up with Google / Apple, turning sign-in off or going back locks **those** accounts out until it is on again (their data stays).

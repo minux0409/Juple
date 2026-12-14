@@ -1224,7 +1224,7 @@ secrets through the API's managed identity. None of it has been deployed and no 
 
 ## Juple sign-in (Google / Apple - defined, not deployed)
 
-`app/main.bicep` has default-off `jupleSignIn*` parameters and `web/main.bicep` has `signedInWebJupleSignIn`. Keys and provider secrets are Key Vault references (the API's existing vault and managed identity); only secret names are parameters.
+`app/main.bicep` has `jupleSignInMode` (`Disabled` by default, `Pilot`, `Enabled`), `jupleSignInPilotSubjects` and the other `jupleSignIn*` parameters, and `web/main.bicep` has `signedInWebJupleSignIn`. Keys and provider secrets are Key Vault references (the API's existing vault and managed identity); only secret names are parameters.
 The operator creates these secrets before enabling: `juple-auth-signing-key` (RSA private key, PEM), `juple-auth-encryption-key` and `juple-auth-provider-token-key-1` (Base64, 32 bytes each), `juple-auth-google-client-secret`, `juple-auth-apple-private-key` (the Sign in with Apple `.p8` text).
 Enabling order and rollback: `docs/juple-sign-in.md`.
 
