@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using Juple.Application.Identity;
+using Juple.Domain.Identity;
 
 namespace Juple.Application.Billing;
 
@@ -15,6 +16,12 @@ public interface ITrialIdentityHasher
     /// the email does not, so this is what lets a returning person be recognised without ever storing the address itself.
     /// </summary>
     byte[]? HashEmail(string? email);
+
+    /// <summary>
+    /// The ledger key of a Google / Apple sign-in: the provider's own subject, so deleting the account and signing up again with the
+    /// same Google or Apple account is recognised. A different provider account is a different person as far as Juple can tell.
+    /// </summary>
+    byte[] HashSocial(IdentityProvider provider, string subject);
 }
 
 /// <summary>Remembers / re-applies the free-trial window under the keyed email hash (see <see cref="ITrialIdentityHasher.HashEmail"/>).</summary>
@@ -61,6 +68,19 @@ public sealed class TrialIdentityHasher(BillingOptions options) : ITrialIdentity
         // Case-insensitive and trimmed - nothing smarter (no plus-address or dot folding): an address is what the person typed.
         var canonical = $"{EmailDomainPrefix}|{email.Trim().ToLowerInvariant()}";
         return HMACSHA256.HashData(key, Encoding.UTF8.GetBytes(canonical));
+    }
+
+    public const string SocialDomainPrefix = "juple-trial-social-v1";
+
+    public byte[] HashSocial(IdentityProvider provider, string subject)
+    {
+        if (!TryDecodeKey(options.TrialIdentityHashKey, out var key))
+        {
+            throw new InvalidOperationException("Billing:TrialIdentityHashKey is not configured.");
+        }
+
+        // The subject verbatim: provider subjects are case-sensitive.
+        return HMACSHA256.HashData(key, Encoding.UTF8.GetBytes($"{SocialDomainPrefix}|{(int)provider}|{subject}"));
     }
 
     public static bool Equal(ReadOnlySpan<byte> left, ReadOnlySpan<byte> right) =>

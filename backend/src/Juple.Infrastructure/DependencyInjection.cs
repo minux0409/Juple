@@ -66,6 +66,19 @@ public static class DependencyInjection
                 .AddInterceptors(RequestSqlTimingInterceptorInstance, RequestConnectionTimingInterceptorInstance));
         services.AddScoped<ICurrentUserProvisioningStore, CurrentUserProvisioningStore>();
         services.AddScoped<ICurrentJupleUserAccessor, CurrentJupleUserAccessor>();
+        services.AddScoped<Juple.Application.Identity.ISocialAccountStore, Juple.Infrastructure.Identity.SocialAccountStore>();
+        services.AddScoped<Juple.Application.Identity.IAuthFlowStore, Juple.Infrastructure.Identity.AuthFlowStore>();
+        services.AddScoped<Juple.Application.Identity.IAuthSessionService, Juple.Infrastructure.Identity.AuthSessionService>();
+        // Sign-in lifecycle. Revocation is registered in every mode: account deletion (API) and the retry pass (Job) both use it,
+        // and it does nothing until the Apple key and the sealing keys are configured.
+        services.AddHttpClient(Juple.Infrastructure.Identity.AppleTokenRevoker.HttpClientName, client => client.Timeout = TimeSpan.FromSeconds(10));
+        services.AddSingleton<Juple.Application.Identity.IProviderTokenProtector, Juple.Infrastructure.Identity.ProviderTokenProtector>();
+        services.AddSingleton<Juple.Application.Identity.IAppleTokenRevoker, Juple.Infrastructure.Identity.AppleTokenRevoker>();
+        services.AddScoped<Juple.Application.Identity.IAppleRevocationStore, Juple.Infrastructure.Identity.AppleRevocationStore>();
+        services.AddScoped<Juple.Application.Identity.IAppleRevocationService, Juple.Infrastructure.Identity.AppleRevocationService>();
+        services.AddScoped<Juple.Application.Identity.SensitiveActionProofs>();
+        services.AddScoped<Juple.Application.Admin.IMemberDeletionStore, Juple.Infrastructure.Admin.MemberDeletionStore>();
+        services.AddScoped<Juple.Application.Admin.AdminMemberDeletionService>();
         services.AddScoped<Juple.Application.Billing.IEntitlementStore, Juple.Infrastructure.Billing.EntitlementStore>();
         services.AddScoped<Juple.Infrastructure.Billing.MembershipGrantStore>();
         services.AddScoped<Juple.Application.Billing.IMembershipGrantReader>(sp => sp.GetRequiredService<Juple.Infrastructure.Billing.MembershipGrantStore>());

@@ -1,5 +1,6 @@
 using Juple.Application.Billing;
 using Juple.Application.Collections.Locking;
+using Juple.Application.Identity;
 using Juple.Application.Images;
 using Juple.Application.Images.BlobCleanup;
 
@@ -26,7 +27,8 @@ public sealed class DeleteAccountService(
     ITrialIdentityHasher trialIdentityHasher,
     IEntitlementService entitlementService,
     EntraAccountDeletionOptions entraOptions,
-    TimeProvider timeProvider) : IDeleteAccountService
+    TimeProvider timeProvider,
+    IAppleRevocationService? appleRevocation = null) : IDeleteAccountService, IProviderAccountDeletion
 {
     public Task DeleteRecentlyAuthenticatedAsync(long userId, DateTimeOffset? authenticatedAtUtc, CancellationToken cancellationToken = default)
     {
@@ -36,7 +38,10 @@ public sealed class DeleteAccountService(
         return DeleteAsync(userId, cancellationToken);
     }
 
-    public async Task DeleteAsync(long userId, CancellationToken cancellationToken = default)
+    public async Task DeleteAsync(long userId, CancellationToken cancellationToken = default) =>
+        await FinishAsync(await DeleteDataAsync(userId, cancellationToken), cancellationToken);
+
+    public async Task<AccountDeletionResult> DeleteDataAsync(long userId, CancellationToken cancellationToken = default)
     {
         var blobPrefix = itemImageStorage.GetUserBlobPrefix(userId);
 
@@ -66,16 +71,37 @@ public sealed class DeleteAccountService(
         // SQL deletion commits together with a durable Blob cleanup task registration (and, when enabled, the Entra deletion
         // task and the trial memory) - same transaction, see AccountDeletionStore - so by the time this call returns, the account
         // is already fully deleted from Juple's perspective, and each follow-up is guaranteed to have its task.
-        var result = await accountDeletionStore.DeleteAllDataAsync(
+        return await accountDeletionStore.DeleteAllDataAsync(
             userId,
             new AccountDeletionPlan(blobPrefix, timeProvider.GetUtcNow(), registerEntraDeletion, trialEmailHash),
             cancellationToken);
+    }
 
+    public async Task FinishAsync(AccountDeletionResult result, CancellationToken cancellationToken = default)
+    {
         // Best-effort immediate attempts. Neither throws: a failure leaves its durable task for the retry job.
         await blobCleanupService.TryCleanupAsync(result.BlobCleanupTaskId, cancellationToken);
         if (result.EntraDeletionTaskId is { } entraTaskId)
         {
             await entraDeletionService.TryCompleteAsync(entraTaskId, cancellationToken);
+        }
+
+        if (appleRevocation is not null && result.AppleRevocationIds is { Count: > 0 } revocations)
+        {
+            // Bounded: Apple being slow or down must not hold the deletion's answer. What is left is the Job's.
+            using var limit = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            limit.CancelAfter(TimeSpan.FromSeconds(8));
+            foreach (var id in revocations)
+            {
+                try
+                {
+                    await appleRevocation.TryRevokeAsync(id, limit.Token);
+                }
+                catch (OperationCanceledException)
+                {
+                    break;
+                }
+            }
         }
     }
 }

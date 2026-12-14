@@ -2,6 +2,7 @@
 using Juple.Domain.Friends;
 using Juple.Domain.Identity;
 using Juple.Domain.Images;
+using Juple.Infrastructure.Identity;
 using Juple.Domain.Items;
 using Juple.Domain.Notifications;
 using Juple.Domain.Purchases;
@@ -19,6 +20,14 @@ public sealed class JupleDbContext(DbContextOptions<JupleDbContext> options) : D
     public DbSet<User> Users => Set<User>();
 
     public DbSet<ExternalIdentity> ExternalIdentities => Set<ExternalIdentity>();
+
+    public DbSet<SocialIdentity> SocialIdentities => Set<SocialIdentity>();
+
+    public DbSet<ProviderToken> ProviderTokens => Set<ProviderToken>();
+
+    public DbSet<AuthFlow> AuthFlows => Set<AuthFlow>();
+
+    public DbSet<ProviderEvent> ProviderEvents => Set<ProviderEvent>();
 
     public DbSet<Item> Items => Set<Item>();
 
@@ -88,6 +97,8 @@ public sealed class JupleDbContext(DbContextOptions<JupleDbContext> options) : D
 
     public DbSet<Juple.Domain.Admin.AdminAuditLog> AdminAuditLogs => Set<Juple.Domain.Admin.AdminAuditLog>();
 
+    public DbSet<Juple.Domain.Admin.MemberDeletionRequest> MemberDeletionRequests => Set<Juple.Domain.Admin.MemberDeletionRequest>();
+
     public DbSet<Juple.Domain.Admin.MobileVersionPolicySetting> MobileVersionPolicySettings => Set<Juple.Domain.Admin.MobileVersionPolicySetting>();
 
     public DbSet<Juple.Domain.Analytics.UserDailyActivity> UserDailyActivities => Set<Juple.Domain.Analytics.UserDailyActivity>();
@@ -121,6 +132,8 @@ public sealed class JupleDbContext(DbContextOptions<JupleDbContext> options) : D
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
+        // Juple's own authorization server (identity.OAuth*). In the model even while the feature is off, so schema and code agree.
+        modelBuilder.UseOpenIddict<JupleOAuthClient, JupleOAuthSession, JupleOAuthScope, JupleOAuthToken, long>();
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(JupleDbContext).Assembly);
     }
 }

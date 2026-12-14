@@ -296,6 +296,6 @@ public sealed class RetentionCleanupServiceTests
 
         Assert.Equal(0, result.TotalPurged);
         Assert.False(result.HasFailures);
-        Assert.Equal(9, result.Categories.Count);
+        Assert.Equal(14, result.Categories.Count);
     }
 }

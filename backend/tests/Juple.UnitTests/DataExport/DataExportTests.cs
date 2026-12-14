@@ -198,7 +198,7 @@ public sealed class DataExportTests
             "malformed" => "invalid",
             _ => Now.ToUnixTimeSeconds().ToString(),
         }));
-        var controller = new Juple.Api.Controllers.DataExportController(new FakeIdentity(), new FakeCurrentUser(), Service(new DataExportOptions { Enabled = true }, new FakeLinkStore()))
+        var controller = new Juple.Api.Controllers.DataExportController(new FakeIdentity(), new FakeCurrentUser(), Service(new DataExportOptions { Enabled = true }, new FakeLinkStore()), new Juple.Application.Identity.SensitiveActionProofs(null!, TimeProvider.System))
         {
             ControllerContext = new Microsoft.AspNetCore.Mvc.ControllerContext
             {

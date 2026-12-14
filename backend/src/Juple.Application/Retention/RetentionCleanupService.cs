@@ -37,6 +37,16 @@ public sealed class RetentionCleanupService(
         // Order matters only where one kind references another: merge history before the Collections it points at.
         results.Add(await RunCategoryAsync("trialLedger", batch =>
             store.DeleteTrialLedgerEntriesEndedBeforeAsync(now.AddMonths(-options.TrialLedgerMonthsAfterTrialEnd), batch, cancellationToken), cancellationToken));
+        results.Add(await RunCategoryAsync("authFlows", batch =>
+            store.DeleteExpiredAuthFlowsAsync(now.AddDays(-1), batch, cancellationToken), cancellationToken));
+        results.Add(await RunCategoryAsync("sessionTokens", batch =>
+            store.DeleteExpiredSessionTokensAsync(now.AddDays(-1), batch, cancellationToken), cancellationToken));
+        results.Add(await RunCategoryAsync("emptySessions", batch =>
+            store.DeleteEmptySessionsAsync(now.AddDays(-1), batch, cancellationToken), cancellationToken));
+        results.Add(await RunCategoryAsync("providerEvents", batch =>
+            store.DeleteProviderEventsAsync(now.AddDays(-90), batch, cancellationToken), cancellationToken));
+        results.Add(await RunCategoryAsync("abandonedRevocations", batch =>
+            store.DeleteAbandonedRevocationsAsync(now.AddDays(-90), batch, cancellationToken), cancellationToken));
         results.Add(await RunCategoryAsync("purchaseSealedTokens", batch =>
             store.ClearSealedPurchaseTokensAsync(now.AddDays(-options.SealedPurchaseTokenDaysAfterAccessEnd), now, batch, cancellationToken), cancellationToken));
         results.Add(await RunCategoryAsync("purchaseRecords", batch =>

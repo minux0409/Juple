@@ -17,19 +17,37 @@ public static class AuthorizationPolicies
     public static void RequireJupleIdentity(AuthorizationPolicyBuilder policy, string requiredScope)
     {
         policy.RequireAuthenticatedUser();
-        policy.RequireScope(requiredScope);
+        // A Juple token by its own scopes (the share scope only where an endpoint opts in); an Entra token by the API's delegated scope.
+        policy.RequireAssertion(context => JupleTokens.IsJuple(context.User)
+            ? JupleTokens.MayAccess(context)
+            : HasDelegatedScope(context.User, requiredScope));
         policy.RequireAssertion(context =>
             Guid.TryParse(context.User.GetTenantId(), out _)
             && Guid.TryParse(context.User.GetObjectId(), out _));
     }
 
     /// <summary>Registers both policies; the Admin one is JupleUser plus the active-admin requirement.</summary>
-    public static AuthorizationBuilder AddJuplePolicies(this AuthorizationBuilder builder, string requiredScope) =>
+    /// <param name="adminScheme">
+    /// Set when the default scheme also accepts Juple tokens: the Admin API then authenticates with Entra alone, so a Juple token is
+    /// not even read there.
+    /// </param>
+    public static AuthorizationBuilder AddJuplePolicies(this AuthorizationBuilder builder, string requiredScope, string? adminScheme = null) =>
         builder
             .AddPolicy(JupleUser, policy => RequireJupleIdentity(policy, requiredScope))
             .AddPolicy(JupleAdmin, policy =>
             {
+                if (adminScheme is not null)
+                {
+                    policy.AddAuthenticationSchemes(adminScheme);
+                }
+
                 RequireJupleIdentity(policy, requiredScope);
+                policy.RequireAssertion(context => !JupleTokens.IsJuple(context.User));
                 policy.AddRequirements(new ActiveAdminRequirement());
             });
+
+    private static bool HasDelegatedScope(System.Security.Claims.ClaimsPrincipal principal, string requiredScope) =>
+        principal.FindAll("scp").Concat(principal.FindAll("http://schemas.microsoft.com/identity/claims/scope"))
+            .SelectMany(claim => claim.Value.Split(' ', StringSplitOptions.RemoveEmptyEntries))
+            .Contains(requiredScope, StringComparer.Ordinal);
 }

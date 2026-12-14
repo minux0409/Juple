@@ -43,6 +43,19 @@ public sealed class CurrentUserProvisioningStore(JupleDbContext dbContext)
         return user.Plan;
     }
 
+    public async Task<DateTimeOffset?> TryClaimWelcomeAsync(
+        ExternalIdentityPrincipal externalIdentity, DateTimeOffset nowUtc, CancellationToken cancellationToken = default)
+    {
+        var social = dbContext.SocialIdentities.Where(candidate => candidate.WelcomedAtUtc == null
+            && dbContext.ExternalIdentities.Any(external => external.UserId == candidate.UserId
+                && external.TenantId == externalIdentity.TenantId && external.ObjectId == externalIdentity.ObjectId));
+        var createdAt = await social.Select(candidate => (DateTimeOffset?)candidate.CreatedAtUtc).SingleOrDefaultAsync(cancellationToken);
+        return createdAt is not null
+            && await social.ExecuteUpdateAsync(setters => setters.SetProperty(candidate => candidate.WelcomedAtUtc, nowUtc), cancellationToken) == 1
+                ? createdAt
+                : null;
+    }
+
     public async Task<UserPlan> CreateAsync(
         CurrentUserBootstrapData data,
         CancellationToken cancellationToken = default)

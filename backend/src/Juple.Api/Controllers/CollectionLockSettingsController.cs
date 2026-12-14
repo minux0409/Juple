@@ -5,6 +5,7 @@ using Juple.Application.Collections;
 using Juple.Application.Collections.Locking;
 using Juple.Application.Identity;
 using Juple.Application.Users.CurrentUser;
+using Juple.Domain.Identity;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
@@ -24,7 +25,8 @@ public sealed class CollectionLockSettingsController(
     IExternalIdentityAccessor externalIdentityAccessor,
     ICurrentJupleUserAccessor currentUserAccessor,
     ICollectionLockPasswordService lockPasswordService,
-    TimeProvider timeProvider) : ControllerBase
+    TimeProvider timeProvider,
+    SensitiveActionProofs proofs) : ControllerBase
 {
     [HttpGet]
     public Task<IActionResult> GetAsync(CancellationToken cancellationToken) =>
@@ -54,6 +56,9 @@ public sealed class CollectionLockSettingsController(
         ExecuteAsync(
             async userId =>
             {
+                // Validate first: a typing mistake must not use up the one-time proof.
+                CollectionLockPasswordService.EnsureValidNewPassword(request.NewPassword, request.ConfirmPassword);
+                await proofs.RequireAsync(User, userId, SensitiveAction.CollectionLockReset, cancellationToken);
                 await lockPasswordService.ResetAsync(
                     userId, request.NewPassword, request.ConfirmPassword, AuthenticationTimeClaim.Read(User), cancellationToken);
                 return NoContent();

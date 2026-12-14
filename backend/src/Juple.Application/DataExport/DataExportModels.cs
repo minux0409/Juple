@@ -8,7 +8,11 @@ public sealed record DataExportAccount(
     string TimeZoneId,
     string? DefaultCurrencyCode,
     DateTimeOffset CreatedAtUtc,
-    string? ProfileImageBlobName);
+    string? ProfileImageBlobName,
+    /// <summary>"google" or "apple"; null for an account from the earlier email sign-in.</summary>
+    string? SignInProvider = null,
+    /// <summary>The address shown for that sign-in (may be an Apple relay address); never the provider's own identifier.</summary>
+    string? SignInEmail = null);
 
 /// <summary>A photo the person uploaded to one of their own links (the main variant; thumbnails are derived copies and not exported).</summary>
 public sealed record DataExportItemPhoto(long ImageId, string ContentType, long ByteLength, int SortOrder, DateTimeOffset CreatedAtUtc);

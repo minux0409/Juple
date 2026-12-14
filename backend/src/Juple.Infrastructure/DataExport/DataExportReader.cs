@@ -3,6 +3,7 @@ using System.Text.Json;
 using Juple.Application.DataExport;
 using Juple.Domain.Collections;
 using Juple.Infrastructure.Persistence;
+using Juple.Domain.Identity;
 using Microsoft.EntityFrameworkCore;
 
 namespace Juple.Infrastructure.DataExport;
@@ -27,7 +28,11 @@ public sealed class DataExportReader(JupleDbContext dbContext) : IDataExportRead
                 user.TimeZoneId,
                 user.DefaultCurrencyCode,
                 user.CreatedAtUtc,
-                user.ProfileImageBlobName))
+                user.ProfileImageBlobName,
+                dbContext.SocialIdentities.Where(social => social.UserId == user.Id)
+                    .Select(social => social.Provider == IdentityProvider.Google ? "google" : "apple")
+                    .FirstOrDefault(),
+                dbContext.SocialIdentities.Where(social => social.UserId == user.Id).Select(social => social.Email).FirstOrDefault()))
             .SingleOrDefaultAsync(cancellationToken);
 
     public async Task<DataExportCounts> GetCountsAsync(long userId, CancellationToken cancellationToken = default)

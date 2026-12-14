@@ -455,7 +455,7 @@ public sealed class ExpiredWriteAllowlistTests
         Assert.Empty(unreviewed);
 
         Assert.Equal(
-            ["AppleNotificationsController", "DataExportDownloadController", "GoogleRtdnController", "PublicCollectionsController"],
+            ["AppleNotificationsController", "ConnectController", "DataExportDownloadController", "GoogleRtdnController", "PublicCollectionsController", "SignInCallbacks"],
             anonymous.Select(entry => entry.controller.Name).Distinct().Order(StringComparer.Ordinal).ToArray());
         Assert.All(anonymous, entry => Assert.False(string.IsNullOrWhiteSpace(entry.method.GetCustomAttribute<AnonymousMutationReviewedAttribute>()!.Reason)));
     }

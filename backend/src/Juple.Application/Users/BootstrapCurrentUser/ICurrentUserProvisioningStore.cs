@@ -9,6 +9,13 @@ public interface ICurrentUserProvisioningStore
     bool CreatedAccount => false;
 
     /// <summary>
+    /// For a Google / Apple account: claims its one "new account" announcement. Returns the account's creation instant to exactly one
+    /// caller, null otherwise.
+    /// </summary>
+    Task<DateTimeOffset?> TryClaimWelcomeAsync(ExternalIdentityPrincipal externalIdentity, DateTimeOffset nowUtc, CancellationToken cancellationToken = default) =>
+        Task.FromResult<DateTimeOffset?>(null);
+
+    /// <summary>
     /// When a User already exists for this external identity: best-effort syncs its stored
     /// TimeZoneId to timeZoneId (only writing when it actually differs - device timezone can
     /// legitimately change after first bootstrap, e.g. travel, or the User was created with a

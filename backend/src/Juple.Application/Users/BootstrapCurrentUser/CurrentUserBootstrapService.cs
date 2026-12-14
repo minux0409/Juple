@@ -4,6 +4,8 @@ using Juple.Application.Users.DeleteAccount;
 using Juple.Application.Collections.Locking;
 using Juple.Application.Identity;
 using Juple.Domain.Billing;
+using Juple.Domain.Identity;
+using Juple.Application.Users.CurrentUser;
 using Juple.Domain.Users;
 
 namespace Juple.Application.Users.BootstrapCurrentUser;
@@ -44,11 +46,24 @@ public sealed class CurrentUserBootstrapService(
         // canonical zone from here on.
         if (existingPlan is { } plan)
         {
+            var existingEntitlement = await entitlementService.GetForIdentityAsync(externalIdentity, cancellationToken);
+            // A Google / Apple account was created during sign-in; its first bootstrap is what tells the app it is new.
+            var welcomedAccountCreatedAt = externalIdentity.TenantId == JupleIdentity.TenantId
+                ? await provisioningStore.TryClaimWelcomeAsync(externalIdentity, utcNow, cancellationToken)
+                : null;
             return new CurrentUserBootstrapResult(
                 plan,
                 timeZoneId,
-                await entitlementService.GetForIdentityAsync(externalIdentity, cancellationToken),
-                await entitlementService.GetStoreSubscriptionForIdentityAsync(externalIdentity, cancellationToken));
+                existingEntitlement,
+                await entitlementService.GetStoreSubscriptionForIdentityAsync(externalIdentity, cancellationToken),
+                welcomedAccountCreatedAt is not null,
+                welcomedAccountCreatedAt is { } createdAt && TrialPolicy.GrantedFreshTrial(true, existingEntitlement, createdAt));
+        }
+
+        // A Juple token without an account belongs to a deleted one. Only signing in with Google / Apple creates a Juple account.
+        if (externalIdentity.TenantId == JupleIdentity.TenantId)
+        {
+            throw new CurrentJupleUserNotFoundException();
         }
 
         var preferredLocale = NormalizePreferredLocale(command.PreferredLocale);

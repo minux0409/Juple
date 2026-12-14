@@ -102,6 +102,7 @@ public sealed class CollectionsController(
     /// Share category snapshot, older app versions) are unchanged. Each row carries an explicit
     /// accessRole and the caller's own isFavorite, so clients never infer either themselves.
     /// </remarks>
+    [AllowShareSession]
     [HttpGet]
     public async Task<IActionResult> ListAsync(
         [FromQuery] long? itemId,
@@ -279,6 +280,7 @@ public sealed class CollectionsController(
         }
     }
 
+    [AllowShareSession]
     [HttpPost]
     public async Task<IActionResult> CreateAsync(CreateCollectionRequest request, CancellationToken cancellationToken)
     {
@@ -1088,6 +1090,7 @@ public sealed class CollectionsController(
     /// this user and this Collection - sent back in the X-Juple-Collection-Unlock header.
     /// </summary>
     [Juple.Api.Billing.AllowWhenSubscriptionExpired]
+    [AllowShareSession]
     [HttpPost("{id:long}/unlock")]
     [EnableRateLimiting(RateLimitPolicies.CollectionUnlock)]
     public Task<IActionResult> UnlockAsync(
@@ -1174,6 +1177,7 @@ public sealed class CollectionsController(
     /// access, a role or a membership.
     /// </summary>
     [Juple.Api.Billing.AllowWhenSubscriptionExpired]
+    [AllowShareSession]
     [HttpPost("{id:long}/share-password/unlock")]
     [EnableRateLimiting(RateLimitPolicies.CollectionUnlock)]
     public Task<IActionResult> UnlockSharePasswordAsync(

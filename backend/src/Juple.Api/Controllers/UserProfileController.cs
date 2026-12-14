@@ -21,7 +21,8 @@ namespace Juple.Api.Controllers;
 public sealed class UserProfileController(
     IExternalIdentityAccessor externalIdentityAccessor,
     ICurrentJupleUserAccessor currentUserAccessor,
-    IUserProfileService profileService) : ControllerBase
+    IUserProfileService profileService,
+    Juple.Application.Identity.ISocialAccountStore socialAccounts) : ControllerBase
 {
     [HttpGet]
     public Task<IActionResult> GetAsync(CancellationToken cancellationToken) =>
@@ -71,7 +72,11 @@ public sealed class UserProfileController(
             var currentUser = await currentUserAccessor.GetRequiredAsync(
                 externalIdentityAccessor.GetRequired(), cancellationToken);
             var profile = await action(currentUser.UserId);
-            return Ok(profile with { SignInMethod = SignInMethodClaim.Read(User) });
+            return Ok(profile with
+            {
+                SignInMethod = SignInMethodClaim.Read(User),
+                SignInEmail = await socialAccounts.GetEmailAsync(currentUser.UserId, cancellationToken),
+            });
         }
         catch (CurrentJupleUserNotFoundException)
         {

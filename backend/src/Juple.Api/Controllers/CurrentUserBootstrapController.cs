@@ -60,6 +60,11 @@ public sealed class CurrentUserBootstrapController : ControllerBase
                 new DataExportAvailabilityResponse(dataExportOptions.Enabled), result.IsNewAccount, result.NewAccountTrialGranted,
                 await Juple.Application.Billing.MembershipOffer.IsOfferedAsync(billingOptions, membershipGrants, currentUser.UserId, cancellationToken)));
         }
+        catch (CurrentJupleUserNotFoundException)
+        {
+            // A Juple token whose account no longer exists: the session is over.
+            return Unauthorized();
+        }
         catch (AccountDeletionPendingException)
         {
             return CollectionProblems.Create(StatusCodes.Status409Conflict, "The previous account is still being deleted.", "accountDeletionPending");

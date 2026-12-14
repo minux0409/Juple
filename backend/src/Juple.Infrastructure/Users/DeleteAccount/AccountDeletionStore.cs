@@ -6,6 +6,7 @@ using Juple.Domain.Images;
 using Juple.Domain.Users;
 using Juple.Infrastructure.Persistence;
 using Juple.Infrastructure.Users.BootstrapCurrentUser;
+using Juple.Infrastructure.Identity;
 using Microsoft.EntityFrameworkCore;
 
 namespace Juple.Infrastructure.Users.DeleteAccount;
@@ -35,7 +36,11 @@ public sealed class AccountDeletionStore(JupleDbContext dbContext, TimeProvider?
     {
         var blobCleanupPrefix = plan.BlobCleanupPrefix;
         var createdAtUtc = plan.CreatedAtUtc;
-        await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
+        // A caller that already holds a transaction (a provider notification, which records the event with the deletion) keeps it:
+        // it commits or rolls back everything together. Otherwise this deletion is its own transaction.
+        await using var transaction = dbContext.Database.CurrentTransaction is null
+            ? await dbContext.Database.BeginTransactionAsync(cancellationToken)
+            : null;
 
         try
         {
@@ -94,6 +99,8 @@ public sealed class AccountDeletionStore(JupleDbContext dbContext, TimeProvider?
             // real SQL DELETE, so SQL Server's own ON DELETE CASCADE constraints still fire for
             // the leaf tables below (NotificationDeliveries, ItemImages, CollectionItems,
             // CollectionShares) - they are never touched explicitly here.
+
+            var appleRevocationIds = await DeleteSignInDataAsync(userId, createdAtUtc, cancellationToken);
 
             await dbContext.NoticeReads.Where(read => read.UserId == userId).ExecuteDeleteAsync(cancellationToken);
 
@@ -336,13 +343,61 @@ public sealed class AccountDeletionStore(JupleDbContext dbContext, TimeProvider?
                 .Where(user => user.Id == userId)
                 .ExecuteDeleteAsync(cancellationToken);
 
-            await transaction.CommitAsync(cancellationToken);
-            return new AccountDeletionResult(cleanupTask.Id, entraTask?.Id);
+            if (transaction is not null)
+            {
+                await transaction.CommitAsync(cancellationToken);
+            }
+
+            return new AccountDeletionResult(cleanupTask.Id, entraTask?.Id, appleRevocationIds);
         }
         catch
         {
-            await transaction.RollbackAsync(cancellationToken);
+            if (transaction is not null)
+            {
+                await transaction.RollbackAsync(cancellationToken);
+            }
+
             throw;
         }
+    }
+
+    /// <summary>
+    /// Google / Apple sign-in data, in the same transaction as the account: every session ends with it, and a provider token waiting
+    /// to be revoked is detached (not deleted) so the revocation cannot be lost. The trial ledger is deliberately untouched.
+    /// </summary>
+    private async Task<IReadOnlyList<long>> DeleteSignInDataAsync(long userId, DateTimeOffset nowUtc, CancellationToken cancellationToken)
+    {
+        var subjects = (await dbContext.ExternalIdentities.AsNoTracking()
+            .Where(identity => identity.UserId == userId && identity.TenantId == JupleIdentity.TenantId)
+            .Select(identity => identity.ObjectId)
+            .ToListAsync(cancellationToken))
+            .Select(objectId => objectId.ToString("D"))
+            .ToList();
+        if (subjects.Count > 0)
+        {
+            await dbContext.Set<JupleOAuthToken>().Where(token => subjects.Contains(token.Subject!)).ExecuteDeleteAsync(cancellationToken);
+            await dbContext.Set<JupleOAuthSession>().Where(session => subjects.Contains(session.Subject!)).ExecuteDeleteAsync(cancellationToken);
+        }
+
+        var revocationIds = new List<long>();
+        var social = await dbContext.SocialIdentities.AsNoTracking()
+            .Where(identity => identity.UserId == userId)
+            .Select(identity => new { identity.Id, identity.Provider, identity.Subject })
+            .SingleOrDefaultAsync(cancellationToken);
+        if (social is not null)
+        {
+            var subjectHash = SocialAccountStore.SubjectHash(social.Provider, social.Subject);
+            revocationIds = await dbContext.ProviderTokens.Where(token => token.SocialIdentityId == social.Id)
+                .Select(token => token.Id).ToListAsync(cancellationToken);
+            await dbContext.ProviderTokens.Where(token => token.SocialIdentityId == social.Id)
+                .ExecuteUpdateAsync(setters => setters
+                    .SetProperty(token => token.SocialIdentityId, (long?)null)
+                    .SetProperty(token => token.SubjectHash, subjectHash)
+                    .SetProperty(token => token.RevocationRequestedAtUtc, nowUtc), cancellationToken);
+        }
+
+        await dbContext.AuthFlows.Where(flow => flow.UserId == userId || flow.ResultUserId == userId).ExecuteDeleteAsync(cancellationToken);
+        await dbContext.SocialIdentities.Where(identity => identity.UserId == userId).ExecuteDeleteAsync(cancellationToken);
+        return revocationIds;
     }
 }

@@ -40,6 +40,10 @@ public sealed class EntitlementStore(JupleDbContext dbContext) : IEntitlementSto
                     .OrderBy(identity => identity.Id)
                     .Select(identity => new { identity.TenantId, identity.ObjectId })
                     .FirstOrDefault(),
+                Social = dbContext.SocialIdentities
+                    .Where(social => social.UserId == user.Id)
+                    .Select(social => new { social.Provider, social.Subject })
+                    .FirstOrDefault(),
             })
             .SingleOrDefaultAsync(cancellationToken);
 
@@ -51,7 +55,8 @@ public sealed class EntitlementStore(JupleDbContext dbContext) : IEntitlementSto
                 row.TrialStartedAtUtc,
                 row.TrialEndsAtUtc,
                 row.IdentityCount != 1 || row.Identity is null ? null : new ExternalIdentityPrincipal(row.Identity.TenantId, row.Identity.ObjectId),
-                row.MembershipTrialStartedAtUtc, row.MembershipTrialEndsAtUtc, row.IdentityCount > 1);
+                row.MembershipTrialStartedAtUtc, row.MembershipTrialEndsAtUtc, row.IdentityCount > 1,
+                row.Social is null ? null : new SocialTrialIdentity(row.Social.Provider, row.Social.Subject));
     }
 
     public async Task<IReadOnlyList<PurchaseAccess>> GetPurchaseAccessAsync(long userId, CancellationToken cancellationToken = default) =>

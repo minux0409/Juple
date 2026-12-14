@@ -460,6 +460,7 @@ public sealed class ItemsController(
             userId => recordItemOpenService.RecordAsync(userId, id, cancellationToken),
             cancellationToken);
 
+    [AllowShareSession]
     [HttpPut("{id:long}/details")]
     public Task<IActionResult> UpdateDetailsAsync(
         long id,
@@ -475,6 +476,7 @@ public sealed class ItemsController(
     /// a best-effort enrichment call from mobile, never part of Item creation/the title-memo update
     /// above, and never user-uploaded ItemImages (see ItemImagesController).
     /// </summary>
+    [AllowShareSession]
     [HttpPut("{id:long}/preview-image")]
     public Task<IActionResult> SetPreviewImageAsync(
         long id,

@@ -14,6 +14,7 @@
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>
     <PackageReference Include="Microsoft.Identity.Web" />
+    <PackageReference Include="OpenIddict.AspNetCore" />
     <PackageReference Include="System.Security.Cryptography.Pkcs" />
     <!-- The API runs on Linux. Keep Skia's native runtime beside the managed package referenced
          by Juple.Application so image normalization works in the production container too. -->

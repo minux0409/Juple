@@ -4,6 +4,7 @@ using Juple.Application.Collections.Locking;
 using Juple.Application.Identity;
 using Juple.Application.Users.CurrentUser;
 using Juple.Application.Users.DeleteAccount;
+using Juple.Domain.Identity;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -17,7 +18,8 @@ namespace Juple.Api.Controllers;
 public sealed class AccountController(
     IExternalIdentityAccessor externalIdentityAccessor,
     ICurrentJupleUserAccessor currentUserAccessor,
-    IDeleteAccountService deleteAccountService) : ControllerBase
+    IDeleteAccountService deleteAccountService,
+    SensitiveActionProofs proofs) : ControllerBase
 {
     /// <summary>
     /// Permanently deletes the current user's Juple account and all data Juple owns for it (see
@@ -35,6 +37,7 @@ public sealed class AccountController(
         {
             var currentUser = await currentUserAccessor.GetRequiredAsync(
                 externalIdentityAccessor.GetRequired(), cancellationToken);
+            await proofs.RequireAsync(User, currentUser.UserId, SensitiveAction.DeleteAccount, cancellationToken);
             await deleteAccountService.DeleteRecentlyAuthenticatedAsync(
                 currentUser.UserId, AuthenticationTimeClaim.Read(User), cancellationToken);
             return NoContent();

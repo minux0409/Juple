@@ -161,7 +161,7 @@ public sealed class CollectionCollaborationEndpointTests
     }
 
     private static CollectionLockSettingsController SettingsController(ICollectionLockPasswordService service, params Claim[] claims) =>
-        new(new FixedIdentity(), new FixedUser(7), service, TimeProvider.System)
+        new(new FixedIdentity(), new FixedUser(7), service, TimeProvider.System, new SensitiveActionProofs(null!, TimeProvider.System))
         {
             ControllerContext = new ControllerContext
             {

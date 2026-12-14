@@ -24,6 +24,9 @@ public static class RateLimitPolicies
     public const string BillingGoogle = "billing-google";
     public const string BillingApple = "billing-apple";
 
+    /// <summary>The anonymous sign-in endpoints (authorize, token, provider callbacks, nonce).</summary>
+    public const string SignIn = "sign-in";
+
     /// <summary>Public unlock: the share link plus the opaque browser attempt id (bounded length; never logged).</summary>
     public static string PublicUnlockPartitionKey(HttpContext httpContext)
     {
@@ -80,6 +83,11 @@ public static class RateLimitPolicies
         options.AddPolicy(RateLimitPolicies.DataExportDownload, _ =>
             RateLimitPartition.GetConcurrencyLimiter("export-downloads",
                 _ => new ConcurrencyLimiterOptions { PermitLimit = 4, QueueLimit = 0 }));
+        // A ceiling on sign-in work in flight per replica. Not per caller: behind the ingress there is no trusted client address,
+        // and a shared time window would let one caller lock everyone else out of signing in.
+        options.AddPolicy(RateLimitPolicies.SignIn, _ =>
+            RateLimitPartition.GetConcurrencyLimiter(RateLimitPolicies.SignIn,
+                _ => new ConcurrencyLimiterOptions { PermitLimit = 64, QueueLimit = 0 }));
         options.AddPolicy(RateLimitPolicies.JupleIdLookup, httpContext =>
             RateLimitPartition.GetFixedWindowLimiter(
                 RateLimitPolicies.IdentityPartitionKey(httpContext),

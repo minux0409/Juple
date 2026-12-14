@@ -11,6 +11,24 @@ public interface IRetentionStore
     /// <summary>Deletes trial-ledger entries whose trial window ended before the cutoff.</summary>
     Task<int> DeleteTrialLedgerEntriesEndedBeforeAsync(DateTimeOffset trialEndedBeforeUtc, int batchSize, CancellationToken cancellationToken = default);
 
+    /// <summary>Deletes sign-in flows that expired before the cutoff.</summary>
+    Task<int> DeleteExpiredAuthFlowsAsync(DateTimeOffset expiredBeforeUtc, int batchSize, CancellationToken cancellationToken = default) => Task.FromResult(0);
+
+    /// <summary>
+    /// Deletes session tokens that expired before the cutoff. A redeemed refresh token is kept until it expires: seeing it again is
+    /// how theft is detected.
+    /// </summary>
+    Task<int> DeleteExpiredSessionTokensAsync(DateTimeOffset expiredBeforeUtc, int batchSize, CancellationToken cancellationToken = default) => Task.FromResult(0);
+
+    /// <summary>Deletes sessions created before the cutoff that have no token left.</summary>
+    Task<int> DeleteEmptySessionsAsync(DateTimeOffset createdBeforeUtc, int batchSize, CancellationToken cancellationToken = default) => Task.FromResult(0);
+
+    /// <summary>Deletes records of handled provider notifications received before the cutoff.</summary>
+    Task<int> DeleteProviderEventsAsync(DateTimeOffset receivedBeforeUtc, int batchSize, CancellationToken cancellationToken = default) => Task.FromResult(0);
+
+    /// <summary>Deletes revocations given up before the cutoff (their token was erased then).</summary>
+    Task<int> DeleteAbandonedRevocationsAsync(DateTimeOffset abandonedBeforeUtc, int batchSize, CancellationToken cancellationToken = default) => Task.FromResult(0);
+
     /// <summary>Removes the sealed token (keeping the row, hash and state) of ended purchases whose access ended before the cutoff.</summary>
     Task<int> ClearSealedPurchaseTokensAsync(DateTimeOffset accessEndedBeforeUtc, DateTimeOffset nowUtc, int batchSize, CancellationToken cancellationToken = default);
 

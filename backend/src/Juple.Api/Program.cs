@@ -194,6 +194,9 @@ builder.Services.AddScoped<Juple.Application.Billing.Apple.IAppleBillingService,
 builder.Services.AddScoped<Juple.Application.Billing.Apple.IAppleBillingProcessor, Juple.Application.Billing.Apple.AppleBillingProcessor>();
 builder.Services.AddScoped<ICurrentUserBootstrapService, CurrentUserBootstrapService>();
 builder.Services.AddScoped<IDeleteAccountService, DeleteAccountService>();
+builder.Services.AddScoped<IProviderAccountDeletion, DeleteAccountService>();
+// Here, not in AddInfrastructure: it deletes accounts, which only the API host can do.
+builder.Services.AddScoped<Juple.Application.Identity.IAppleNotificationStore, Juple.Infrastructure.Identity.AppleNotificationStore>();
 builder.Services.AddScoped<IInboxEntrySaveService, InboxEntrySaveService>();
 builder.Services.AddScoped<Juple.Application.Support.ISupportInquiryService, Juple.Application.Support.SupportInquiryService>();
 builder.Services.AddScoped<Juple.Application.Admin.IAdminService, Juple.Application.Admin.AdminService>();
@@ -322,21 +325,36 @@ builder.Services.AddScoped<IUploadItemImageService, UploadItemImageService>();
 builder.Services.AddScoped<IDeleteItemImageService, DeleteItemImageService>();
 builder.Services.AddScoped<IResolveUrlMetadataService, ResolveUrlMetadataService>();
 builder.Services.AddScoped<IPreviewInstagramMetadataCandidateService, PreviewInstagramMetadataCandidateService>();
+// Juple's own Google / Apple sign-in (off unless Authentication:Juple:Enabled). HTTP API only: the Jobs and workers issue and check no
+// tokens and need none of its keys.
+var jupleAuth = builder.Configuration.GetSection(Juple.Application.Identity.JupleAuthOptions.SectionName)
+    .Get<Juple.Application.Identity.JupleAuthOptions>() ?? new Juple.Application.Identity.JupleAuthOptions();
+builder.Services.AddSingleton(jupleAuth);
 if (!isOutsideHttpApi)
 {
+    if (jupleAuth.Validate() is { } jupleAuthError)
+    {
+        throw new InvalidOperationException(jupleAuthError);
+    }
+
     // HTTP API only. WebApplication adds the authentication middleware on its own whenever an
     // authentication scheme is registered - in the notification worker (which serves only /health and
     // has no Entra configuration) that would make every request, the health probe included, fail
     // while building the JWT options. The one-shot Jobs never serve HTTP at all.
     builder.Services
-        .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+        .AddAuthentication(jupleAuth.Enabled ? JupleSignIn.CustomerScheme : JwtBearerDefaults.AuthenticationScheme)
         .AddMicrosoftIdentityWebApi(
             builder.Configuration.GetSection("Authentication:EntraExternalId"));
+    if (jupleAuth.Enabled)
+    {
+        builder.Services.AddJupleSignIn(jupleAuth);
+    }
 }
 
 // JupleUser for every signed-in endpoint; JupleAdmin for api/v1/admin (JupleUser + an active grant in admin.AdminUsers, checked by
 // ActiveAdminAuthorizationHandler against the database for every request - never a client-sent role).
-builder.Services.AddAuthorizationBuilder().AddJuplePolicies(requiredScope);
+builder.Services.AddAuthorizationBuilder().AddJuplePolicies(
+    requiredScope, jupleAuth.Enabled ? JwtBearerDefaults.AuthenticationScheme : null);
 builder.Services.AddScoped<Microsoft.AspNetCore.Authorization.IAuthorizationHandler, ActiveAdminAuthorizationHandler>();
 
 // A block between two people stops an interaction wherever a service raises UserBlockedException (comments, hearts, reactions, invitations,
@@ -391,6 +409,14 @@ var authenticatedWebOrigins = AuthenticatedWebCors.NormalizeOrigins(
     builder.Configuration.GetSection(AuthenticatedWebCors.AllowedOriginsSection).Get<string?[]>() ?? []);
 builder.Services.AddCors(options =>
 {
+    // The only policy with credentials: the Web app's sign-in cookie, for its own origins (nothing while sign-in is off).
+    options.AddPolicy(JupleWebSession.CorsPolicy, policy => policy
+        .WithOrigins(JupleWebSession.Origins(jupleAuth))
+        .WithMethods("POST")
+        .WithHeaders("Authorization", "Content-Type")
+        .WithExposedHeaders("Retry-After")
+        .AllowCredentials());
+
     options.AddDefaultPolicy(AuthenticatedWebCors.BuildPolicy(authenticatedWebOrigins));
     options.AddPolicy(CorsPolicies.PublicWeb, policy =>
     {
@@ -580,8 +606,36 @@ if (requestTimingEnabled)
 
 // Outermost of the request pipeline, so refusals by authentication, rate limits and timeouts are recorded too.
 app.UseMiddleware<Juple.Api.Diagnostics.RequestFailureLogMiddleware>();
+if (jupleAuth.Enabled)
+{
+    // TLS ends at the platform ingress (the only way in), so the app sees http. The authorization server requires https: take the
+    // original scheme - and nothing else (never a client address or host) - from the ingress.
+    var forwarded = new Microsoft.AspNetCore.Builder.ForwardedHeadersOptions
+    {
+        ForwardedHeaders = Microsoft.AspNetCore.HttpOverrides.ForwardedHeaders.XForwardedProto,
+    };
+    forwarded.KnownIPNetworks.Clear();
+    forwarded.KnownProxies.Clear();
+    app.UseForwardedHeaders(forwarded);
+}
 app.UseHttpsRedirection();
 app.UseCors();
+if (jupleAuth.Enabled)
+{
+    // After CORS (a browser can read the 429) and before authentication (where OpenIddict handles these paths).
+    app.Use(async (context, next) =>
+    {
+        var throttle = context.RequestServices.GetRequiredService<JupleSignInThrottle>();
+        if (!HttpMethods.IsOptions(context.Request.Method) && JupleSignInThrottle.GroupOf(context.Request.Path) is { } group
+            && throttle.Refuse(group, throttle.ClientAddress(context)) is { } wait)
+        {
+            await JupleSignInThrottle.WriteRefusalAsync(context, wait);
+            return;
+        }
+
+        await next();
+    });
+}
 // Two clock reads around authentication (RequestTimingMarks) - they never run it and change nothing about it.
 if (requestTimingEnabled)
 {
@@ -656,6 +710,9 @@ static async Task<int> RunBlobCleanupRetryOnceAsync(IServiceProvider rootService
                 result.Pending, result.Succeeded, result.Deferred, result.Failed);
         }
 
+        // And revokes the Apple tokens of deleted accounts that could not be revoked at deletion time.
+        var appleFailed = await RunAppleRevocationsAsync(scope.ServiceProvider, logger);
+
         // The same scheduled pass also finishes any Entra sign-in account deletion that did not succeed right away (idempotent).
         var entraResult = await scope.ServiceProvider.GetRequiredService<Juple.Application.Users.DeleteAccount.IEntraIdentityDeletionService>().RunPendingAsync();
         if (entraResult.Skipped)
@@ -669,7 +726,7 @@ static async Task<int> RunBlobCleanupRetryOnceAsync(IServiceProvider rootService
                     "account.entra-deletion.pending PendingCount={PendingCount} OldestPendingSeconds={OldestPendingSeconds} FailedPendingCount={FailedPendingCount} RepeatedFailureCount={RepeatedFailureCount} RetryEnabled=false",
                     disabledStats.PendingCount, disabledStats.OldestPendingSeconds, disabledStats.FailedPendingCount, disabledStats.RepeatedFailureCount);
             }
-            return 0;
+            return appleFailed ? 1 : 0;
         }
 
         var entraStats = await scope.ServiceProvider.GetRequiredService<Juple.Application.Users.DeleteAccount.IEntraIdentityDeletionStore>()
@@ -681,7 +738,7 @@ static async Task<int> RunBlobCleanupRetryOnceAsync(IServiceProvider rootService
                 entraResult.Pending, entraResult.Succeeded, entraResult.Failed, entraStats.PendingCount,
                 entraStats.OldestPendingSeconds, entraStats.FailedPendingCount, entraStats.RepeatedFailureCount);
         }
-        return entraResult.Failed == 0 ? 0 : 1;
+        return entraResult.Failed == 0 && !appleFailed ? 0 : 1;
     }
     catch (Exception exception)
     {
@@ -690,6 +747,21 @@ static async Task<int> RunBlobCleanupRetryOnceAsync(IServiceProvider rootService
         logger.LogError(exception, "Blob cleanup retry run failed.");
         return 1;
     }
+}
+
+// True when a revocation failed or could not be attempted: the Job's exit code is how Azure shows it.
+static async Task<bool> RunAppleRevocationsAsync(IServiceProvider services, ILogger logger)
+{
+    var result = await services.GetRequiredService<Juple.Application.Identity.IAppleRevocationService>().RunPendingAsync();
+    var stats = await services.GetRequiredService<Juple.Application.Identity.IAppleRevocationStore>().GetStatsAsync();
+    if (result.Processed != 0 || stats.PendingCount != 0 || stats.AbandonedCount != 0)
+    {
+        logger.LogInformation(
+            "account.apple-revocation.run Configured={Configured} Revoked={Revoked} Failed={Failed} Abandoned={Abandoned} PendingCount={PendingCount} AbandonedCount={AbandonedCount}",
+            !result.Skipped, result.Revoked, result.Failed, result.Abandoned, stats.PendingCount, stats.AbandonedCount);
+    }
+
+    return result.Failed != 0 || result.Abandoned != 0 || (result.Skipped && stats.PendingCount != 0);
 }
 
 static async Task<int> RunRetentionCleanupOnceAsync(IServiceProvider rootServices)

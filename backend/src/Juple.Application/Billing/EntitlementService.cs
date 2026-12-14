@@ -1,6 +1,7 @@
 using Juple.Application.Identity;
 using Juple.Application.Users.CurrentUser;
 using Juple.Domain.Billing;
+using Juple.Domain.Identity;
 
 namespace Juple.Application.Billing;
 
@@ -13,7 +14,11 @@ public sealed record EntitlementUserState(
     ExternalIdentityPrincipal? ExternalIdentity,
     DateTimeOffset? MembershipTrialStartedAtUtc = null,
     DateTimeOffset? MembershipTrialEndsAtUtc = null,
-    bool HasMultipleExternalIdentities = false);
+    bool HasMultipleExternalIdentities = false,
+    SocialTrialIdentity? Social = null);
+
+/// <summary>Set for a Google / Apple account: its trial is remembered under this, not under its (per-account) external identity.</summary>
+public sealed record SocialTrialIdentity(IdentityProvider Provider, string Subject);
 
 /// <summary>Unsettled trial identity requires verified account-link review; never infer an identity or issue another trial.</summary>
 public sealed class MembershipTrialIdentityException(bool multiple) : InvalidOperationException(
@@ -154,7 +159,7 @@ public sealed class EntitlementService(
             ?? throw new InvalidOperationException("Billing:ProgramStartAtUtc is required while the program is enabled.");
         return await store.EnsureTrialAsync(
             state.UserId,
-            hasher.Hash(identity),
+            state.Social is { } social ? hasher.HashSocial(social.Provider, social.Subject) : hasher.Hash(identity),
             TrialPolicy.WindowFor(state.CreatedAtUtc, programStart),
             nowUtc,
             cancellationToken);

@@ -62,6 +62,9 @@ public static class AdminAuditActions
     public const string ContentRestored = "safety.content.restored";
     public const string AccountRestricted = "safety.account.restricted";
     public const string AccountRestrictionLifted = "safety.account.restriction_lifted";
+    public const string MemberDeletionStarted = "account.member_deletion.started";
+    public const string MemberDeletionConfirmed = "account.member_deletion.confirmed";
+    public const string MemberDeletionCompleted = "account.member_deletion.completed";
 }
 
 public static class AdminAuditTargets
@@ -70,4 +73,5 @@ public static class AdminAuditTargets
     public const string Notice = "Notice";
     public const string SupportInquiry = "SupportInquiry";
     public const string ContentReport = "ContentReport";
+    public const string MemberDeletionRequest = "MemberDeletionRequest";
 }

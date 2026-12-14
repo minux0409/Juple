@@ -6,14 +6,16 @@ namespace Juple.Application.Users.Profile;
 /// What a user sees of their own profile: the optional nickname (DisplayName), the Juple ID, the
 /// profile photo (short-lived URL + stable version, both null without a photo) and how they sign
 /// in. Never internal ids. SignInMethod is filled from the current access token by the API (see
-/// Juple.Api SignInMethodClaim) - Juple stores no password and no provider record of its own.
+/// Juple.Api SignInMethodClaim). SignInEmail is the address the Google / Apple account gave (display only; null for any other
+/// account or when none was given). Juple stores no password.
 /// </summary>
 public sealed record UserProfileDto(
     string? DisplayName,
     string JupleId,
     string? ProfileImageUrl = null,
     string? ProfileImageVersion = null,
-    string? SignInMethod = null);
+    string? SignInMethod = null,
+    string? SignInEmail = null);
 
 /// <summary>A user's stored profile fields, before the photo is signed.</summary>
 public sealed record UserProfileRecord(string? DisplayName, string JupleId, string? ProfileImageBlobName);

@@ -113,6 +113,9 @@ public sealed class CollectionLockPasswordService(
         await attempt.CommitAsync(cancellationToken);
     }
 
+    /// <summary>The same check <see cref="ResetAsync"/> makes, for a caller that must know before spending a one-time proof.</summary>
+    public static void EnsureValidNewPassword(string? newPassword, string? confirmPassword) => ValidateNewPassword(newPassword, confirmPassword);
+
     private static string ValidateNewPassword(string? newPassword, string? confirmPassword)
     {
         var validPassword = CollectionLockPasswordPolicy.Validate(newPassword, "newPassword");

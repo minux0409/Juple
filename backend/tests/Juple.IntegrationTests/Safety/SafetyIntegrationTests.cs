@@ -123,12 +123,17 @@ public sealed class SafetyIntegrationTests : IAsyncLifetime
         await Terms(version: "2025-01-01").AcceptAsync(user, "2025-01-01");
 
         // The current version is newer: the old agreement does not count.
-        await Assert.ThrowsAsync<TermsAcceptanceRequiredException>(() => Terms().RequireAcceptedAsync(user));
-        await Assert.ThrowsAsync<InvalidTermsVersionException>(() => Terms().AcceptAsync(user, "2024-01-01"));
-        await Assert.ThrowsAsync<InvalidTermsVersionException>(() => Terms().AcceptAsync(user, null));
+        var newer = TermsOptions.DefaultVersion;
+        await Assert.ThrowsAsync<TermsAcceptanceRequiredException>(() => Terms(version: newer).RequireAcceptedAsync(user));
+        await Assert.ThrowsAsync<InvalidTermsVersionException>(() => Terms(version: newer).AcceptAsync(user, "2024-01-01"));
+        await Assert.ThrowsAsync<InvalidTermsVersionException>(() => Terms(version: newer).AcceptAsync(user, null));
 
-        await Terms().AcceptAsync(user, CurrentTerms);
-        await Terms().RequireAcceptedAsync(user);
+        await Terms(version: newer).AcceptAsync(user, newer);
+        await Terms(version: newer).RequireAcceptedAsync(user);
+
+        // The restored first version (2026-10-14) never replaces an agreement to a different one (docs/terms-legacy-compatibility.md).
+        await Assert.ThrowsAsync<InvalidTermsVersionException>(() => Terms().AcceptAsync(user, CurrentTerms));
+        await Terms(version: newer).RequireAcceptedAsync(user);
     }
 
     [Fact]

@@ -81,6 +81,8 @@ public sealed class DataExportArchiveWriter(IDataExportReader reader, IDataExpor
                 writer.WriteString("timeZoneId", account.TimeZoneId);
                 WriteNullableString(writer, "defaultCurrencyCode", account.DefaultCurrencyCode);
                 writer.WriteString("createdAtUtc", account.CreatedAtUtc);
+                WriteNullableString(writer, "signInProvider", account.SignInProvider);
+                WriteNullableString(writer, "signInEmail", account.SignInEmail);
                 WriteNullableString(writer, "profilePhotoFile", account.ProfileImageBlobName is null ? null : ProfilePhotoPath(account.ProfileImageBlobName));
                 writer.WriteEndObject();
                 return Task.CompletedTask;
@@ -620,7 +622,8 @@ public sealed class DataExportArchiveWriter(IDataExportReader reader, IDataExpor
     private const string EnglishReadme =
         "Juple data export\r\n"
         + "=================\r\n\r\n"
-        + "account.json      Your Juple ID, display name, language, time zone and when the account was created.\r\n"
+        + "account.json      Your Juple ID, display name, language, time zone, when the account was created, and your\r\n"
+        + "                  Google / Apple sign-in method and its email address.\r\n"
         + "links.json        Every link you saved: URL, title, memo, saved date, its Collections and its photos.\r\n"
         + "links.csv         The same links as a spreadsheet (UTF-8).\r\n"
         + "collections.json  Collections you own (with their links) and shared Collections you joined (name and your role).\r\n"
@@ -638,7 +641,7 @@ public sealed class DataExportArchiveWriter(IDataExportReader reader, IDataExpor
     private const string KoreanReadme =
         "Juple 데이터 내보내기\r\n"
         + "=====================\r\n\r\n"
-        + "account.json      Juple ID, 표시 이름, 언어, 시간대, 계정을 만든 날짜\r\n"
+        + "account.json      Juple ID, 표시 이름, 언어, 시간대, 계정을 만든 날짜, Google / Apple 로그인 방식과 그 이메일\r\n"
         + "links.json        저장한 모든 링크: URL, 제목, 메모, 저장일, 속한 컬렉션과 사진\r\n"
         + "links.csv         같은 링크 목록의 스프레드시트 파일(UTF-8)\r\n"
         + "collections.json  내가 만든 컬렉션(링크 포함)과 참여 중인 공유 컬렉션(이름과 내 역할)\r\n"

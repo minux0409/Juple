@@ -19,6 +19,9 @@ public sealed class AccountAndProfileEndpointTests
 {
     private const long UserId = 7;
 
+    // These tokens are not Juple sessions, so no one-time proof is ever looked up.
+    private static readonly SensitiveActionProofs EntraOnlyProofs = new(null!, TimeProvider.System);
+
     // ---------- account deletion: recent sign-in ----------
 
     [Fact]
@@ -26,7 +29,7 @@ public sealed class AccountAndProfileEndpointTests
     {
         var service = new RecordingDeleteAccountService();
         var controller = WithClaims(
-            new AccountController(new FixedIdentity(), new FixedUser(UserId), service),
+            new AccountController(new FixedIdentity(), new FixedUser(UserId), service, EntraOnlyProofs),
             new Claim("auth_time", DateTimeOffset.UtcNow.AddSeconds(-20).ToUnixTimeSeconds().ToString()));
 
         Assert.IsType<NoContentResult>(await controller.DeleteAsync(CancellationToken.None));
@@ -45,7 +48,7 @@ public sealed class AccountAndProfileEndpointTests
         })
         {
             var service = new RecordingDeleteAccountService();
-            var controller = WithClaims(new AccountController(new FixedIdentity(), new FixedUser(UserId), service), claims);
+            var controller = WithClaims(new AccountController(new FixedIdentity(), new FixedUser(UserId), service, EntraOnlyProofs), claims);
 
             var problem = Assert.IsType<ObjectResult>(await controller.DeleteAsync(CancellationToken.None));
             Assert.Equal(403, problem.StatusCode);
@@ -58,7 +61,7 @@ public sealed class AccountAndProfileEndpointTests
     public async Task DeleteAccount_ForAnAlreadyDeletedAccount_KeepsItsExisting409()
     {
         var service = new RecordingDeleteAccountService();
-        var controller = WithClaims(new AccountController(new FixedIdentity(), new MissingUser(), service));
+        var controller = WithClaims(new AccountController(new FixedIdentity(), new MissingUser(), service, EntraOnlyProofs));
 
         var problem = Assert.IsType<ObjectResult>(await controller.DeleteAsync(CancellationToken.None));
         Assert.Equal(409, problem.StatusCode);
@@ -303,7 +306,7 @@ public sealed class AccountAndProfileEndpointTests
     }
 
     private static UserProfileController ProfileController(IUserProfileService service) =>
-        WithClaims(new UserProfileController(new FixedIdentity(), new FixedUser(UserId), service));
+        WithClaims(new UserProfileController(new FixedIdentity(), new FixedUser(UserId), service, new NoSocialAccounts()));
 
     private sealed class FixedIdentity : IExternalIdentityAccessor
     {
@@ -314,6 +317,15 @@ public sealed class AccountAndProfileEndpointTests
     {
         public Task<CurrentJupleUser> GetRequiredAsync(ExternalIdentityPrincipal externalIdentity, CancellationToken cancellationToken = default) =>
             Task.FromResult(new CurrentJupleUser(userId, "UTC", UserPlan.Free));
+    }
+
+    private sealed class NoSocialAccounts : Juple.Application.Identity.ISocialAccountStore
+    {
+        public Task<string?> GetEmailAsync(long userId, CancellationToken cancellationToken) => Task.FromResult<string?>(null);
+        public Task<Juple.Application.Identity.SocialAccount?> FindAsync(Juple.Domain.Identity.IdentityProvider provider, string subject, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<Juple.Application.Identity.SocialAccount?> FindByUserIdAsync(long userId, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<Juple.Application.Identity.SocialAccount?> FindByObjectIdAsync(Guid objectId, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<Juple.Application.Identity.SocialAccount> SignInAsync(Juple.Application.Identity.SocialSignInData data, CancellationToken cancellationToken) => throw new NotSupportedException();
     }
 
     private sealed class MissingUser : ICurrentJupleUserAccessor

@@ -20,6 +20,7 @@ namespace Juple.Api.Controllers;
 [Juple.Api.Billing.AllowWhenSubscriptionExpired]
 public sealed class UrlMetadataController : ControllerBase
 {
+    [AllowShareSession]
     [HttpPost("resolve")]
     public async Task<ActionResult<ResolveUrlMetadataResponse>> ResolveAsync(
         ResolveUrlMetadataRequest request,

@@ -54,6 +54,50 @@ public sealed class AdminController(
         AdminResults.RunAsync(this, async () => Ok(await analytics.GetOverviewAsync(range, cancellationToken)));
 
     /// <summary>One account's saved-link counts per UTC day (7d / 30d / 90d). Counts and identifiers only - no link content. Unknown account = 404.</summary>
+    /// <summary>
+    /// A deletion request of a member who can no longer sign in (the earlier email sign-in). Step 1: returns the account's sign-in
+    /// address and a one-time code to mail there. Owner only; recorded in the audit log.
+    /// </summary>
+    [HttpPost("member-deletions")]
+    public Task<IActionResult> StartMemberDeletionAsync(
+        [FromBody] StartMemberDeletionRequest request, [FromServices] AdminMemberDeletionService deletions, CancellationToken cancellationToken) =>
+        RunMemberDeletionAsync(async admin => Ok(await deletions.StartAsync(
+            admin.UserId, admin.Role == AdminRole.Owner, request.JupleId, request.Reference, cancellationToken)));
+
+    /// <summary>Step 2: the code the member sent back, the Juple ID again and confirm = true. Permanent.</summary>
+    [HttpPost("member-deletions/{requestId:long}/confirm")]
+    public Task<IActionResult> ConfirmMemberDeletionAsync(
+        long requestId, [FromBody] ConfirmMemberDeletionRequest request, [FromServices] AdminMemberDeletionService deletions,
+        CancellationToken cancellationToken) =>
+        RunMemberDeletionAsync(async admin =>
+        {
+            await deletions.CompleteAsync(
+                admin.UserId, admin.Role == AdminRole.Owner, requestId, request.VerificationCode, request.ConfirmJupleId, request.Confirm, cancellationToken);
+            return NoContent();
+        });
+
+    private Task<IActionResult> RunMemberDeletionAsync(Func<AdminAccess, Task<IActionResult>> action) =>
+        AdminResults.RunAsync(this, async () =>
+        {
+            try
+            {
+                return await action(AdminRequestContext.GetRequired(HttpContext));
+            }
+            catch (MemberDeletionException exception)
+            {
+                return exception.Code switch
+                {
+                    MemberDeletionException.OwnerRequired => StatusCode(StatusCodes.Status403Forbidden, new { code = exception.Code }),
+                    MemberDeletionException.NotFound => NotFound(new { code = exception.Code }),
+                    _ => Conflict(new { code = exception.Code }),
+                };
+            }
+        });
+
+    public sealed record StartMemberDeletionRequest(string? JupleId, string? Reference);
+
+    public sealed record ConfirmMemberDeletionRequest(string? VerificationCode, string? ConfirmJupleId, bool Confirm);
+
     [HttpGet("users/{userId:long}/link-stats")]
     public Task<IActionResult> GetUserLinkStatsAsync(long userId, [FromQuery] string? range, [FromServices] IAdminAnalyticsService analytics, CancellationToken cancellationToken) =>
         AdminResults.RunAsync(this, async () => Ok(await analytics.GetUserLinkStatsAsync(userId, range, cancellationToken)));

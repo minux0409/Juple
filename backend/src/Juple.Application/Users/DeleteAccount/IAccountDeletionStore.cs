@@ -6,7 +6,8 @@ namespace Juple.Application.Users.DeleteAccount;
 /// <param name="TrialEmailHash">Keyed hash of the sign-in email: when the account has a trial window, it is remembered in the ledger under this hash so signing up again cannot restart the 30 days.</param>
 public sealed record AccountDeletionPlan(string BlobCleanupPrefix, DateTimeOffset CreatedAtUtc, bool RegisterEntraIdentityDeletion, byte[]? TrialEmailHash);
 
-public sealed record AccountDeletionResult(long BlobCleanupTaskId, long? EntraDeletionTaskId);
+/// <param name="AppleRevocationIds">Apple tokens detached by this deletion, waiting to be revoked.</param>
+public sealed record AccountDeletionResult(long BlobCleanupTaskId, long? EntraDeletionTaskId, IReadOnlyList<long>? AppleRevocationIds = null);
 
 /// <summary>
 /// Deletes every SQL row this user owns - across every module - in a single transaction, in an

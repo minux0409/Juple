@@ -5,6 +5,7 @@ using Juple.Application.Collections.Locking;
 using Juple.Application.DataExport;
 using Juple.Application.Identity;
 using Juple.Application.Users.CurrentUser;
+using Juple.Domain.Identity;
 using Juple.Domain.Users;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http.Features;
@@ -33,7 +34,8 @@ namespace Juple.Api.Controllers;
 public sealed class DataExportController(
     IExternalIdentityAccessor externalIdentityAccessor,
     ICurrentJupleUserAccessor currentUserAccessor,
-    IDataExportService exportService) : ControllerBase
+    IDataExportService exportService,
+    SensitiveActionProofs proofs) : ControllerBase
 {
     public const string DownloadPathPrefix = "/api/v1/data-export/downloads#";
 
@@ -71,6 +73,7 @@ public sealed class DataExportController(
         try
         {
             var userId = (await currentUserAccessor.GetRequiredAsync(externalIdentityAccessor.GetRequired(), cancellationToken)).UserId;
+            await proofs.RequireAsync(User, userId, SensitiveAction.DataExport, cancellationToken);
             var created = await exportService.CreateLinksAsync(userId, AuthenticationTimeClaim.Read(User), cancellationToken);
             return Ok(DataExportLinksResponse.From(created));
         }

@@ -1,5 +1,6 @@
 using Juple.Application.Retention;
 using Juple.Domain.Billing;
+using Juple.Infrastructure.Identity;
 using Juple.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
@@ -37,6 +38,51 @@ public sealed class RetentionStore(JupleDbContext dbContext) : IRetentionStore
         return removed + (officialIds.Count == 0 ? 0 : await dbContext.Set<MembershipTrialLedgerEntry>()
             .Where(entry => officialIds.Contains(entry.Id) && entry.TrialEndsAtUtc < trialEndedBeforeUtc)
             .ExecuteDeleteAsync(cancellationToken));
+    }
+
+    public async Task<int> DeleteExpiredAuthFlowsAsync(DateTimeOffset expiredBeforeUtc, int batchSize, CancellationToken cancellationToken = default)
+    {
+        var ids = await dbContext.AuthFlows.AsNoTracking().Where(flow => flow.ExpiresAtUtc < expiredBeforeUtc)
+            .OrderBy(flow => flow.ExpiresAtUtc).Select(flow => flow.Id).Take(batchSize).ToListAsync(cancellationToken);
+        return ids.Count == 0 ? 0 : await dbContext.AuthFlows.Where(flow => ids.Contains(flow.Id)).ExecuteDeleteAsync(cancellationToken);
+    }
+
+    public async Task<int> DeleteExpiredSessionTokensAsync(DateTimeOffset expiredBeforeUtc, int batchSize, CancellationToken cancellationToken = default)
+    {
+        // OpenIddict stores its instants as UTC DateTime.
+        var cutoff = expiredBeforeUtc.UtcDateTime;
+        var ids = await dbContext.Set<JupleOAuthToken>().AsNoTracking().Where(token => token.ExpirationDate < cutoff)
+            .OrderBy(token => token.Id).Select(token => token.Id).Take(batchSize).ToListAsync(cancellationToken);
+        return ids.Count == 0 ? 0 : await dbContext.Set<JupleOAuthToken>().Where(token => ids.Contains(token.Id)).ExecuteDeleteAsync(cancellationToken);
+    }
+
+    public async Task<int> DeleteEmptySessionsAsync(DateTimeOffset createdBeforeUtc, int batchSize, CancellationToken cancellationToken = default)
+    {
+        var cutoff = createdBeforeUtc.UtcDateTime;
+        var ids = await dbContext.Set<JupleOAuthSession>().AsNoTracking()
+            .Where(session => session.CreationDate < cutoff && !session.Tokens.Any())
+            .OrderBy(session => session.Id).Select(session => session.Id).Take(batchSize).ToListAsync(cancellationToken);
+        return ids.Count == 0
+            ? 0
+            : await dbContext.Set<JupleOAuthSession>().Where(session => ids.Contains(session.Id) && !session.Tokens.Any()).ExecuteDeleteAsync(cancellationToken);
+    }
+
+    public async Task<int> DeleteProviderEventsAsync(DateTimeOffset receivedBeforeUtc, int batchSize, CancellationToken cancellationToken = default)
+    {
+        var ids = await dbContext.ProviderEvents.AsNoTracking().Where(providerEvent => providerEvent.ReceivedAtUtc < receivedBeforeUtc)
+            .OrderBy(providerEvent => providerEvent.ReceivedAtUtc).Select(providerEvent => providerEvent.Id).Take(batchSize).ToListAsync(cancellationToken);
+        return ids.Count == 0 ? 0 : await dbContext.ProviderEvents.Where(providerEvent => ids.Contains(providerEvent.Id)).ExecuteDeleteAsync(cancellationToken);
+    }
+
+    public async Task<int> DeleteAbandonedRevocationsAsync(DateTimeOffset abandonedBeforeUtc, int batchSize, CancellationToken cancellationToken = default)
+    {
+        var ids = await dbContext.ProviderTokens.AsNoTracking()
+            .Where(token => token.RevocationAbandonedAtUtc != null && token.RevocationAbandonedAtUtc < abandonedBeforeUtc)
+            .OrderBy(token => token.Id).Select(token => token.Id).Take(batchSize).ToListAsync(cancellationToken);
+        return ids.Count == 0
+            ? 0
+            : await dbContext.ProviderTokens.Where(token => ids.Contains(token.Id) && token.RevocationAbandonedAtUtc != null)
+                .ExecuteDeleteAsync(cancellationToken);
     }
 
     // "Ended" = the store says the purchase is over (Expired, or Revoked/refunded). OnHold, Paused, Pending and every live state are
