@@ -43,13 +43,30 @@ public sealed class AdminInsightsServiceTests
     }
 
     [Theory]
-    [InlineData("email", null, null)]
+    [InlineData("phone", null, null)]
     [InlineData(null, "name", null)]
     [InlineData(null, null, "KO")]
     [InlineData(null, null, "ko-KR")]
     public async Task AnUnknownFieldSortOrLanguage_IsRefused(string? field, string? sort, string? language)
     {
         await Assert.ThrowsAsync<InvalidAdminRequestException>(() => Service().UsersAsync("x", field, language, sort, null, null));
+    }
+
+    [Fact]
+    public async Task AnEmailSearch_IsATrimmedPartOfTheAddress_AndKeepsItsCase()
+    {
+        await Service().UsersAsync("  Kim.Test@Privaterelay.AppleID.com ", "email", null, null, 2, 20);
+        Assert.Equal(new AdminUserDirectoryQuery("Kim.Test@Privaterelay.AppleID.com", AdminUserSearchField.Email, null, AdminUserSort.CreatedDesc, 2, 20), _store.LastUsers);
+
+        await Service().UsersAsync("@", "email", null, null, null, null);
+        Assert.Equal("@", _store.LastUsers!.Search);
+    }
+
+    [Fact]
+    public async Task AnEmailSearchThatIsTooLong_IsRefusedBeforeAnySql()
+    {
+        await Assert.ThrowsAsync<InvalidAdminRequestException>(() => Service().UsersAsync(new string('a', AdminInsightsService.MaxEmailSearchLength + 1), "email", null, null, null, null));
+        Assert.Null(_store.LastUsers);
     }
 
     [Fact]

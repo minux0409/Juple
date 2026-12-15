@@ -149,13 +149,43 @@ it('users: the table and the selected person\'s chart share the screen half and 
   const { tab } = opened;
   try {
     await tab.until(`!!document.querySelector('.v2-users-chart .v2-chart')`);
-    assert.deepEqual(await tab.evaluate(`[...document.querySelectorAll('.v2-users-list thead th')].map(th=>th.textContent.replace(/[↑↓↕]/g,''))`), ['사용자 아이디', '닉네임', '저장 링크 개수', '언어', '가입일']);
+    assert.deepEqual(await tab.evaluate(`[...document.querySelectorAll('.v2-users-list thead th')].map(th=>th.textContent.replace(/[↑↓↕]/g,''))`), ['사용자 아이디', '닉네임', '가입 이메일', '로그인 방식', '저장 링크 개수', '언어', '가입일']);
     const [list, chart] = await tab.evaluate(`[...document.querySelectorAll('.v2-users > .v2-panel')].map(p=>p.getBoundingClientRect().height)`);
     assert.ok(Math.abs(list - chart) < 24, `list ${list}px vs chart ${chart}px`);
     assert.equal(await tab.evaluate(`document.querySelector('tr[aria-selected="true"] td').textContent`), '@K7MP4000');
     await tab.evaluate(`[...document.querySelectorAll('.v2-users-chart [role=radio]')].find(b=>b.textContent==='누적').click()`);
     await tab.until(`!!document.querySelector('.v2-users-chart .v2-chart-line')`);
     await check(opened, 'users-cumulative');
+  } finally {
+    await tab.close();
+  }
+});
+
+it('users: email and sign-in method are shown in full, copyable, and the email search runs on the server', async () => {
+  const opened = await screen('users', { width: 1440, height: 900 });
+  const { tab } = opened;
+  try {
+    await tab.until(`document.querySelectorAll('.v2-users-list tbody tr').length === 20`);
+    const cells = await tab.evaluate(`[...document.querySelectorAll('.v2-users-list tbody tr')].map(r => ({ email: r.querySelector('.v2-email-cell').innerText.trim(), method: r.querySelector('.v2-login-cell').innerText.trim() }))`);
+    assert.equal(cells[0].method, 'Google');
+    assert.match(cells[0].email, /member0@gmail\.com/);
+    assert.equal(cells[1].method, 'Apple');
+    assert.match(cells[1].email, /@privaterelay\.appleid\.com/);
+    assert.match(cells[2].email, /a\.very\.long\.address.*@subdomain\.example-company-name\.co\.kr/s);
+    assert.equal(cells[3].method, 'Entra (기존 인증)');
+    assert.match(cells[3].email, /저장된 이메일 없음/);
+    assert.equal(cells[4].method, '알 수 없음');
+    assert.match(cells[4].email, /확인 불가/);
+    // the long address wraps inside its cell: the table does not grow past the panel
+    const fit = await tab.evaluate(`(() => { const s = document.querySelector('.v2-users-table'); const c = document.querySelectorAll('.v2-email-cell')[2]; return { cell: c.getBoundingClientRect().width, scroll: s.scrollWidth - s.clientWidth }; })()`);
+    assert.ok(fit.cell <= 385, 'the email cell is capped: ' + fit.cell);
+    await check(opened, 'users-email');
+    // email search: the server is asked (not the loaded page), page goes back to 1
+    await tab.evaluate(`(() => { const sel = document.querySelector('select[aria-label="검색 항목"]'); const set = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set; set.call(sel, 'email'); sel.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+    await tab.evaluate(`(() => { const input = document.querySelector('input[aria-label="검색어"]'); const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set; set.call(input, 'PRIVATERELAY'); input.dispatchEvent(new Event('input', { bubbles: true })); input.form.requestSubmit(); })()`);
+    await tab.until(`document.querySelectorAll('.v2-users-list tbody tr').length === 4`);
+    assert.match(await tab.evaluate(`document.querySelector('.v2-pager').textContent`), /전체 4명 · 1 \/ 1/);
+    await check(opened, 'users-email-search');
   } finally {
     await tab.close();
   }

@@ -48,7 +48,7 @@ public sealed class AdminInsightsController(AdminInsightsService insights, IMemo
         });
 
     /// <summary>
-    /// The 사용자 table: search (searchField jupleId = a prefix of the Juple ID, nickname = part of the nickname), language = primary
+    /// The 사용자 table: search (searchField jupleId = a prefix of the Juple ID, nickname = part of the nickname, email = part of a stored Google / Apple sign-in address), language = primary
     /// subtag of the sign-up locale, sort createdDesc | createdAsc | linksDesc | linksAsc, page (1-based) and pageSize (max 100).
     /// </summary>
     [HttpGet("users/directory")]

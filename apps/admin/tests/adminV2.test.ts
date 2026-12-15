@@ -19,6 +19,8 @@ import {
   formatMoney,
   inquiryLanguage,
   languageName,
+  loginMethodLabel,
+  missingEmailLabel,
   languagesToRefresh,
   monthlyValues,
   nextSort,
@@ -110,6 +112,25 @@ describe('admin V2 model', () => {
     assert.equal(sortDirection('linksAsc', 'created'), 'none');
     assert.equal(pageCount(0, 20), 1);
     assert.equal(pageCount(41, 20), 3);
+  });
+});
+
+describe('user table: sign-in method and email', () => {
+  it('labels only what the stored records say, and says why an address is missing', () => {
+    assert.equal(loginMethodLabel({ method: 'google', email: 'a@b.c' }), 'Google');
+    assert.equal(loginMethodLabel({ method: 'apple', email: 'x@privaterelay.appleid.com' }), 'Apple');
+    assert.equal(loginMethodLabel({ method: 'entra', email: null }), 'Entra (기존 인증)');
+    assert.equal(missingEmailLabel([]), '확인 불가');
+    assert.equal(missingEmailLabel([{ method: 'entra', email: null }]), '저장된 이메일 없음 (기존 인증)');
+    assert.equal(missingEmailLabel([{ method: 'google', email: null }]), '등록된 이메일 없음');
+  });
+
+  it('searches an email on the server: the query carries the field and the whole text, never a page filter', () => {
+    const path = v2Paths.users({ search: ' Kim@Example.com ', searchField: 'email', language: '', sort: 'createdDesc', page: 1, pageSize: 20 });
+    const params = new URL(path, 'https://admin.test').searchParams;
+    assert.equal(params.get('search'), 'Kim@Example.com');
+    assert.equal(params.get('searchField'), 'email');
+    assert.equal(params.get('page'), '1');
   });
 });
 

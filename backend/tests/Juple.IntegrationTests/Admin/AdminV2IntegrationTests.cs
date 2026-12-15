@@ -186,6 +186,56 @@ public sealed class AdminV2IntegrationTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task TheUserTable_ShowsRealSignInMethodsAndStoredEmails_AndSearchesThemOnTheServer()
+    {
+        var marker = "em" + Guid.NewGuid().ToString("N")[..8];
+        var google = await NewUserAsync(DateTimeOffset.UtcNow.AddMinutes(-5));
+        var apple = await NewUserAsync(DateTimeOffset.UtcNow.AddMinutes(-4));
+        var legacy = await NewUserAsync(DateTimeOffset.UtcNow.AddMinutes(-3));
+        var bare = await NewUserAsync(DateTimeOffset.UtcNow.AddMinutes(-2));
+        var both = await NewUserAsync(DateTimeOffset.UtcNow.AddMinutes(-1));
+        await using (var db = NewContext())
+        {
+            db.SocialIdentities.Add(new Juple.Domain.Identity.SocialIdentity(google.Id, Juple.Domain.Identity.IdentityProvider.Google, "g-" + marker, "Kim." + marker + "@Gmail.com", DateTimeOffset.UtcNow));
+            db.SocialIdentities.Add(new Juple.Domain.Identity.SocialIdentity(apple.Id, Juple.Domain.Identity.IdentityProvider.Apple, "a-" + marker, marker + "-relay@privaterelay.appleid.com", DateTimeOffset.UtcNow));
+            db.SocialIdentities.Add(new Juple.Domain.Identity.SocialIdentity(both.Id, Juple.Domain.Identity.IdentityProvider.Google, "gb-" + marker, null, DateTimeOffset.UtcNow));
+            db.ExternalIdentities.Add(new Juple.Domain.Identity.ExternalIdentity(legacy.Id, Guid.NewGuid(), Guid.NewGuid(), DateTimeOffset.UtcNow));
+            db.ExternalIdentities.Add(new Juple.Domain.Identity.ExternalIdentity(both.Id, Guid.NewGuid(), Guid.NewGuid(), DateTimeOffset.UtcNow));
+            await db.SaveChangesAsync();
+        }
+
+        await using var context = NewContext();
+        var service = new AdminInsightsService(new AdminInsightsStore(context), TimeProvider.System);
+
+        // partial, case-insensitive, over the whole table
+        var byPart = await service.UsersAsync(marker.ToUpperInvariant(), "email", null, "createdAsc", 1, 20);
+        Assert.Equal([google.Id, apple.Id], byPart.Items.Select(row => row.UserId).ToArray());
+        Assert.Equal(2, byPart.Total);
+        var full = await service.UsersAsync("kim." + marker + "@gmail.com", "email", null, null, 1, 20);
+        var onlyGoogle = Assert.Single(full.Items);
+        Assert.Equal(google.Id, onlyGoogle.UserId);
+        Assert.Equal([new AdminUserLogin("google", "Kim." + marker + "@Gmail.com")], onlyGoogle.Logins);
+        // a relay address is stored and searchable as it is
+        var relay = Assert.Single((await service.UsersAsync("privaterelay.appleid.com", "email", null, null, 1, 100)).Items.Where(row => row.UserId == apple.Id));
+        Assert.Equal([new AdminUserLogin("apple", marker + "-relay@privaterelay.appleid.com")], relay.Logins);
+        // search wildcards are text, not patterns
+        Assert.Empty((await service.UsersAsync("%" + marker, "email", null, null, 1, 20)).Items);
+        Assert.Empty((await service.UsersAsync(marker.Replace("e", "_", StringComparison.Ordinal), "email", null, null, 1, 20)).Items);
+        // paging by the search: page 2 of a one-row result is empty, and the total stays
+        var secondPage = await service.UsersAsync(marker, "email", null, "createdAsc", 2, 1);
+        Assert.Equal(apple.Id, Assert.Single(secondPage.Items).UserId);
+        Assert.Equal(2, secondPage.Total);
+        Assert.Empty((await service.UsersAsync(marker, "email", null, "createdAsc", 3, 1)).Items);
+
+        // display for every kind of account, without searching: the earlier email sign-in has no stored address and is never guessed
+        async Task<IReadOnlyList<AdminUserLogin>> LoginsOfAsync(User user) =>
+            Assert.Single((await service.UsersAsync(user.PublicCode, "jupleId", null, null, 1, 5)).Items.Where(row => row.UserId == user.Id)).Logins;
+        Assert.Equal([new AdminUserLogin("entra", null)], await LoginsOfAsync(legacy));
+        Assert.Empty(await LoginsOfAsync(bare));
+        Assert.Equal([new AdminUserLogin("google", null), new AdminUserLogin("entra", null)], await LoginsOfAsync(both));
+    }
+
+    [Fact]
     public async Task TheInquiryWorkflow_KeepsTheOriginal_SendsOnce_AndRefusesAStaleSend()
     {
         var user = await NewUserAsync(DateTimeOffset.UtcNow, "en-US");

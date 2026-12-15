@@ -1,4 +1,5 @@
 using Juple.Application.Admin;
+using Juple.Domain.Identity;
 using Juple.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
@@ -75,9 +76,13 @@ public sealed class AdminInsightsStore(JupleDbContext db) : IAdminInsightsStore
         var users = db.Users.AsNoTracking();
         if (query.Search is { } search)
         {
-            users = query.SearchField == AdminUserSearchField.JupleId
-                ? users.Where(user => user.PublicCode.StartsWith(search))
-                : users.Where(user => user.DisplayName != null && user.DisplayName.Contains(search));
+            users = query.SearchField switch
+            {
+                AdminUserSearchField.JupleId => users.Where(user => user.PublicCode.StartsWith(search)),
+                // Part of a stored social sign-in address, case-insensitive (the column's collation), decided in SQL over the whole table - never over a loaded page.
+                AdminUserSearchField.Email => users.Where(user => db.SocialIdentities.Any(identity => identity.UserId == user.Id && identity.Email != null && identity.Email.Contains(search))),
+                _ => users.Where(user => user.DisplayName != null && user.DisplayName.Contains(search)),
+            };
         }
 
         if (query.Language is { } language)
@@ -107,6 +112,23 @@ public sealed class AdminInsightsStore(JupleDbContext db) : IAdminInsightsStore
         };
         var page = await rows.Skip((query.Page - 1) * query.PageSize).Take(query.PageSize).ToListAsync(cancellationToken);
 
+        // Sign-in methods and stored addresses of exactly this page: two more queries, however many rows (no per-row lookups).
+        var pageIds = page.Select(row => row.Id).ToArray();
+        var social = await db.SocialIdentities.AsNoTracking()
+            .Where(identity => pageIds.Contains(identity.UserId))
+            .Select(identity => new { identity.UserId, identity.Provider, identity.Email, identity.Id })
+            .ToListAsync(cancellationToken);
+        var legacy = (await db.ExternalIdentities.AsNoTracking()
+            .Where(identity => pageIds.Contains(identity.UserId))
+            .Select(identity => identity.UserId)
+            .ToListAsync(cancellationToken)).ToHashSet();
+        IReadOnlyList<AdminUserLogin> LoginsOf(long userId) =>
+        [
+            .. social.Where(identity => identity.UserId == userId).OrderBy(identity => identity.Id)
+                .Select(identity => new AdminUserLogin(identity.Provider == IdentityProvider.Apple ? "apple" : "google", identity.Email)),
+            .. legacy.Contains(userId) ? [new AdminUserLogin("entra", null)] : Array.Empty<AdminUserLogin>(),
+        ];
+
         // The language filter's choices: every stored locale (a few dozen distinct values) folded to its primary subtag.
         var locales = await db.Users.AsNoTracking()
             .GroupBy(user => user.PreferredLocale)
@@ -120,7 +142,7 @@ public sealed class AdminInsightsStore(JupleDbContext db) : IAdminInsightsStore
             .ToArray();
 
         return new AdminUserDirectoryPage(
-            page.Select(row => new AdminUserDirectoryRow(row.Id, row.PublicCode, row.DisplayName, row.Links, row.PreferredLocale, PrimaryLanguage(row.PreferredLocale), row.CreatedAtUtc)).ToArray(),
+            page.Select(row => new AdminUserDirectoryRow(row.Id, row.PublicCode, row.DisplayName, row.Links, row.PreferredLocale, PrimaryLanguage(row.PreferredLocale), row.CreatedAtUtc, LoginsOf(row.Id))).ToArray(),
             query.Page,
             query.PageSize,
             total,

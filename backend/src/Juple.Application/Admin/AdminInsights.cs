@@ -44,11 +44,27 @@ public sealed record AdminLanguageCount(string Language, int Users);
 /// PreferredLocale is the device locale the account was created with (the app does not update it later); Language is its
 /// primary language subtag ("ko" for "ko-KR").
 /// </summary>
-public sealed record AdminUserDirectoryRow(long UserId, string JupleId, string? DisplayName, int LinkCount, string PreferredLocale, string Language, DateTimeOffset CreatedAtUtc);
+public sealed record AdminUserDirectoryRow(
+    long UserId,
+    string JupleId,
+    string? DisplayName,
+    int LinkCount,
+    string PreferredLocale,
+    string Language,
+    DateTimeOffset CreatedAtUtc,
+    IReadOnlyList<AdminUserLogin> Logins);
+
+/// <summary>
+/// One way this account signs in, from the stored sign-in records only - never inferred from an address. Method: <c>google</c> / <c>apple</c>
+/// (the social account's stored email, which for Apple may be the private-relay address; null when the provider gave none) or
+/// <c>entra</c> (the earlier Entra sign-in, whose real provider - email, Google or Apple - is not stored: Juple stores NO email for it, so Email is always null). An account without any
+/// record has an empty list (unknown).
+/// </summary>
+public sealed record AdminUserLogin(string Method, string? Email);
 
 public sealed record AdminUserDirectoryPage(IReadOnlyList<AdminUserDirectoryRow> Items, int Page, int PageSize, int Total, IReadOnlyList<AdminLanguageCount> Languages);
 
-public enum AdminUserSearchField { JupleId, Nickname }
+public enum AdminUserSearchField { JupleId, Nickname, Email }
 
 public enum AdminUserSort { CreatedDesc, CreatedAsc, LinksDesc, LinksAsc }
 
@@ -96,6 +112,8 @@ public sealed class AdminInsightsService(IAdminInsightsStore store, TimeProvider
     /// <summary>Daily buckets are offered up to two years after sign-up; a longer history is answered per month.</summary>
     public const int MaxDailyBuckets = 731;
 
+    public const int MaxEmailSearchLength = 320;
+
     public static readonly IReadOnlyList<string> Metrics = ["users", "links", "signups"];
 
     public Task<AdminDashboardKpis> KpisAsync(CancellationToken cancellationToken = default) => store.KpisAsync(timeProvider.GetUtcNow(), cancellationToken);
@@ -124,7 +142,8 @@ public sealed class AdminInsightsService(IAdminInsightsStore store, TimeProvider
         {
             null or "" or "jupleId" => AdminUserSearchField.JupleId,
             "nickname" => AdminUserSearchField.Nickname,
-            _ => throw new InvalidAdminRequestException("searchField", "Use jupleId or nickname."),
+            "email" => AdminUserSearchField.Email,
+            _ => throw new InvalidAdminRequestException("searchField", "Use jupleId, nickname or email."),
         };
         var order = sort switch
         {
@@ -147,6 +166,13 @@ public sealed class AdminInsightsService(IAdminInsightsStore store, TimeProvider
             if (text.Length > UserPublicCode.Length || !text.All(char.IsAsciiLetterOrDigit))
             {
                 throw new InvalidAdminRequestException("search", "A Juple ID has at most 8 letters and digits.");
+            }
+        }
+        else if (field == AdminUserSearchField.Email)
+        {
+            if (text.Length > MaxEmailSearchLength)
+            {
+                throw new InvalidAdminRequestException("search", "Search at most 320 characters of an email address.");
             }
         }
         else if (text.Length > 50)

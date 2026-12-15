@@ -189,7 +189,28 @@ export function parseMetric(value: string | null | undefined): DashboardMetric {
 // ---- users -------------------------------------------------------------------------------------------------------------------
 
 export type UserSort = 'createdDesc' | 'createdAsc' | 'linksDesc' | 'linksAsc';
-export type UserSearchField = 'jupleId' | 'nickname';
+export type UserSearchField = 'jupleId' | 'nickname' | 'email';
+
+/** How an account signs in, from the stored sign-in records (never guessed from an address). entra = the earlier Entra sign-in (its real provider - email, Google or Apple - is not stored, nor is an address). */
+export type LoginMethod = 'google' | 'apple' | 'entra';
+
+export interface UserLogin {
+  readonly method: LoginMethod;
+  readonly email: string | null;
+}
+
+const LOGIN_LABELS: Readonly<Record<LoginMethod, string>> = { google: 'Google', apple: 'Apple', entra: 'Entra (기존 인증)' };
+
+/** An account with no sign-in record at all is shown as unknown, never as a guess. */
+export function loginMethodLabel(login: UserLogin): string {
+  return LOGIN_LABELS[login.method] ?? '알 수 없음';
+}
+
+/** What the 가입 이메일 cell says when there is no address to show, and why. */
+export function missingEmailLabel(logins: readonly UserLogin[]): string {
+  if (logins.length === 0) return '확인 불가';
+  return logins.every(login => login.method === 'entra') ? '저장된 이메일 없음 (기존 인증)' : '등록된 이메일 없음';
+}
 
 export interface UserDirectoryRow {
   readonly userId: number;
@@ -199,6 +220,7 @@ export interface UserDirectoryRow {
   readonly preferredLocale: string;
   readonly language: string;
   readonly createdAtUtc: string;
+  readonly logins: readonly UserLogin[];
 }
 
 export interface UserDirectoryPage {

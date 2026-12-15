@@ -1649,6 +1649,11 @@ th.num {
     gap: 0;
   }
 
+  /* The Owner's link row is a fourth grid child: without its own auto row the list would take the auto row and collapse. */
+  .v2-users:has(.v2-users-links) {
+    grid-template-rows: auto auto minmax(0, 1fr) minmax(0, 1fr);
+  }
+
   .v2-users .v2-panel {
     display: flex;
     min-height: 0;
@@ -1963,3 +1968,36 @@ td {
 .admin-consent label { display:flex; align-items:flex-start; gap:12px; min-height:44px; }
 .admin-consent input[type=checkbox] { width:20px; height:20px; flex:0 0 auto; }
 .admin-consent .primary { white-space:normal; min-height:44px; }
+
+/* ---- 사용자: 가입 이메일 / 로그인 방식 ---- */
+.v2-table td.v2-email-cell {
+  min-width: 220px;
+  max-width: 360px;
+  white-space: normal;
+}
+
+.v2-email {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.v2-email + .v2-email {
+  margin-top: 4px;
+}
+
+.v2-email-text {
+  min-width: 0;
+  flex: 1;
+  user-select: text;
+}
+
+.v2-copy {
+  flex: none;
+  padding: 1px 8px;
+  font-size: 11.5px;
+}
+
+.v2-login-cell .v2-badge:first-child {
+  margin-inline-start: 0;
+}

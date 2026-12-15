@@ -41,8 +41,15 @@ function fixture(path: string, method = 'GET', body?: unknown): unknown {
     return { metric, from: points[0].date, through: points[points.length - 1].date, timeZone: 'Asia/Seoul', generatedAtUtc: now, points, definition: '정의 문장 (fixture)' };
   }
   if (p.endsWith('/users/directory')) {
-    const items = Array.from({ length: 20 }, (_, i) => ({ userId: i + 1, jupleId: `K7MP${String(4000 + i)}`, displayName: i % 3 ? `사용자 ${i + 1}` : null, linkCount: 400 - i * 13, preferredLocale: i % 4 ? 'ko-KR' : 'en-US', language: i % 4 ? 'ko' : 'en', createdAtUtc: `2026-0${(i % 9) + 1}-1${i % 9}T03:00:00+00:00` }));
-    return { items, page: Number(url.searchParams.get('page') ?? 1), pageSize: 20, total: 1284, languages: [{ language: 'ko', users: 960 }, { language: 'en', users: 280 }, { language: 'ja', users: 44 }] };
+    // Sign-in records as the API reports them: Google / Apple (private relay) / long address / earlier email sign-in (no address stored) / none at all.
+    const logins = (i: number) => i % 5 === 0 ? [{ method: 'google', email: `member${i}@gmail.com` }]
+      : i % 5 === 1 ? [{ method: 'apple', email: `x8k2m9q4p1${i}@privaterelay.appleid.com` }]
+      : i % 5 === 2 ? [{ method: 'google', email: `a.very.long.address.that.must.wrap.inside.the.cell.without.breaking.the.table.layout.${i}@subdomain.example-company-name.co.kr` }]
+      : i % 5 === 3 ? [{ method: 'entra', email: null }] : [];
+    const all = Array.from({ length: 20 }, (_, i) => ({ userId: i + 1, jupleId: `K7MP${String(4000 + i)}`, displayName: i % 3 ? `사용자 ${i + 1}` : null, linkCount: 400 - i * 13, preferredLocale: i % 4 ? 'ko-KR' : 'en-US', language: i % 4 ? 'ko' : 'en', createdAtUtc: `2026-0${(i % 9) + 1}-1${i % 9}T03:00:00+00:00`, logins: logins(i) }));
+    const search = (url.searchParams.get('search') ?? '').toLowerCase();
+    const items = url.searchParams.get('searchField') === 'email' && search ? all.filter(row => row.logins.some(login => login.email?.toLowerCase().includes(search))) : all;
+    return { items, page: Number(url.searchParams.get('page') ?? 1), pageSize: 20, total: search ? items.length : 1284, languages: [{ language: 'ko', users: 960 }, { language: 'en', users: 280 }, { language: 'ja', users: 44 }] };
   }
   if (p.includes('/link-history')) {
     const buckets = Array.from({ length: 75 }, (_, i) => ({ start: day(74 - i), saved: [0, 2, 5, 1, 0, 9, 3][i % 7], cumulativeSaved: 0 }));

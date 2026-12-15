@@ -10,6 +10,8 @@ import {
   formatNumber,
   formatSeoulInstant,
   languageName,
+  loginMethodLabel,
+  missingEmailLabel,
   nextSort,
   pageCount,
   shortAxisDay,
@@ -18,6 +20,7 @@ import {
   type UserDirectoryPage,
   type UserDirectoryQuery,
   type UserLinkHistory,
+  type UserLogin,
   type UserSearchField,
 } from '../../../lib/adminV2';
 import { useAdmin } from '../AdminRoot';
@@ -64,7 +67,7 @@ function Users() {
     <div className="v2-users">
       <PageTitle eyebrow="사용자" title="사용자" />
       {me.role === 'Owner' ? (
-        <p>
+        <p className="v2-users-links">
           <Link href="/users/member-deletion">기존 회원 삭제 요청</Link> · <Link href="/users/apple-reviews">Apple 알림 확인</Link>
         </p>
       ) : null}
@@ -79,13 +82,14 @@ function Users() {
           <select aria-label="검색 항목" onChange={event => setField(event.target.value as UserSearchField)} value={field}>
             <option value="jupleId">사용자 아이디</option>
             <option value="nickname">닉네임</option>
+            <option value="email">이메일</option>
           </select>
           <input
             aria-label="검색어"
             autoComplete="off"
-            maxLength={50}
+            maxLength={field === 'email' ? 320 : 50}
             onChange={event => setInput(event.target.value)}
-            placeholder={field === 'jupleId' ? '@K7MP4Q8N (앞부분만 입력해도 됩니다)' : '닉네임 일부'}
+            placeholder={field === 'jupleId' ? '@K7MP4Q8N (앞부분만 입력해도 됩니다)' : field === 'email' ? '이메일 전체 또는 일부' : '닉네임 일부'}
             value={input}
           />
           <button className="primary" type="submit">검색</button>
@@ -119,6 +123,8 @@ function Users() {
               <tr>
                 <th scope="col">사용자 아이디</th>
                 <th scope="col">닉네임</th>
+                <th scope="col">가입 이메일</th>
+                <th scope="col">로그인 방식</th>
                 {sortHeader('links', '저장 링크 개수')}
                 <th scope="col">언어</th>
                 {sortHeader('created', '가입일')}
@@ -141,6 +147,10 @@ function Users() {
                 >
                   <td className="ltr">{atJupleId(user.jupleId)}</td>
                   <td>{user.displayName ?? <span className="v2-muted">-</span>}</td>
+                  <td className="v2-email-cell"><EmailCell logins={user.logins} /></td>
+                  <td className="v2-login-cell">
+                    {user.logins.length === 0 ? <span className="v2-muted">알 수 없음</span> : user.logins.map((login, index) => <span className="v2-badge" key={`${login.method}-${index}`}>{loginMethodLabel(login)}</span>)}
+                  </td>
                   <td className="num">{formatNumber(user.linkCount)}</td>
                   <td title={user.preferredLocale}>{languageName(user.language)}</td>
                   <td>{formatSeoulInstant(user.createdAtUtc)}</td>
@@ -172,6 +182,40 @@ function Users() {
       </Panel>
       <UserHistory userId={selectedId} />
     </div>
+  );
+}
+
+/** Every stored sign-in address in full (wraps inside the cell, selectable) with its own copy button; a missing one says why. */
+function EmailCell({ logins }: { readonly logins: readonly UserLogin[] }) {
+  const [copied, setCopied] = useState<string | null>(null);
+  const emails = logins.flatMap(login => (login.email ? [login.email] : []));
+  if (emails.length === 0) {
+    return <span className="v2-muted">{missingEmailLabel(logins)}</span>;
+  }
+
+  return (
+    <>
+      {emails.map(email => (
+        <span className="v2-email" key={email}>
+          <span className="ltr break v2-email-text">{email}</span>
+          <button
+            aria-label={`${email} 복사`}
+            className="v2-copy"
+            onClick={event => {
+              event.stopPropagation();
+              void navigator.clipboard?.writeText(email).then(() => {
+                setCopied(email);
+                window.setTimeout(() => setCopied(current => (current === email ? null : current)), 1500);
+              });
+            }}
+            onKeyDown={event => event.stopPropagation()}
+            type="button"
+          >
+            {copied === email ? '복사됨' : '복사'}
+          </button>
+        </span>
+      ))}
+    </>
   );
 }
 
