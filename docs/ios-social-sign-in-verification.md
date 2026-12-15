@@ -69,9 +69,9 @@ iOS 코드는 한 번도 컴파일하거나 실행하지 않았다. 아래가 �
 
 ### 출시 전 수정
 
-- IOS-19: 시스템 로그인 확인창의 앱 이름이 "JupleMobile"(`CFBundleName`).
-- IOS-20: 아랍어 RTL Home URL 입력창 아이콘 배치.
-- IOS-21: `Podfile.lock` `ReactCodegen` checksum 1줄.
+- IOS-19 (해결, 2026-12-15): 시스템 로그인 확인창의 앱 이름이 "JupleMobile"(`CFBundleName`)이었다. 앱 `Info.plist`의 `CFBundleName`을 `Juple`로 바꿨고(`PRODUCT_NAME`·실행 파일·식별자는 그대로), Simulator에서 "'Juple'이(가) …"로 표시됨을 확인했다.
+- IOS-20 (검토 완료, 수정 없음): Home URL 입력창은 URL을 위한 의도된 LTR 필드다. 아랍어에서도 입력·아이콘·터치 영역에 문제가 없다.
+- IOS-21 (해결): `Podfile.lock` `ReactCodegen` checksum 1줄 커밋. `dbaa39f2` 위에서 `pod install` 후 변경 없음.
 
 ### 다음 단계 - TestFlight 내부 테스트 (2026-12-15 결정)
 
