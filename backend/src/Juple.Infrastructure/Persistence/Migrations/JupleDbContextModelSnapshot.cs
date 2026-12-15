@@ -1948,8 +1948,15 @@ namespace Juple.Infrastructure.Persistence.Migrations
                     b.Property<DateTimeOffset>("CreatedAtUtc")
                         .HasColumnType("datetimeoffset");
 
+                    b.Property<string>("Email")
+                        .HasMaxLength(320)
+                        .HasColumnType("nvarchar(320)");
+
                     b.Property<Guid>("ObjectId")
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<byte?>("SignInProvider")
+                        .HasColumnType("tinyint");
 
                     b.Property<Guid>("TenantId")
                         .HasColumnType("uniqueidentifier");

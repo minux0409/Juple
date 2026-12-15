@@ -119,6 +119,7 @@ public static class DependencyInjection
         if (entraDeletionOptions.Enabled)
         {
             services.AddHttpClient<IEntraIdentityDirectory, Juple.Infrastructure.Users.DeleteAccount.EntraGraphIdentityDirectory>(client => client.Timeout = TimeSpan.FromSeconds(20));
+            services.AddHttpClient<Juple.Infrastructure.Users.EntraBackfill.IEntraUserLister, Juple.Infrastructure.Users.EntraBackfill.EntraGraphUserLister>(client => client.Timeout = TimeSpan.FromSeconds(60));
         }
         else
         {

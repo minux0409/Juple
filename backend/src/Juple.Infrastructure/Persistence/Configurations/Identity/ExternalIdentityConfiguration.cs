@@ -32,6 +32,13 @@ public sealed class ExternalIdentityConfiguration : IEntityTypeConfiguration<Ext
             .HasColumnType("datetimeoffset")
             .IsRequired();
 
+        builder.Property(identity => identity.Email)
+            .HasColumnType("nvarchar(320)")
+            .HasMaxLength(Juple.Domain.Identity.ExternalIdentity.EmailMaxLength);
+
+        builder.Property(identity => identity.SignInProvider)
+            .HasColumnType("tinyint");
+
         builder.HasIndex(identity => new { identity.TenantId, identity.ObjectId })
             .IsUnique()
             .HasDatabaseName("UX_ExternalIdentities_TenantId_ObjectId");

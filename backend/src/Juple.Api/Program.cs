@@ -97,7 +97,8 @@ var isBlockMembershipReconcileJob = args.Contains("--run-block-membership-reconc
 // --transfer-account-content: operator-run, consented transfer of one person's CONTENT from an earlier account to their new one. Dry run by
 // default; never an HTTP endpoint (docs/account-content-transfer.md).
 var isAccountContentTransferJob = args.Contains("--transfer-account-content", StringComparer.Ordinal);
-var isOneShotJob = isAccountContentTransferJob || isBlockMembershipReconcileJob || isPushDispatchJob || isBlobCleanupRetryJob || isInstagramMetadataRetryJob || isBillingReconcileJob || isRetentionCleanupJob || isExpenseSyncJob || isAzureCostSyncJob;
+var isEntraIdentityBackfillJob = args.Contains("--backfill-entra-identities", StringComparer.Ordinal);
+var isOneShotJob = isEntraIdentityBackfillJob || isAccountContentTransferJob || isBlockMembershipReconcileJob || isPushDispatchJob || isBlobCleanupRetryJob || isInstagramMetadataRetryJob || isBillingReconcileJob || isRetentionCleanupJob || isExpenseSyncJob || isAzureCostSyncJob;
 // --run-notification-worker: the long-running notification worker (Service Bus consumer - see
 // NotificationWorkerService). Like the Jobs it authenticates no request and runs no controllers; it
 // serves only /health. Only it and the push-dispatch Job hold the Firebase credential.
@@ -544,6 +545,11 @@ if (isAzureCostSyncJob)
 if (isRetentionCleanupJob)
 {
     return await RunRetentionCleanupOnceAsync(app.Services);
+}
+
+if (isEntraIdentityBackfillJob)
+{
+    return await Juple.Infrastructure.Users.EntraBackfill.EntraIdentityBackfillCommand.RunAsync(args, app.Services, Console.Out);
 }
 
 if (isAccountContentTransferJob)
