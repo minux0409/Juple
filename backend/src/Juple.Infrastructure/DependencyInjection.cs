@@ -110,6 +110,7 @@ public static class DependencyInjection
         services.AddHttpClient<Juple.Application.Billing.Apple.IAppleStoreServerClient, Juple.Infrastructure.Billing.AppleStoreServerClient>(client => client.Timeout = TimeSpan.FromSeconds(20));
         services.AddSingleton<Juple.Infrastructure.Billing.ServiceBusBillingConsumer>();
         services.AddScoped<IAccountDeletionStore, AccountDeletionStore>();
+        services.AddScoped<Juple.Application.Users.IAccountTransferGuard, Juple.Infrastructure.Users.ContentTransfer.AccountTransferGuard>();
         services.AddScoped<IEntraIdentityDeletionStore, Juple.Infrastructure.Users.DeleteAccount.EntraIdentityDeletionStore>();
         services.AddScoped<IEntraIdentityDeletionService, Juple.Infrastructure.Users.DeleteAccount.EntraIdentityDeletionService>();
         services.AddScoped<Juple.Application.Billing.ITrialEmailLedger, Juple.Infrastructure.Users.DeleteAccount.TrialEmailLedger>();

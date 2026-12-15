@@ -28,6 +28,22 @@ public sealed class AdminMemberDeletionServiceTests
     }
 
     [Fact]
+    public async Task AnAccountInAContentTransfer_IsNotDeletedUntilItEnds()
+    {
+        var guard = new Guard { InProgress = true };
+        var world = new World(guard: guard);
+        var started = await world.Service.StartAsync(AdminId, true, "K7MP4Q8N", "inquiry 12");
+
+        await Refused(MemberDeletionException.TransferInProgress,
+            world.Service.CompleteAsync(AdminId, true, started.RequestId, started.VerificationCode, "K7MP4Q8N", true));
+        Assert.Empty(world.Deleted);
+
+        guard.InProgress = false; // the request stayed open, so it can be finished afterwards
+        await world.Service.CompleteAsync(AdminId, true, started.RequestId, started.VerificationCode, "K7MP4Q8N", true);
+        Assert.Equal([7L], world.Deleted);
+    }
+
+    [Fact]
     public async Task OnlyAnOwner_MayStartOrFinish()
     {
         var world = new World();
@@ -145,7 +161,7 @@ public sealed class AdminMemberDeletionServiceTests
 
     private sealed class World
     {
-        public World(bool isOperator = false, bool social = false, bool directoryDeletion = true)
+        public World(bool isOperator = false, bool social = false, bool directoryDeletion = true, Guard? guard = null)
         {
             Store = new FakeStore
             {
@@ -154,7 +170,7 @@ public sealed class AdminMemberDeletionServiceTests
             Deletion = new Deletion(Deleted);
             Service = new AdminMemberDeletionService(
                 Store, new Directory(), Deletion,
-                new EntraAccountDeletionOptions { Enabled = directoryDeletion, TenantId = Tenant }, Clock);
+                new EntraAccountDeletionOptions { Enabled = directoryDeletion, TenantId = Tenant }, Clock, guard);
         }
 
         public Clock Clock { get; } = new();
@@ -239,6 +255,13 @@ public sealed class AdminMemberDeletionServiceTests
 
         public Task<EntraIdentityDeletionOutcome> DeleteUserAsync(ExternalIdentityPrincipal identity, CancellationToken cancellationToken = default) =>
             throw new InvalidOperationException("The service deletes through the account deletion, never the directory directly.");
+    }
+
+    private sealed class Guard : Juple.Application.Users.IAccountTransferGuard
+    {
+        public bool InProgress { get; set; }
+
+        public Task<bool> IsTransferInProgressAsync(long userId, CancellationToken cancellationToken = default) => Task.FromResult(InProgress);
     }
 
     private sealed class Deletion(List<long> deleted) : IDeleteAccountService

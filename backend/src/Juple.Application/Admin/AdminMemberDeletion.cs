@@ -71,6 +71,7 @@ public sealed class MemberDeletionException(string code) : Exception("The member
     public const string RequestClosed = "requestClosed";
     public const string WrongCode = "wrongVerificationCode";
     public const string ConfirmationMismatch = "confirmationMismatch";
+    public const string TransferInProgress = "accountTransferInProgress";
 }
 
 /// <summary>
@@ -85,7 +86,8 @@ public sealed class AdminMemberDeletionService(
     IEntraIdentityDirectory directory,
     IDeleteAccountService deleteAccountService,
     EntraAccountDeletionOptions entraOptions,
-    TimeProvider timeProvider)
+    TimeProvider timeProvider,
+    Juple.Application.Users.IAccountTransferGuard? transferGuard = null)
 {
     private const int MaxFailedAttempts = 5;
     private const string CodeAlphabet = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
@@ -147,6 +149,12 @@ public sealed class AdminMemberDeletionService(
         if (!confirm || (await store.FindTargetByJupleIdAsync(confirmed, cancellationToken))?.UserId != target.UserId)
         {
             throw new MemberDeletionException(MemberDeletionException.ConfirmationMismatch);
+        }
+
+        // An operator-run content transfer needs both accounts for its whole run; deleting one would strand it.
+        if (transferGuard is not null && await transferGuard.IsTransferInProgressAsync(target.UserId, cancellationToken))
+        {
+            throw new MemberDeletionException(MemberDeletionException.TransferInProgress);
         }
 
         if (!await store.TryClaimAsync(requestId, now, cancellationToken))

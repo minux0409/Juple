@@ -18,6 +18,8 @@ public sealed class JupleDbContext(DbContextOptions<JupleDbContext> options) : D
     public DbSet<Juple.Domain.Notices.NoticeRead> NoticeReads => Set<Juple.Domain.Notices.NoticeRead>();
 
     public DbSet<User> Users => Set<User>();
+    public DbSet<AccountContentTransfer> AccountContentTransfers => Set<AccountContentTransfer>();
+    public DbSet<AccountContentTransferChange> AccountContentTransferChanges => Set<AccountContentTransferChange>();
 
     public DbSet<ExternalIdentity> ExternalIdentities => Set<ExternalIdentity>();
 

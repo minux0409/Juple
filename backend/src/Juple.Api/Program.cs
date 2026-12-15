@@ -94,7 +94,10 @@ var isExpenseSyncJob = args.Contains("--run-expense-sync", StringComparer.Ordina
 var isAzureCostSyncJob = args.Contains("--run-azure-cost-sync", StringComparer.Ordinal);
 // --run-block-membership-reconcile: one pass that applies "blocking an owner ends my membership" to blocks made before that rule (logs counts before / after; idempotent).
 var isBlockMembershipReconcileJob = args.Contains("--run-block-membership-reconcile", StringComparer.Ordinal);
-var isOneShotJob = isBlockMembershipReconcileJob || isPushDispatchJob || isBlobCleanupRetryJob || isInstagramMetadataRetryJob || isBillingReconcileJob || isRetentionCleanupJob || isExpenseSyncJob || isAzureCostSyncJob;
+// --transfer-account-content: operator-run, consented transfer of one person's CONTENT from an earlier account to their new one. Dry run by
+// default; never an HTTP endpoint (docs/account-content-transfer.md).
+var isAccountContentTransferJob = args.Contains("--transfer-account-content", StringComparer.Ordinal);
+var isOneShotJob = isAccountContentTransferJob || isBlockMembershipReconcileJob || isPushDispatchJob || isBlobCleanupRetryJob || isInstagramMetadataRetryJob || isBillingReconcileJob || isRetentionCleanupJob || isExpenseSyncJob || isAzureCostSyncJob;
 // --run-notification-worker: the long-running notification worker (Service Bus consumer - see
 // NotificationWorkerService). Like the Jobs it authenticates no request and runs no controllers; it
 // serves only /health. Only it and the push-dispatch Job hold the Firebase credential.
@@ -369,6 +372,7 @@ builder.Services.AddControllers(options =>
     // Every authenticated endpoint needs the current Terms (Agreement screen after sign-in); the allowlist is AllowWithoutTermsAcceptance.
     options.Filters.Add<Juple.Api.Safety.RequireTermsAcceptanceFilter>();
     options.Filters.Add<Juple.Api.Safety.AccountRestrictionFilter>();
+    options.Filters.Add<Juple.Api.Safety.AccountTransferGuardFilter>();
 });
 builder.Services.AddProblemDetails();
 var requestProtectionOptions = builder.Configuration.GetSection(RequestProtectionOptions.SectionName).Get<RequestProtectionOptions>() ?? new();
@@ -540,6 +544,11 @@ if (isAzureCostSyncJob)
 if (isRetentionCleanupJob)
 {
     return await RunRetentionCleanupOnceAsync(app.Services);
+}
+
+if (isAccountContentTransferJob)
+{
+    return await Juple.Infrastructure.Users.ContentTransfer.AccountContentTransferCommand.RunAsync(args, app.Services, Console.Out);
 }
 
 if (isBlockMembershipReconcileJob)
