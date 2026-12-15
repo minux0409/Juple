@@ -80,7 +80,9 @@ public sealed class AdminInsightsStore(JupleDbContext db) : IAdminInsightsStore
             {
                 AdminUserSearchField.JupleId => users.Where(user => user.PublicCode.StartsWith(search)),
                 // Part of a stored social sign-in address, case-insensitive (the column's collation), decided in SQL over the whole table - never over a loaded page.
-                AdminUserSearchField.Email => users.Where(user => db.SocialIdentities.Any(identity => identity.UserId == user.Id && identity.Email != null && identity.Email.Contains(search))),
+                AdminUserSearchField.Email => users.Where(user =>
+                    db.SocialIdentities.Any(identity => identity.UserId == user.Id && identity.Email != null && identity.Email.Contains(search))
+                    || db.ExternalIdentities.Any(identity => identity.UserId == user.Id && identity.Email != null && identity.Email.Contains(search))),
                 _ => users.Where(user => user.DisplayName != null && user.DisplayName.Contains(search)),
             };
         }
@@ -118,15 +120,25 @@ public sealed class AdminInsightsStore(JupleDbContext db) : IAdminInsightsStore
             .Where(identity => pageIds.Contains(identity.UserId))
             .Select(identity => new { identity.UserId, identity.Provider, identity.Email, identity.Id })
             .ToListAsync(cancellationToken);
-        var legacy = (await db.ExternalIdentities.AsNoTracking()
-            .Where(identity => pageIds.Contains(identity.UserId))
-            .Select(identity => identity.UserId)
-            .ToListAsync(cancellationToken)).ToHashSet();
+        // Earlier (Entra) sign-ins only: the row Juple's own sign-in creates for a Google / Apple account (its own pseudo tenant) is not a second login.
+        var earlier = await db.ExternalIdentities.AsNoTracking()
+            .Where(identity => pageIds.Contains(identity.UserId) && identity.TenantId != JupleIdentity.TenantId)
+            .Select(identity => new { identity.UserId, identity.SignInProvider, identity.Email, identity.Id })
+            .ToListAsync(cancellationToken);
         IReadOnlyList<AdminUserLogin> LoginsOf(long userId) =>
         [
             .. social.Where(identity => identity.UserId == userId).OrderBy(identity => identity.Id)
                 .Select(identity => new AdminUserLogin(identity.Provider == IdentityProvider.Apple ? "apple" : "google", identity.Email)),
-            .. legacy.Contains(userId) ? [new AdminUserLogin("entra", null)] : Array.Empty<AdminUserLogin>(),
+            .. earlier.Where(identity => identity.UserId == userId).OrderBy(identity => identity.Id)
+                .Select(identity => new AdminUserLogin(
+                    identity.SignInProvider switch
+                    {
+                        EntraSignInProvider.Email => "entraEmail",
+                        EntraSignInProvider.Google => "entraGoogle",
+                        EntraSignInProvider.Apple => "entraApple",
+                        _ => "entra",
+                    },
+                    identity.Email)),
         ];
 
         // The language filter's choices: every stored locale (a few dozen distinct values) folded to its primary subtag.

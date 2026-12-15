@@ -172,9 +172,11 @@ it('users: email and sign-in method are shown in full, copyable, and the email s
     assert.equal(cells[1].method, 'Apple');
     assert.match(cells[1].email, /@privaterelay\.appleid\.com/);
     assert.match(cells[2].email, /a\.very\.long\.address.*@subdomain\.example-company-name\.co\.kr/s);
-    assert.equal(cells[3].method, 'Entra (기존 인증)');
-    assert.match(cells[3].email, /저장된 이메일 없음/);
-    assert.equal(cells[4].method, '알 수 없음');
+    assert.equal(cells[3].method, 'Google (기존 인증)');
+    assert.match(cells[3].email, /earlier\.member3@gmail\.com/);
+    assert.equal(cells[8].method, 'Entra (기존 인증)');
+    assert.match(cells[8].email, /저장된 이메일 없음/);
+    assert.equal(cells[4].method, '확인 불가');
     assert.match(cells[4].email, /확인 불가/);
     // the long address wraps inside its cell: the table does not grow past the panel
     const fit = await tab.evaluate(`(() => { const s = document.querySelector('.v2-users-table'); const c = document.querySelectorAll('.v2-email-cell')[2]; return { cell: c.getBoundingClientRect().width, scroll: s.scrollWidth - s.clientWidth }; })()`);

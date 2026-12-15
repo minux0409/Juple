@@ -45,7 +45,8 @@ function fixture(path: string, method = 'GET', body?: unknown): unknown {
     const logins = (i: number) => i % 5 === 0 ? [{ method: 'google', email: `member${i}@gmail.com` }]
       : i % 5 === 1 ? [{ method: 'apple', email: `x8k2m9q4p1${i}@privaterelay.appleid.com` }]
       : i % 5 === 2 ? [{ method: 'google', email: `a.very.long.address.that.must.wrap.inside.the.cell.without.breaking.the.table.layout.${i}@subdomain.example-company-name.co.kr` }]
-      : i % 5 === 3 ? [{ method: 'entra', email: null }] : [];
+      : i === 8 ? [{ method: 'entra', email: null }]
+      : i % 5 === 3 ? [{ method: 'entraGoogle', email: `earlier.member${i}@gmail.com` }] : [];
     const all = Array.from({ length: 20 }, (_, i) => ({ userId: i + 1, jupleId: `K7MP${String(4000 + i)}`, displayName: i % 3 ? `사용자 ${i + 1}` : null, linkCount: 400 - i * 13, preferredLocale: i % 4 ? 'ko-KR' : 'en-US', language: i % 4 ? 'ko' : 'en', createdAtUtc: `2026-0${(i % 9) + 1}-1${i % 9}T03:00:00+00:00`, logins: logins(i) }));
     const search = (url.searchParams.get('search') ?? '').toLowerCase();
     const items = url.searchParams.get('searchField') === 'email' && search ? all.filter(row => row.logins.some(login => login.email?.toLowerCase().includes(search))) : all;

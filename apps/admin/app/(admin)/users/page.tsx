@@ -149,7 +149,7 @@ function Users() {
                   <td>{user.displayName ?? <span className="v2-muted">-</span>}</td>
                   <td className="v2-email-cell"><EmailCell logins={user.logins} /></td>
                   <td className="v2-login-cell">
-                    {user.logins.length === 0 ? <span className="v2-muted">알 수 없음</span> : user.logins.map((login, index) => <span className="v2-badge" key={`${login.method}-${index}`}>{loginMethodLabel(login)}</span>)}
+                    {user.logins.length === 0 ? <span className="v2-muted">확인 불가</span> : user.logins.map((login, index) => <span className="v2-badge" key={`${login.method}-${index}`}>{loginMethodLabel(login)}</span>)}
                   </td>
                   <td className="num">{formatNumber(user.linkCount)}</td>
                   <td title={user.preferredLocale}>{languageName(user.language)}</td>

@@ -13,6 +13,8 @@ Nothing was changed: no permission, no database write, no email stored. Addresse
 | Apple private relay | Social (new-auth) Apple accounts already store the relay address in `SocialIdentities.Email` and the Admin shows it as stored. For Entra-federated Apple members, Graph's address was not inspected here. |
 | Admin authentication | Unaffected: the Admin list reads Juple tables only; nothing here touches the Admin Entra login. |
 
+**Update:** option 1 was approved and implemented (code, additive migration, one-time backfill mode, runbook - none applied to PROD): see `entra-identity-backfill-runbook.md`, which also explains the 25 vs 29 difference.
+
 ## Options (need an approval)
 
 1. **Store the address in Juple** (a nullable column on `ExternalIdentities`, filled once by an operator-run read-only backfill from Graph, and on each sign-in afterwards). Search and list stay one SQL query; no Graph call per row. Needs a migration, a privacy review (it is personal data) and a retention rule, plus the data-export / deletion paths.

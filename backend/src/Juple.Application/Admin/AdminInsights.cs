@@ -56,9 +56,10 @@ public sealed record AdminUserDirectoryRow(
 
 /// <summary>
 /// One way this account signs in, from the stored sign-in records only - never inferred from an address. Method: <c>google</c> / <c>apple</c>
-/// (the social account's stored email, which for Apple may be the private-relay address; null when the provider gave none) or
-/// <c>entra</c> (the earlier Entra sign-in, whose real provider - email, Google or Apple - is not stored: Juple stores NO email for it, so Email is always null). An account without any
-/// record has an empty list (unknown).
+/// (the social account's stored email, which for Apple may be the private-relay address; null when the provider gave none), or an
+/// earlier (Entra) sign-in: <c>entraEmail</c> / <c>entraGoogle</c> / <c>entraApple</c> when the directory backfill confirmed the real
+/// provider, otherwise <c>entra</c>. Email is the address the backfill copied from the directory (null until then). An account without
+/// any record has an empty list (unknown).
 /// </summary>
 public sealed record AdminUserLogin(string Method, string? Email);
 

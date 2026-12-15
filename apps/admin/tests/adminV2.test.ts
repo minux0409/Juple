@@ -120,6 +120,10 @@ describe('user table: sign-in method and email', () => {
     assert.equal(loginMethodLabel({ method: 'google', email: 'a@b.c' }), 'Google');
     assert.equal(loginMethodLabel({ method: 'apple', email: 'x@privaterelay.appleid.com' }), 'Apple');
     assert.equal(loginMethodLabel({ method: 'entra', email: null }), 'Entra (기존 인증)');
+    assert.equal(loginMethodLabel({ method: 'entraEmail', email: 'a@b.c' }), 'Email (기존 인증)');
+    assert.equal(loginMethodLabel({ method: 'entraGoogle', email: 'a@b.c' }), 'Google (기존 인증)');
+    assert.equal(loginMethodLabel({ method: 'entraApple', email: null }), 'Apple (기존 인증)');
+    assert.equal(loginMethodLabel({ method: 'nonsense' as never, email: null }), '확인 불가');
     assert.equal(missingEmailLabel([]), '확인 불가');
     assert.equal(missingEmailLabel([{ method: 'entra', email: null }]), '저장된 이메일 없음 (기존 인증)');
     assert.equal(missingEmailLabel([{ method: 'google', email: null }]), '등록된 이메일 없음');
