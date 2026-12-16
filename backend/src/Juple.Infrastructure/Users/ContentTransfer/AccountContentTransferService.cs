@@ -76,6 +76,13 @@ public sealed class AccountContentTransferService(
 
     private sealed record BlobItem(string Source, string Destination, long? Length);
 
+    private sealed class NamedBlob
+    {
+        public long Id { get; set; }
+
+        public string Name { get; set; } = "";
+    }
+
     private sealed class NamedCount
     {
         public string TableName { get; set; } = "";
@@ -284,6 +291,7 @@ public sealed class AccountContentTransferService(
             await using (var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken))
             {
                 var plan = await ApplyAsync(transferId, source, target, lengths, confirmHash.Trim(), cancellationToken);
+                await RecordContentStateAsync(transferId, target.Id, cancellationToken);
                 var summary = string.Create(CultureInfo.InvariantCulture, $"{{\"moved\":{plan.Moved},\"skipped\":{plan.Skipped},\"blobs\":{plan.Blobs.Count}}}");
                 // The earlier account leaves the transfer write-restricted, in the same transaction as the completion (no reuse, no writes).
                 var restricted = await db.Database.ExecuteSqlRawAsync(
@@ -376,6 +384,10 @@ public sealed class AccountContentTransferService(
 
         var problems = await FindRollbackProblemsAsync(transfer, cancellationToken);
         report.Notes.Add("rollbackPossible:" + (problems.Count == 0 ? "yes" : "no"));
+        if (problems.Count > 0)
+        {
+            report.Warnings.AddRange((await FindContentChangesAsync(transfer, cancellationToken) ?? []).Select(table => "contentChangedSinceTransfer:" + table));
+        }
         report.Aborts.AddRange(problems);
         var sourceExists = await db.Users.AsNoTracking().AnyAsync(user => user.Id == transfer.SourceUserId, cancellationToken);
         report.Notes.Add("earlierAccountExists:" + (sourceExists ? "yes" : "no"));
@@ -440,7 +452,13 @@ public sealed class AccountContentTransferService(
             }
         }
 
-        if (changed > 0)
+        var contentChanges = await FindContentChangesAsync(transfer, cancellationToken);
+        if (contentChanges is null)
+        {
+            problems.Add("rollbackBlockedNoContentRecord");
+        }
+
+        if (changed > 0 || contentChanges is { Count: > 0 })
         {
             problems.Add("rollbackBlockedByLaterChanges");
         }
@@ -487,6 +505,7 @@ public sealed class AccountContentTransferService(
         var early = await FindRollbackProblemsAsync(transfer, cancellationToken);
         if (early.Count > 0)
         {
+            report.Warnings.AddRange((await FindContentChangesAsync(transfer, cancellationToken) ?? []).Select(table => "contentChangedSinceTransfer:" + table));
             report.Aborts.AddRange(early);
             report.Outcome = TransferOutcome.Aborted;
             return report;
@@ -521,6 +540,19 @@ public sealed class AccountContentTransferService(
             if (mismatched > 0)
             {
                 report.Warnings.Add("changedSinceTransfer:" + mismatched.ToString(CultureInfo.InvariantCulture));
+                throw new TransferAbortedException(["rollbackBlockedByLaterChanges"]);
+            }
+
+            // Inside the SERIALIZABLE transaction: these reads also hold back anything added to the same content until this commits or rolls back.
+            var contentChanges = await FindContentChangesAsync(transfer, cancellationToken);
+            if (contentChanges is null)
+            {
+                throw new TransferAbortedException(["rollbackBlockedNoContentRecord"]);
+            }
+
+            if (contentChanges.Count > 0)
+            {
+                report.Warnings.AddRange(contentChanges.Select(table => "contentChangedSinceTransfer:" + table));
                 throw new TransferAbortedException(["rollbackBlockedByLaterChanges"]);
             }
 
@@ -563,6 +595,94 @@ public sealed class AccountContentTransferService(
 
         db.ChangeTracker.Clear();
         return report;
+    }
+
+    // ---------------------------------------------------------------- content state (what a rollback would take back with it)
+
+    private static string MovedIds(string table) =>
+        $"(SELECT l.RowId FROM {LedgerTable} l WHERE l.TransferId = @t AND l.Kind = 'Moved' AND l.TableName = '{table}' AND l.ColumnName = 'UserId')";
+
+    /// <summary>
+    /// Every row hanging off the links and Collections the transfer handed over (alias t, @t transfer, @new new account). A rollback only gives
+    /// back the recorded values, so anything added, changed or removed here since would be left half-moved: an image under the new account's
+    /// prefix on a returned link, or a new account's link inside a returned Collection. Passive data (recently opened) is deliberately absent.
+    /// </summary>
+    private static IEnumerable<(string Table, string Where)> ContentScope()
+    {
+        var items = MovedIds("items.Items");
+        var collections = MovedIds("collections.Collections");
+        var itemOrCollection = $"t.CollectionId IN {collections} OR t.ItemId IN {items}";
+        var comments = $"{itemOrCollection} OR t.Id IN {MovedIds("collections.CollectionItemComments")}";
+
+        yield return ("items.Items", $"t.Id IN {items}");
+        yield return ("images.ItemImages", $"t.ItemId IN {items}");
+        yield return ("collections.Collections", $"t.Id IN {collections}");
+        yield return ("collections.CollectionItems", itemOrCollection);
+        yield return ("collections.CollectionItemComments", comments);
+        yield return ("collections.CollectionItemCommentLikes",
+            $"t.CommentId IN (SELECT c.Id FROM collections.CollectionItemComments c WHERE c.CollectionId IN {collections} OR c.ItemId IN {items})");
+        yield return ("collections.CollectionItemReactions", itemOrCollection);
+        foreach (var table in new[]
+        {
+            "collections.CollectionCollaborators", "collections.CollectionShares", "collections.CollectionInvitations",
+            "collections.CollectionJoinRequests", "collections.CollectionLinkSubmissions", "collections.CollectionFavorites",
+            "collections.CollectionMemberLocks", "collections.CollectionNotificationPreferences",
+        })
+        {
+            yield return (table, $"t.CollectionId IN {collections}");
+        }
+
+        yield return ("purchases.Purchases", $"t.ItemId IN {items}");
+        yield return ("purchases.RepeatPurchases", $"t.ItemId IN {items}");
+        yield return (LockSettingsTable, $"t.UserId = @new AND EXISTS (SELECT 1 FROM {LedgerTable} l WHERE l.TransferId = @t AND l.Kind = 'Moved' AND l.TableName = '{LockSettingsTable}')");
+        yield return ("users.FriendshipNotes", $"t.Id IN {MovedIds("users.FriendshipNotes")}");
+    }
+
+    /// <summary>One digest per table of the whole rows in scope (row versions aside), so a change that is later put back reads as unchanged.</summary>
+    private async Task<Dictionary<string, string>> ReadContentStateAsync(long transferId, long targetUserId, CancellationToken cancellationToken)
+    {
+        var state = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var (table, where) in ContentScope())
+        {
+            var columns = await db.Database.SqlQueryRaw<string>(
+                "SELECT c.name AS Value FROM sys.columns c JOIN sys.types y ON y.user_type_id = c.user_type_id WHERE c.object_id = OBJECT_ID(@o) AND y.name <> 'timestamp' ORDER BY c.column_id",
+                new SqlParameter("@o", table)).ToListAsync(cancellationToken);
+            var select = string.Join(", ", columns.Select(column => $"t.[{column}]"));
+            var rows = await db.Database.SqlQueryRaw<string>(
+                $"SELECT (SELECT {select} FOR JSON PATH, INCLUDE_NULL_VALUES, WITHOUT_ARRAY_WRAPPER) AS Value FROM {table} t WHERE {where}",
+                new SqlParameter("@t", transferId), new SqlParameter("@new", targetUserId)).ToListAsync(cancellationToken);
+            var digest = SHA256.HashData(Encoding.UTF8.GetBytes(string.Join('\n', rows.Order(StringComparer.Ordinal))));
+            state[table] = rows.Count.ToString(CultureInfo.InvariantCulture) + ":" + Convert.ToHexString(digest);
+        }
+
+        return state;
+    }
+
+    private async Task RecordContentStateAsync(long transferId, long targetUserId, CancellationToken cancellationToken)
+    {
+        foreach (var (table, digest) in await ReadContentStateAsync(transferId, targetUserId, cancellationToken))
+        {
+            await db.Database.ExecuteSqlRawAsync(
+                $"INSERT INTO {LedgerTable} (TransferId, TableName, RowId, ColumnName, Kind, PreviousValue, NewValue) VALUES (@t, @tb, 0, 'content', 'State', NULL, @v)",
+                [new SqlParameter("@t", transferId), new SqlParameter("@tb", table), new SqlParameter("@v", digest)], cancellationToken);
+        }
+    }
+
+    /// <summary>The tables whose content differs from what the transfer left; null when the transfer recorded none (it cannot be proven unchanged).</summary>
+    private async Task<List<string>?> FindContentChangesAsync(AccountContentTransfer transfer, CancellationToken cancellationToken)
+    {
+        var recorded = await db.Database.SqlQueryRaw<LedgerRow>(
+            $"SELECT TableName, RowId, ColumnName, Kind, PreviousValue, NewValue FROM {LedgerTable} WHERE TransferId = @t AND Kind = 'State'",
+            new SqlParameter("@t", transfer.Id)).ToListAsync(cancellationToken);
+        if (recorded.Count == 0)
+        {
+            return null;
+        }
+
+        var current = await ReadContentStateAsync(transfer.Id, transfer.TargetUserId, cancellationToken);
+        var before = recorded.ToDictionary(row => row.TableName, row => row.NewValue, StringComparer.Ordinal);
+        return current.Where(pair => !before.TryGetValue(pair.Key, out var value) || value != pair.Value)
+            .Select(pair => pair.Key).Order(StringComparer.Ordinal).ToList();
     }
 
     // ---------------------------------------------------------------- validation and resolution
@@ -663,17 +783,21 @@ public sealed class AccountContentTransferService(
     {
         db.ChangeTracker.Clear();
 
-        // Remove only the copies this transfer made, and only when nothing references them.
-        var copies = await db.Database.SqlQueryRaw<string>(
-            $"SELECT NewValue AS Value FROM {LedgerTable} WHERE TransferId = @t AND Kind = 'BlobCopied'", new SqlParameter("@t", transferId)).ToListAsync();
+        // Remove only the copies this transfer made (the blob itself proves it, whatever the record says), and only when nothing references them.
+        var copies = await db.Database.SqlQueryRaw<LedgerRow>(
+            $"SELECT TableName, RowId, ColumnName, Kind, PreviousValue, NewValue FROM {LedgerTable} WHERE TransferId = @t AND Kind = 'BlobCopied'",
+            new SqlParameter("@t", transferId)).ToListAsync();
         foreach (var copy in copies)
         {
+            var name = copy.NewValue!;
+            // A thumbnail has no row of its own: it is in use when its main image is.
+            var main = name.EndsWith(ThumbSuffix, StringComparison.Ordinal) ? name[..^ThumbSuffix.Length] + MainSuffix : name;
             var referenced = await db.Database.SqlQueryRaw<int>(
-                "SELECT (SELECT COUNT(*) FROM images.ItemImages WHERE BlobName = @b) + (SELECT COUNT(*) FROM collections.Collections WHERE IconImageBlobName = @b) AS Value",
-                new SqlParameter("@b", copy)).SingleAsync();
+                "SELECT (SELECT COUNT(*) FROM images.ItemImages WHERE BlobName = @b OR BlobName = @m) + (SELECT COUNT(*) FROM collections.Collections WHERE IconImageBlobName = @b) AS Value",
+                new SqlParameter("@b", name), new SqlParameter("@m", main)).SingleAsync();
             if (referenced == 0)
             {
-                await blobs.DeleteIfExistsAsync(copy, CancellationToken.None);
+                await blobs.DeleteIfCreatedByAsync(name, MarkerOf(transferId, copy.RowId), CancellationToken.None);
             }
         }
 
@@ -724,16 +848,44 @@ public sealed class AccountContentTransferService(
         return lengths;
     }
 
+    /// <summary>
+    /// An image a row points at (a link image or a Collection icon) must exist: moving the row of a lost file would complete a transfer that
+    /// can neither be verified nor undone. Only ids are reported. A missing thumbnail has no row of its own and stays a warning.
+    /// </summary>
+    private async Task RequireOriginalImagesAsync(long sourceId, IReadOnlyDictionary<string, long?> lengths, CancellationToken cancellationToken)
+    {
+        var missing = new List<string>();
+        var images = await db.Database.SqlQueryRaw<NamedBlob>(
+            "SELECT ii.Id, ii.BlobName AS Name FROM images.ItemImages ii JOIN items.Items i ON i.Id = ii.ItemId WHERE i.UserId = @old",
+            new SqlParameter("@old", sourceId)).ToListAsync(cancellationToken);
+        missing.AddRange(images.Where(row => lengths.TryGetValue(row.Name, out var length) && length is null)
+            .Select(row => "missingItemImage:" + row.Id.ToString(CultureInfo.InvariantCulture)));
+        var icons = await db.Database.SqlQueryRaw<NamedBlob>(
+            "SELECT Id, IconImageBlobName AS Name FROM collections.Collections WHERE UserId = @old AND IconImageBlobName IS NOT NULL",
+            new SqlParameter("@old", sourceId)).ToListAsync(cancellationToken);
+        missing.AddRange(icons.Where(row => lengths.TryGetValue(row.Name, out var length) && length is null)
+            .Select(row => "missingCollectionIcon:" + row.Id.ToString(CultureInfo.InvariantCulture)));
+
+        if (missing.Count > 0)
+        {
+            throw new TransferAbortedException(["sourceImageMissing", .. missing.Order(StringComparer.Ordinal).Take(20)]);
+        }
+    }
+
+    private static string MarkerOf(long transferId, long token) =>
+        string.Create(CultureInfo.InvariantCulture, $"{transferId}-{token}");
+
     private async Task<Dictionary<string, long?>> CopyBlobsAsync(long transferId, UserRef source, UserRef target, CancellationToken cancellationToken)
     {
-        var lengths = new Dictionary<string, long?>(StringComparer.Ordinal);
-        foreach (var name in await ReadBlobNamesAsync(source.Id))
+        // Every original is looked up again before the first copy: a missing image stops the run with nothing copied.
+        var lengths = await ResolveBlobLengthsAsync(source.Id, cancellationToken);
+        await RequireOriginalImagesAsync(source.Id, lengths, cancellationToken);
+
+        foreach (var (name, length) in lengths.OrderBy(pair => pair.Key, StringComparer.Ordinal))
         {
-            var length = await blobs.GetLengthAsync(name, cancellationToken);
-            lengths[name] = length;
             if (length is null)
             {
-                continue; // a thumbnail or an image that never existed: nothing to copy, reported as a warning by the plan
+                continue; // a thumbnail that never existed: nothing to copy, reported as a warning by the plan
             }
 
             if (!name.StartsWith(Prefix(source.Id), StringComparison.Ordinal))
@@ -742,11 +894,13 @@ public sealed class AccountContentTransferService(
             }
 
             var destination = DestinationOf(name, source.Id, target.Id);
+            // The intent (with the random part of the marker the copy will carry) is committed BEFORE the copy, so a crash leaves a trail.
+            var token = RandomNumberGenerator.GetInt32(1, int.MaxValue);
             await db.Database.ExecuteSqlRawAsync(
-                $"INSERT INTO {LedgerTable} (TransferId, TableName, RowId, ColumnName, Kind, PreviousValue, NewValue) VALUES (@t, 'blob', 0, 'copy', 'BlobCopied', @s, @d)",
-                [new SqlParameter("@t", transferId), new SqlParameter("@s", name), new SqlParameter("@d", destination)], cancellationToken);
+                $"INSERT INTO {LedgerTable} (TransferId, TableName, RowId, ColumnName, Kind, PreviousValue, NewValue) VALUES (@t, 'blob', @k, 'copy', 'BlobCopied', @s, @d)",
+                [new SqlParameter("@t", transferId), new SqlParameter("@k", (long)token), new SqlParameter("@s", name), new SqlParameter("@d", destination)], cancellationToken);
 
-            var outcome = await blobs.CopyVerifiedAsync(name, destination, cancellationToken);
+            var outcome = await blobs.CopyVerifiedAsync(name, destination, MarkerOf(transferId, token), cancellationToken);
             if (outcome.Length != length)
             {
                 throw new InvalidOperationException("blobLengthChangedDuringCopy");
@@ -754,9 +908,9 @@ public sealed class AccountContentTransferService(
 
             if (!outcome.CreatedNew)
             {
-                // Not made by this run: it must not be removed by this run's cleanup.
+                // An identical file was already there: recorded as such, never a candidate for this run's cleanup.
                 await db.Database.ExecuteSqlRawAsync(
-                    $"DELETE FROM {LedgerTable} WHERE TransferId = @t AND Kind = 'BlobCopied' AND NewValue = @d",
+                    $"UPDATE {LedgerTable} SET Kind = 'BlobReused' WHERE TransferId = @t AND Kind = 'BlobCopied' AND NewValue = @d",
                     [new SqlParameter("@t", transferId), new SqlParameter("@d", destination)], cancellationToken);
             }
 
@@ -825,6 +979,8 @@ public sealed class AccountContentTransferService(
                 plan.Warnings.Add("sourceBlobMissing");
             }
         }
+
+        await RequireOriginalImagesAsync(old, blobLengths, cancellationToken);
 
         foreach (var op in Ops)
         {

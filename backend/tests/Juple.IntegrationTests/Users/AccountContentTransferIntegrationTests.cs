@@ -5,6 +5,7 @@ using Juple.Application.Identity;
 using Juple.Application.Users;
 using Juple.Application.Users.CurrentUser;
 using Juple.Domain.Admin;
+using Juple.Domain.Billing;
 using Juple.Domain.Collections;
 using Juple.Domain.Friends;
 using Juple.Domain.Identity;
@@ -113,7 +114,7 @@ public sealed class AccountContentTransferIntegrationTests : IAsyncLifetime
             return await inner.GetLengthAsync(blobName, cancellationToken);
         }
 
-        public async Task<BlobCopyOutcome> CopyVerifiedAsync(string source, string destination, CancellationToken cancellationToken)
+        public async Task<BlobCopyOutcome> CopyVerifiedAsync(string source, string destination, string ownerMarker, CancellationToken cancellationToken)
         {
             var number = ++Copies;
             if (BeforeCopy is not null)
@@ -121,7 +122,7 @@ public sealed class AccountContentTransferIntegrationTests : IAsyncLifetime
                 await BeforeCopy(number);
             }
 
-            var outcome = await inner.CopyVerifiedAsync(source, destination, cancellationToken);
+            var outcome = await inner.CopyVerifiedAsync(source, destination, ownerMarker, cancellationToken);
             if (AfterCopy is not null)
             {
                 await AfterCopy(number);
@@ -130,10 +131,10 @@ public sealed class AccountContentTransferIntegrationTests : IAsyncLifetime
             return outcome;
         }
 
-        public Task<bool> DeleteIfExistsAsync(string blobName, CancellationToken cancellationToken)
+        public Task<bool> DeleteIfCreatedByAsync(string blobName, string ownerMarker, CancellationToken cancellationToken)
         {
             Deletes++;
-            return inner.DeleteIfExistsAsync(blobName, cancellationToken);
+            return inner.DeleteIfCreatedByAsync(blobName, ownerMarker, cancellationToken);
         }
     }
 
@@ -1025,22 +1026,285 @@ public sealed class AccountContentTransferIntegrationTests : IAsyncLifetime
         var bytes = new byte[] { 9, 8, 7, 6 };
         await _container.GetBlobClient(source).UploadAsync(new BinaryData(bytes), overwrite: true);
 
-        var first = await store.CopyVerifiedAsync(source, destination, CancellationToken.None);
-        var second = await store.CopyVerifiedAsync(source, destination, CancellationToken.None);
+        var first = await store.CopyVerifiedAsync(source, destination, "1-1", CancellationToken.None);
+        var second = await store.CopyVerifiedAsync(source, destination, "2-1", CancellationToken.None);
+        var retried = await store.CopyVerifiedAsync(source, destination, "1-1", CancellationToken.None);
 
         Assert.True(first.CreatedNew);
         Assert.False(second.CreatedNew);
+        Assert.True(retried.CreatedNew); // an upload that had already succeeded is still recognised as ours
+        Assert.False(await store.DeleteIfCreatedByAsync(destination, "2-1", CancellationToken.None));
+        Assert.False(await store.DeleteIfCreatedByAsync(source, "1-1", CancellationToken.None)); // no marker: never deletable
+        Assert.False(await store.DeleteIfCreatedByAsync(stem + "/missing", "1-1", CancellationToken.None));
         Assert.Equal(bytes.Length, first.Length);
         Assert.Equal(first.Sha256, second.Sha256);
         Assert.Equal(bytes.Length, await store.GetLengthAsync(destination, CancellationToken.None));
 
         await _container.GetBlobClient(destination).UploadAsync(new BinaryData(new byte[] { 1 }), overwrite: true);
-        await Assert.ThrowsAsync<InvalidOperationException>(() => store.CopyVerifiedAsync(source, destination, CancellationToken.None));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => store.CopyVerifiedAsync(source, destination, "3-1", CancellationToken.None));
         Assert.Equal(1, await store.GetLengthAsync(destination, CancellationToken.None)); // the different content was left as it was
         Assert.Equal(bytes.Length, await store.GetLengthAsync(source, CancellationToken.None));
         Assert.Null(await store.GetLengthAsync(stem + "/missing", CancellationToken.None));
 
         await _container.DeleteBlobIfExistsAsync(source);
         await _container.DeleteBlobIfExistsAsync(destination);
+    }
+
+    // ---------------------------------------------------------------- rollback never splits content changed after the transfer
+
+    private async Task<byte[]> BytesAsync(string name) => (await _container.GetBlobClient(name).DownloadContentAsync()).Value.Content.ToArray();
+
+    private static string Moved(Seed seed, string name) => $"items/{seed.New.Id}/" + name[$"items/{seed.Old.Id}/".Length..];
+
+    private async Task<List<string>> BlobNamesAsync(long userId)
+    {
+        var names = new List<string>();
+        await foreach (var blob in _container.GetBlobsAsync(BlobTraits.None, BlobStates.None, $"items/{userId}/", CancellationToken.None))
+        {
+            names.Add(blob.Name);
+        }
+
+        return names.Order(StringComparer.Ordinal).ToList();
+    }
+
+    [Theory]
+    [InlineData("imageAdded", "images.ItemImages")]
+    [InlineData("imageModified", "images.ItemImages")]
+    [InlineData("imageDeleted", "images.ItemImages")]
+    [InlineData("linkAddedToMovedCollection", "collections.CollectionItems")]
+    [InlineData("linkRemovedFromMovedCollection", "collections.CollectionItems")]
+    [InlineData("movedLinkAddedToNewCollection", "collections.CollectionItems")]
+    [InlineData("linkEdited", "items.Items")]
+    [InlineData("commentAdded", "collections.CollectionItemComments")]
+    [InlineData("purchaseAdded", "purchases.Purchases")]
+    public async Task Rollback_is_refused_when_the_handed_over_content_changed_afterwards(string change, string table)
+    {
+        var seed = await SeedRichAsync();
+        var report = await DryThenExecuteAsync(seed);
+        Assert.Equal(TransferOutcome.Completed, report.Outcome);
+        var transferId = report.TransferId!.Value;
+
+        switch (change)
+        {
+            case "imageAdded":
+                await AddImageAsync(seed.New.Id, seed.ItemPlain);
+                break;
+            case "imageModified":
+                await ExecAsync("UPDATE images.ItemImages SET SortOrder = SortOrder + 1 WHERE ItemId = @p0", seed.ItemWithImage);
+                break;
+            case "imageDeleted":
+                await ExecAsync("DELETE FROM images.ItemImages WHERE ItemId = @p0", seed.ItemWithImage);
+                break;
+            case "linkAddedToMovedCollection":
+                await NewLinkAsync(seed.New.Id, seed.CollectionA);
+                break;
+            case "linkRemovedFromMovedCollection":
+                await ExecAsync("DELETE FROM collections.CollectionItems WHERE CollectionId = @p0", seed.CollectionA);
+                break;
+            case "movedLinkAddedToNewCollection":
+                var own = await NewCollectionAsync(seed.New.Id);
+                await new CollectionStore(_db).AddAsync(seed.New.Id, own, seed.ItemPlain, DateTimeOffset.UtcNow);
+                _db.ChangeTracker.Clear();
+                break;
+            case "linkEdited":
+                await ExecAsync("UPDATE items.Items SET Title = N'changed afterwards' WHERE Id = @p0", seed.ItemPlain);
+                break;
+            case "commentAdded":
+                _db.CollectionItemComments.Add(new CollectionItemComment(seed.CollectionA, seed.ItemWithImage, seed.New.Id, "later", DateTimeOffset.UtcNow));
+                await _db.SaveChangesAsync();
+                _db.ChangeTracker.Clear();
+                break;
+            case "purchaseAdded":
+                _db.Purchases.Add(new Purchase(seed.New.Id, seed.ItemPlain, new DateOnly(2026, 2, 3), "Later", 10m, "USD", null, null, null, null, DateTimeOffset.UtcNow));
+                await _db.SaveChangesAsync();
+                _db.ChangeTracker.Clear();
+                break;
+        }
+
+        var itemsBefore = await IdsAsync("Id", "items.Items", "UserId = @p0", seed.New.Id);
+        var blobsBefore = await BlobNamesAsync(seed.New.Id);
+
+        var inspected = await NewService().InspectAsync(transferId);
+        Assert.Contains("rollbackPossible:no", inspected.Notes);
+        var rollback = await NewService().RollbackAsync(transferId, "operator A");
+
+        Assert.Equal(TransferOutcome.Aborted, rollback.Outcome);
+        Assert.Contains("rollbackBlockedByLaterChanges", rollback.Aborts);
+        Assert.Contains("contentChangedSinceTransfer:" + table, rollback.Warnings);
+        // nothing moved back, nothing of the new account was touched or deleted
+        Assert.Equal(itemsBefore, await IdsAsync("Id", "items.Items", "UserId = @p0", seed.New.Id));
+        Assert.Equal(blobsBefore, await BlobNamesAsync(seed.New.Id));
+        Assert.True(await RestrictedAsync(seed.Old.Id));
+        Assert.Equal(1, await ScalarAsync("SELECT COUNT_BIG(*) AS Value FROM users.AccountContentTransfers WHERE Id = @p0 AND Status = 'Completed'", transferId));
+    }
+
+    [Fact]
+    public async Task Opening_links_or_saving_something_unrelated_does_not_block_a_rollback()
+    {
+        var seed = await SeedRichAsync();
+        var report = await DryThenExecuteAsync(seed);
+        var unrelated = await NewLinkAsync(seed.New.Id);
+        await new RecentlyOpenedItemStore(_db).RecordOpenAsync(seed.New.Id, seed.ItemPlain, DateTimeOffset.UtcNow);
+        _db.ChangeTracker.Clear();
+
+        var rollback = await NewService().RollbackAsync(report.TransferId!.Value, "operator A");
+
+        Assert.Equal(TransferOutcome.RolledBack, rollback.Outcome);
+        Assert.Equal(3, await ScalarAsync("SELECT COUNT_BIG(*) AS Value FROM items.Items WHERE UserId = @p0", seed.Old.Id));
+        Assert.Equal(1, await ScalarAsync("SELECT COUNT_BIG(*) AS Value FROM items.Items WHERE Id = @p0 AND UserId = @p1", unrelated, seed.New.Id));
+    }
+
+    [Fact]
+    public async Task A_transfer_without_a_content_record_cannot_be_rolled_back()
+    {
+        var seed = await SeedRichAsync();
+        var report = await DryThenExecuteAsync(seed);
+        await ExecAsync("DELETE FROM users.AccountContentTransferChanges WHERE TransferId = @p0 AND Kind = 'State'", report.TransferId!.Value);
+
+        var rollback = await NewService().RollbackAsync(report.TransferId!.Value, "operator A");
+
+        Assert.Contains("rollbackBlockedNoContentRecord", rollback.Aborts);
+        Assert.Equal(3, await ScalarAsync("SELECT COUNT_BIG(*) AS Value FROM items.Items WHERE UserId = @p0", seed.New.Id));
+    }
+
+    // ---------------------------------------------------------------- a missing original stops the transfer
+
+    private async Task AssertNothingMovedAsync(Seed seed)
+    {
+        Assert.Equal(3, await ScalarAsync("SELECT COUNT_BIG(*) AS Value FROM items.Items WHERE UserId = @p0", seed.Old.Id));
+        Assert.Equal(0, await ScalarAsync("SELECT COUNT_BIG(*) AS Value FROM items.Items WHERE UserId = @p0", seed.New.Id));
+        Assert.Equal(0, await ScalarAsync("SELECT COUNT_BIG(*) AS Value FROM users.AccountContentTransfers WHERE SourceUserId = @p0 AND Status IN ('Running','Completed')", seed.Old.Id));
+        Assert.False(await RestrictedAsync(seed.Old.Id));
+        Assert.False(await RestrictedAsync(seed.New.Id));
+        Assert.Empty(await BlobNamesAsync(seed.New.Id));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_missing_original_image_stops_both_the_dry_run_and_the_execute(bool icon)
+    {
+        var seed = await SeedRichAsync();
+        await _container.DeleteBlobIfExistsAsync(icon ? seed.IconBlob : seed.Image.Main);
+        var expected = icon ? "missingCollectionIcon:" + seed.CollectionB : "missingItemImage:";
+
+        var dry = await NewService().DryRunAsync(seed.Old.Code, seed.New.Code);
+        var store = NewStore();
+        var execute = await NewService(store).ExecuteAsync(seed.Old.Code, seed.New.Code, "consent", new string('0', 64));
+
+        foreach (var report in new[] { dry, execute })
+        {
+            Assert.Equal(TransferOutcome.Aborted, report.Outcome);
+            Assert.Equal("sourceImageMissing", report.Aborts[0]);
+            Assert.Contains(report.Aborts, code => code.StartsWith(expected, StringComparison.Ordinal));
+        }
+
+        Assert.Equal(0, store.Copies);
+        await AssertNothingMovedAsync(seed);
+    }
+
+    [Fact]
+    public async Task An_original_that_vanishes_after_the_dry_run_stops_the_execute()
+    {
+        var seed = await SeedRichAsync();
+        var service = NewService();
+        var dry = await service.DryRunAsync(seed.Old.Code, seed.New.Code);
+        Assert.Equal(TransferOutcome.DryRun, dry.Outcome);
+
+        await _container.DeleteBlobIfExistsAsync(seed.Image.Main);
+        var report = await service.ExecuteAsync(seed.Old.Code, seed.New.Code, "consent", dry.PlanHash!);
+
+        Assert.Equal(TransferOutcome.Aborted, report.Outcome);
+        Assert.Contains("sourceImageMissing", report.Aborts);
+        await AssertNothingMovedAsync(seed);
+    }
+
+    // ---------------------------------------------------------------- blobs this run did not create are never deleted or overwritten
+
+    [Fact]
+    public async Task A_different_file_at_a_destination_is_kept_and_only_this_runs_copies_are_removed()
+    {
+        var seed = await SeedRichAsync();
+        var store = NewStore();
+        var service = NewService(store);
+        var dry = await service.DryRunAsync(seed.Old.Code, seed.New.Code);
+        var foreign = Moved(seed, seed.Image.Main);
+        await _container.GetBlobClient(foreign).UploadAsync(new BinaryData(new byte[] { 42 }), overwrite: true);
+
+        var report = await service.ExecuteAsync(seed.Old.Code, seed.New.Code, "consent", dry.PlanHash!);
+
+        Assert.Equal(TransferOutcome.Failed, report.Outcome);
+        Assert.Equal(new[] { foreign }, await BlobNamesAsync(seed.New.Id));
+        Assert.Equal(new byte[] { 42 }, await BytesAsync(foreign));
+        Assert.Equal(seed.Image.Bytes, await BytesAsync(seed.Image.Main));
+
+        // recover applies the same rule
+        var transferId = await ScalarAsync("SELECT Id AS Value FROM users.AccountContentTransfers WHERE SourceUserId = @p0", seed.Old.Id);
+        Assert.Equal(TransferOutcome.Recovered, (await NewService().RecoverAsync(transferId)).Outcome);
+        Assert.Equal(new byte[] { 42 }, await BytesAsync(foreign));
+    }
+
+    [Theory]
+    [InlineData(false)] // a failure later in the run: cleaned up at once
+    [InlineData(true)] // the process dies right after touching it: cleaned up by recover
+    public async Task An_identical_file_that_was_already_there_is_reused_and_survives_a_failed_run(bool processDies)
+    {
+        var seed = await SeedRichAsync();
+        var existing = Moved(seed, seed.Image.Main);
+        await _container.GetBlobClient(existing).UploadAsync(new BinaryData(seed.Image.Bytes), overwrite: true);
+        var store = NewStore();
+        // originals are copied in name order: fail only after the pre-placed one has been dealt with (and at least two more copies exist)
+        var all = await BlobNamesAsync(seed.Old.Id);
+        var failAt = Math.Max(all.IndexOf(seed.Image.Main) + 1, 3);
+        store.AfterCopy = number => number == failAt
+            ? throw (processDies ? new OperationCanceledException("process killed") : new InvalidOperationException("storage down"))
+            : Task.CompletedTask;
+        var service = NewService(store);
+        var dry = await service.DryRunAsync(seed.Old.Code, seed.New.Code);
+
+        if (processDies)
+        {
+            await Assert.ThrowsAsync<OperationCanceledException>(() => service.ExecuteAsync(seed.Old.Code, seed.New.Code, "consent", dry.PlanHash!));
+            var transferId = await ScalarAsync("SELECT Id AS Value FROM users.AccountContentTransfers WHERE SourceUserId = @p0 AND Status = 'Running'", seed.Old.Id);
+            _clock.Now = _clock.Now.AddHours(1);
+            Assert.Equal(TransferOutcome.Recovered, (await NewService().RecoverAsync(transferId)).Outcome);
+        }
+        else
+        {
+            Assert.Equal(TransferOutcome.Failed, (await service.ExecuteAsync(seed.Old.Code, seed.New.Code, "consent", dry.PlanHash!)).Outcome);
+        }
+
+        Assert.Equal(new[] { existing }, await BlobNamesAsync(seed.New.Id));
+        Assert.Equal(seed.Image.Bytes, await BytesAsync(existing));
+
+        // and the next run reuses it and completes
+        var retry = await NewService().DryRunAsync(seed.Old.Code, seed.New.Code);
+        Assert.Equal(TransferOutcome.Completed, (await NewService().ExecuteAsync(seed.Old.Code, seed.New.Code, "consent", retry.PlanHash!)).Outcome);
+    }
+
+    [Fact]
+    public async Task Execute_rollback_and_run_again_leaves_sign_in_purchase_and_trial_data_alone()
+    {
+        var seed = await SeedRichAsync();
+        await ExecAsync("UPDATE users.Users SET MembershipTrialStartedAtUtc = SYSDATETIMEOFFSET(), MembershipTrialEndsAtUtc = DATEADD(day, 30, SYSDATETIMEOFFSET()) WHERE Id = @p0", seed.Old.Id);
+        _db.GoogleAccountLinks.Add(new GoogleAccountLink(seed.Old.Id, Guid.NewGuid().ToString("N") + "abcdefghijk", DateTimeOffset.UtcNow));
+        _db.StorePurchases.Add(new StorePurchase(seed.Old.Id, StoreSource.GooglePlay, "synthetic.product", Guid.NewGuid().ToByteArray().Concat(Guid.NewGuid().ToByteArray()).ToArray(), new byte[] { 1, 2, 3 }, DateTimeOffset.UtcNow));
+        await _db.SaveChangesAsync();
+        _db.ChangeTracker.Clear();
+        async Task<string> Protected() => string.Join(";",
+            await FingerprintAsync("[identity].ExternalIdentities", "UserId", seed.Old.Id),
+            await FingerprintAsync("[identity].SocialIdentities", "UserId", seed.New.Id),
+            await FingerprintAsync("billing.StorePurchases", "UserId", seed.Old.Id),
+            await FingerprintAsync("billing.GoogleAccountLinks", "UserId", seed.Old.Id),
+            await IdsAsync("CONCAT(Id, ':', [Plan], ':', MembershipTrialStartedAtUtc, ':', MembershipTrialEndsAtUtc)", "users.Users", "Id IN (@p0, @p1)", seed.Old.Id, seed.New.Id));
+        var before = await Protected();
+
+        var first = await DryThenExecuteAsync(seed);
+        Assert.Equal(TransferOutcome.RolledBack, (await NewService().RollbackAsync(first.TransferId!.Value, "operator A")).Outcome);
+        var again = await DryThenExecuteAsync(seed);
+
+        Assert.Equal(TransferOutcome.Completed, again.Outcome);
+        Assert.Equal("rollbackPossible:yes", (await NewService().InspectAsync(again.TransferId!.Value)).Notes[0]);
+        Assert.Equal(before, await Protected());
     }
 }
