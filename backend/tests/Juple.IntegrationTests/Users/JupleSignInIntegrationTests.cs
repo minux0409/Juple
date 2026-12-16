@@ -282,6 +282,10 @@ public sealed class JupleSignInIntegrationTests(JupleSignInFixture fixture) : IC
         {
             var userId = await db.ExternalIdentities.Where(identity => identity.ObjectId == operatorId).Select(identity => identity.UserId).SingleAsync();
             db.AdminUsers.Add(new AdminUser(userId, AdminRole.Owner, null, DateTimeOffset.UtcNow));
+            // The operator's own Entra sign-in is registered; the customer's is not, even though its user also holds a grant row.
+            db.AdminIdentities.Add(new AdminIdentity(userId, tenant, operatorId, DateTimeOffset.UtcNow));
+            var customerUserId = await db.ExternalIdentities.Where(identity => identity.ObjectId == customerId).Select(identity => identity.UserId).SingleAsync();
+            db.AdminUsers.Add(new AdminUser(customerUserId, AdminRole.Owner, null, DateTimeOffset.UtcNow));
             await db.SaveChangesAsync();
             // Even an operator grant on a social account does not open the Admin API to a Juple token.
             var social = await db.ExternalIdentities.Where(identity => identity.TenantId == JupleIdentity.TenantId)

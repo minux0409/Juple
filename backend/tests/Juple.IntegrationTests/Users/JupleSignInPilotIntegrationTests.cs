@@ -184,6 +184,7 @@ public sealed class JupleSignInPilotIntegrationTests(JupleSignInFixture fixture)
         {
             var userId = await db.ExternalIdentities.Where(identity => identity.ObjectId == operatorId).Select(identity => identity.UserId).SingleAsync();
             db.AdminUsers.Add(new AdminUser(userId, AdminRole.Owner, null, DateTimeOffset.UtcNow));
+            db.AdminIdentities.Add(new AdminIdentity(userId, tenant, operatorId, DateTimeOffset.UtcNow));
             await db.SaveChangesAsync();
         }
 

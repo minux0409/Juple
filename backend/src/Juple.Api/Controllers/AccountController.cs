@@ -56,5 +56,11 @@ public sealed class AccountController(
         {
             return CollectionProblems.RecentAuthenticationRequired();
         }
+        catch (OperatorAccountDeletionException)
+        {
+            var problem = new ProblemDetails { Status = StatusCodes.Status409Conflict, Title = "This account holds an administrator grant and cannot be deleted." };
+            problem.Extensions["code"] = "adminAccountCannotBeDeleted";
+            return new ObjectResult(problem) { StatusCode = StatusCodes.Status409Conflict };
+        }
     }
 }

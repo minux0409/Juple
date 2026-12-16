@@ -202,16 +202,17 @@ public sealed class AccountContentTransferService(
         ("safety.ContentReports", "ReporterUserId", "CHECKSUM(*)"),
         ("safety.ModerationNotices", "RecipientUserId", "CHECKSUM(*)"),
         ("admin.AdminUsers", "UserId", "CHECKSUM(*)"),
+        ("admin.AdminIdentities", "UserId", "CHECKSUM(*)"),
         ("items.ItemSaveRequests", "UserId", "CHECKSUM(*)"),
     ];
 
     // ---------------------------------------------------------------- public entry points
 
-    public async Task<TransferReport> DryRunAsync(string fromJupleId, string toJupleId, CancellationToken cancellationToken = default)
+    public async Task<TransferReport> DryRunAsync(string fromJupleId, string toJupleId, CancellationToken cancellationToken = default, bool allowOperatorTarget = false)
     {
         var report = new TransferReport { Outcome = TransferOutcome.DryRun };
         var (source, target) = await ResolveAsync(fromJupleId, toJupleId, report, cancellationToken);
-        if (source is null || target is null || !await ValidateAsync(source, target, report, cancellationToken))
+        if (source is null || target is null || !await ValidateAsync(source, target, report, allowOperatorTarget, cancellationToken))
         {
             report.Outcome = TransferOutcome.Aborted;
             return report;
@@ -221,7 +222,7 @@ public sealed class AccountContentTransferService(
         await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
         try
         {
-            var plan = await ApplyAsync(0, source, target, lengths, expectedHash: null, cancellationToken);
+            var plan = await ApplyAsync(0, source, target, lengths, expectedHash: null, allowOperatorTarget, cancellationToken);
             FillReport(report, plan);
         }
         catch (TransferAbortedException aborted)
@@ -245,7 +246,7 @@ public sealed class AccountContentTransferService(
     }
 
     public async Task<TransferReport> ExecuteAsync(
-        string fromJupleId, string toJupleId, string operatorNote, string confirmHash, CancellationToken cancellationToken = default)
+        string fromJupleId, string toJupleId, string operatorNote, string confirmHash, CancellationToken cancellationToken = default, bool allowOperatorTarget = false)
     {
         var report = new TransferReport { Outcome = TransferOutcome.Completed };
         if (string.IsNullOrWhiteSpace(operatorNote) || operatorNote.Trim().Length > 500)
@@ -259,7 +260,7 @@ public sealed class AccountContentTransferService(
         }
 
         var (source, target) = await ResolveAsync(fromJupleId, toJupleId, report, cancellationToken);
-        if (source is null || target is null || !await ValidateAsync(source, target, report, cancellationToken))
+        if (source is null || target is null || !await ValidateAsync(source, target, report, allowOperatorTarget, cancellationToken))
         {
             return Abort(report, null);
         }
@@ -295,7 +296,13 @@ public sealed class AccountContentTransferService(
             // 3) One SERIALIZABLE transaction: apply, verify, compare with the operator's confirmed plan, mark Completed - or roll back all of it.
             await using (var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken))
             {
-                var plan = await ApplyAsync(transferId, source, target, lengths, confirmHash.Trim(), cancellationToken);
+                // The grant situation as of NOW, inside the transaction: an admin grant given to the earlier account since the check stops the run.
+                if (await OperatorProblemAsync(source.Id, target.Id, allowOperatorTarget, cancellationToken))
+                {
+                    throw new TransferAbortedException(["operatorAccountsCannotBeTransferred"]);
+                }
+
+                var plan = await ApplyAsync(transferId, source, target, lengths, confirmHash.Trim(), allowOperatorTarget, cancellationToken);
                 await RecordContentStateAsync(transferId, target.Id, cancellationToken);
                 await RequireWriteLocksAsync(source.Id, target.Id, cancellationToken);
                 var summary = string.Create(CultureInfo.InvariantCulture, $"{{\"moved\":{plan.Moved},\"skipped\":{plan.Skipped},\"blobs\":{plan.Blobs.Count}}}");
@@ -504,7 +511,7 @@ public sealed class AccountContentTransferService(
     /// It runs in one SERIALIZABLE transaction holding both account rows, so concurrent writers wait instead of racing it. Copies at the new prefix
     /// stay (the earlier originals were never deleted by the transfer).
     /// </summary>
-    public async Task<TransferReport> RollbackAsync(long transferId, string operatorNote, CancellationToken cancellationToken = default)
+    public async Task<TransferReport> RollbackAsync(long transferId, string operatorNote, CancellationToken cancellationToken = default, bool allowOperatorTarget = false)
     {
         var report = new TransferReport { Outcome = TransferOutcome.RolledBack, TransferId = transferId };
         if (string.IsNullOrWhiteSpace(operatorNote))
@@ -516,6 +523,12 @@ public sealed class AccountContentTransferService(
         if (transfer is null || transfer.Status != AccountContentTransfer.StatusCompleted)
         {
             return Abort(report, "transferNotCompleted");
+        }
+
+        // The same operator rule as the transfer itself: content never goes back to (or leaves) an account that holds an admin grant unless named.
+        if (await OperatorProblemAsync(transfer.SourceUserId, transfer.TargetUserId, allowOperatorTarget, cancellationToken))
+        {
+            return Abort(report, "operatorAccountsCannotBeTransferred");
         }
 
         // Both accounts stop changing for the whole rollback (refused with 423), after the changes already under way have finished.
@@ -777,10 +790,23 @@ public sealed class AccountContentTransferService(
     }
 
     /// <summary>The wrong-pair guards. Everything here reads; nothing is changed.</summary>
-    private async Task<bool> ValidateAsync(UserRef source, UserRef target, TransferReport report, CancellationToken cancellationToken)
+    /// <summary>
+    /// True when the pair is not allowed because of an admin grant: the earlier account (the source) may NEVER hold one; the new account (the
+    /// target) may only when the operator named <c>--allow-operator-target</c>. The grant rows and operator identities are never changed by a transfer.
+    /// </summary>
+    private async Task<bool> OperatorProblemAsync(long sourceId, long targetId, bool allowOperatorTarget, CancellationToken cancellationToken)
     {
-        var ids = new[] { source.Id, target.Id };
-        if (await db.AdminUsers.AsNoTracking().AnyAsync(admin => ids.Contains(admin.UserId), cancellationToken))
+        if (await db.AdminUsers.AsNoTracking().AnyAsync(admin => admin.UserId == sourceId, cancellationToken))
+        {
+            return true;
+        }
+
+        return !allowOperatorTarget && await db.AdminUsers.AsNoTracking().AnyAsync(admin => admin.UserId == targetId, cancellationToken);
+    }
+
+    private async Task<bool> ValidateAsync(UserRef source, UserRef target, TransferReport report, bool allowOperatorTarget, CancellationToken cancellationToken)
+    {
+        if (await OperatorProblemAsync(source.Id, target.Id, allowOperatorTarget, cancellationToken))
         {
             report.Aborts.Add("operatorAccountsCannotBeTransferred");
         }
@@ -805,14 +831,14 @@ public sealed class AccountContentTransferService(
             report.Aborts.Add("targetHasAnEarlierSignIn");
         }
 
-        if (await db.Users.AsNoTracking().AnyAsync(user => ids.Contains(user.Id) && user.UsageRestrictedAtUtc != null, cancellationToken))
+        if (await db.Users.AsNoTracking().AnyAsync(user => new[] { source.Id, target.Id }.Contains(user.Id) && user.UsageRestrictedAtUtc != null, cancellationToken))
         {
             report.Aborts.Add("accountAlreadyRestricted");
         }
 
         if (await db.AccountContentTransfers.AsNoTracking().AnyAsync(
                 transfer => (transfer.Status == AccountContentTransfer.StatusRunning || transfer.Status == AccountContentTransfer.StatusCompleted)
-                    && (ids.Contains(transfer.SourceUserId) || ids.Contains(transfer.TargetUserId)), cancellationToken))
+                    && (new[] { source.Id, target.Id }.Contains(transfer.SourceUserId) || new[] { source.Id, target.Id }.Contains(transfer.TargetUserId)), cancellationToken))
         {
             report.Aborts.Add("transferAlreadyExists");
         }
@@ -1007,7 +1033,7 @@ public sealed class AccountContentTransferService(
     }
 
     private async Task<Plan> ApplyAsync(
-        long transferId, UserRef source, UserRef target, IReadOnlyDictionary<string, long?> blobLengths, string? expectedHash, CancellationToken cancellationToken)
+        long transferId, UserRef source, UserRef target, IReadOnlyDictionary<string, long?> blobLengths, string? expectedHash, bool allowOperatorTarget, CancellationToken cancellationToken)
     {
         long old = source.Id, @new = target.Id;
         await AcquireLocksAsync(old, @new, cancellationToken);
@@ -1092,7 +1118,7 @@ public sealed class AccountContentTransferService(
         plan.Counts.Add(new TransferOpCount("collections.Collections", "IconImageBlobName", iconsRenamed, 0));
 
         await VerifyAsync(transferId, old, @new, plan, before, lockDecisionMoves, cancellationToken);
-        plan.Hash = await ComputeHashAsync(transferId, source, target, plan, lockDecisionMoves, lockFingerprint, cancellationToken);
+        plan.Hash = await ComputeHashAsync(transferId, source, target, plan, lockDecisionMoves, lockFingerprint, allowOperatorTarget, cancellationToken);
 
         if (expectedHash is not null && !string.Equals(expectedHash, plan.Hash, StringComparison.OrdinalIgnoreCase))
         {
@@ -1315,7 +1341,7 @@ public sealed class AccountContentTransferService(
         }
     }
 
-    private async Task<string> ComputeHashAsync(long transferId, UserRef source, UserRef target, Plan plan, bool lockMoved, string lockFingerprint, CancellationToken cancellationToken)
+    private async Task<string> ComputeHashAsync(long transferId, UserRef source, UserRef target, Plan plan, bool lockMoved, string lockFingerprint, bool allowOperatorTarget, CancellationToken cancellationToken)
     {
         var rows = await db.Database.SqlQueryRaw<LedgerRow>(
             $"SELECT TableName, RowId, ColumnName, Kind, PreviousValue, NewValue FROM {LedgerTable} WHERE TransferId = @t AND Kind IN ('Moved', 'Skipped')",
@@ -1325,6 +1351,8 @@ public sealed class AccountContentTransferService(
             .Concat(plan.Blobs.Select(blob => "blob|" + blob.Source + "|" + (blob.Length?.ToString(CultureInfo.InvariantCulture) ?? "missing")))
             .Append("lock|" + (lockMoved ? "move" : "keep") + "|" + lockFingerprint)
             .Append($"pair|{source.PublicCode}|{target.PublicCode}")
+            // Only when the operator explicitly allowed an operator target, so every plan without the flag keeps its hash.
+            .Concat(allowOperatorTarget ? ["operatorTarget|allowed"] : [])
             .OrderBy(line => line, StringComparer.Ordinal);
         return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(string.Join('\n', lines)))).ToLowerInvariant();
     }

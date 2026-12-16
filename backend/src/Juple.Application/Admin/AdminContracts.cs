@@ -12,6 +12,22 @@ public interface IAdminAccessStore
 }
 
 /// <summary>
+/// The operator's Entra sign-in -> internal user mapping (admin.AdminIdentities). Separate from the customer sign-in
+/// (identity.ExternalIdentities): the Admin API resolves an operator only here, with no fallback to the customer identity.
+/// </summary>
+public interface IAdminIdentityStore
+{
+    /// <summary>The user an operator Entra sign-in maps to; null when this (tenant, object) is not a registered operator identity.</summary>
+    Task<long?> FindUserIdAsync(Guid tenantId, Guid objectId, CancellationToken cancellationToken = default);
+
+    /// <summary>True when this exact Entra identity is a registered operator identity (it must never be deleted from Entra).</summary>
+    Task<bool> ContainsAsync(Guid tenantId, Guid objectId, CancellationToken cancellationToken = default);
+
+    /// <summary>True when the user holds (or ever held and still has the row of) an admin grant, active or not.</summary>
+    Task<bool> IsOperatorAsync(long userId, CancellationToken cancellationToken = default);
+}
+
+/// <summary>
 /// The dashboard's numbers, computed live with SQL aggregates (COUNT/EXISTS - nothing is loaded into memory). The contract is
 /// what the Admin Web shows, so it can later be served from a daily aggregate table without changing the client.
 /// </summary>

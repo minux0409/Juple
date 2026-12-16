@@ -12,11 +12,11 @@ The operator tool at `https://admin.juple.co.kr` is a **separate Next.js app** (
 ## Security model
 
 - **The API decides; the Admin Web only presents.** Every `/api/v1/admin/*` controller carries `[Authorize(Policy = JupleAdmin)]` (a reflection test fails the build if one does not, or if a non-admin controller uses it).
-- **`JupleAdmin`** = the normal Juple identity checks (authenticated, the `access_as_user` scope, `tid`/`oid` GUIDs) **plus** `ActiveAdminRequirement`. Its handler maps the token to the internal Juple `UserId` (`ICurrentJupleUserAccessor`, which never creates a user) and reads `admin.AdminUsers` for an **active** grant **on every request**.
+- **`JupleAdmin`** = the normal Juple identity checks (authenticated, the `access_as_user` scope, `tid`/`oid` GUIDs, Entra tokens only - a Juple (Google / Apple) token is refused) **plus** `ActiveAdminRequirement`. Its handler maps the token's exact `(tid, oid)` through **`admin.AdminIdentities`** (the operator's own sign-in registry) to the internal `UserId` and reads `admin.AdminUsers` for an **active** grant on every request. It never looks at `identity.ExternalIdentities` (the customer sign-in) and has **no fallback** to it, so ending or changing the customer sign-in never changes who is an operator, and a customer identity whose user holds a grant row is still refused unless it is registered as an operator identity.
   - No token: 401.
-  - A valid token with no Juple account, no grant, an inactive grant or the wrong scope: 403.
+  - A valid token whose `(tid, oid)` is not a registered operator identity, a registered one without a grant, an inactive grant or the wrong scope: 403.
   - An active grant: the request runs.
-- **The source of truth is the internal `UserId` in `admin.AdminUsers`.** The following never grant admin access:
+- **The source of truth is a registered operator identity (`admin.AdminIdentities`) mapped to an internal `UserId` that holds an active row in `admin.AdminUsers`.** The following never grant admin access:
   - an email (Juple stores none);
   - an Entra role or app role;
   - a token claim;
@@ -43,9 +43,12 @@ The operator tool at `https://admin.juple.co.kr` is a **separate Next.js app** (
 - **`admin.AdminUsers`**
   - Columns: `UserId` (unique, FK to `users.Users`, cascade), `Role` (`Owner` | `Admin`, string with a check constraint), `IsActive`, `GrantedByUserId` (null for the bootstrap Owner), `CreatedAtUtc`, `UpdatedAtUtc`.
   - Deleting the account deletes its grant.
+- **`admin.AdminIdentities`** (migration `AddAdminIdentities`)
+  - Columns: `UserId` (FK to `users.Users`, cascade), `TenantId`, `ObjectId` (unique together), `CreatedAtUtc`. A Juple (Google / Apple) tenant can never be registered.
+  - The migration copies, once, today's mapping: for each user that already holds a grant row, every non-Juple `ExternalIdentities` row of that user. Nothing is matched by email and no API writes this table: an operator changes it with the scripts below.
 - **`admin.AdminAuditLogs`**
   - Columns: `AdminUserId`, `Action`, `TargetType`, `TargetId`, `Detail`, `CreatedAtUtc`.
-  - No FKs, so the record outlives the admin's account.
+  - No FKs, so the record outlives the admin's account. The history views join the user table by `AdminUserId` and show `-` / `#id` when that account is gone (tested), and nothing in a handover or an account deletion changes a row.
   - It is written in the **same `SaveChanges` (one transaction)** as the change it records.
   - Actions: `support.inquiry.status_changed` (detail `Pending->InProgress`) and `support.inquiry.answered` (detail `X->Answered (N chars)`). **The answer text itself is never copied into the audit log.**
 - **`support.SupportInquiries`**
@@ -71,6 +74,13 @@ The operator tool at `https://admin.juple.co.kr` is a **separate Next.js app** (
    - It refuses an unknown Juple ID (error 51001).
    - It refuses when **another** active Owner already exists (51002).
    - Running it again for the same person changes nothing.
+   Then register the operator's Entra sign-in. The Admin API resolves operators only through `admin.AdminIdentities`, so without this row the grant cannot be used. The ids are the `tid` and `oid` of the operator's Entra token - exact values, never an email:
+
+   ```
+   sqlcmd -S <server> -d <database> -G -v JupleId="K7MP4Q8N" -v TenantId="<tid>" -v ObjectId="<oid>" -i infra/sql/admin/register-admin-identity.sql
+   ```
+
+   It refuses an unknown Juple ID (51143), an account with no grant (51144), the Juple tenant (51142) and an Entra sign-in that already maps to another account (51145).
 3. Verify that exactly one active Owner exists, and that it is that person:
 
    ```sql
@@ -84,6 +94,32 @@ The operator tool at `https://admin.juple.co.kr` is a **separate Next.js app** (
 **Emergency stop:** `infra/sql/admin/deactivate-admin.sql` (same `-v JupleId=`) sets `IsActive = 0`. Access ends with the very next request, and the row is kept for the record.
 
 Granting further admins is a later, audited Owner flow. It is not built yet, and there is no API for it.
+
+## Moving the operator to a new account (one-time operator procedure)
+
+For handing the Admin Owner role to another account (for example the operator's own new Google account) while the Admin Web keeps its Entra sign-in. The operator's Entra sign-in stays what it is; only the Juple user it maps to changes. Scripts in `infra/sql/admin`, each one transaction, run with an operator's own database login (`sqlcmd -S <server> -d Juple -G -v FromJupleId=... -v ToJupleId=... -i <script>`), idempotent, refusing with a numbered error (nothing changed) when a precondition fails. Nothing is matched by email and no content is touched.
+
+| Step | What | Access during it |
+| --- | --- | --- |
+| 0 | Apply migration `AddAdminIdentities` (adds the table and copies today's mapping), **then** deploy the API that reads it. In this order the old API still works (it reads `ExternalIdentities`) and the new one already finds the mapping: no gap. | unchanged |
+| 1 | `switch-admin-identity.sql`: in ONE transaction the new account gets an active Owner grant and every operator identity of the old account is re-pointed to it. The old grant stays. | the same Entra sign-in now authorizes the NEW account; the old grant is merely unused |
+| 2 | Verify in the Admin Web (sign in, `GET /admin/me` shows the new account, a write is audited under it). | - |
+| 3 | `remove-admin-grant.sql` for the OLD account (refused while an identity still maps to it, and for the last Owner). The content transfer refuses any account that still holds a grant ROW, a deactivated one included. | unchanged |
+| 4 | Content transfer old -> new with `--allow-operator-target` (the new account is the operator; see `account-content-transfer.md`). | unchanged |
+| 5 | `finalize-admin-identity-handover.sql`: the operator's Entra rows in `ExternalIdentities` (the Terms calls the Admin Web also makes resolve through them) move to the new account, so the old account owns no Entra sign-in. | unchanged |
+| 6 | Delete the old account the normal way. Protections: an account holding a grant row is refused deletion; an operator Entra identity is never registered for Entra deletion and a pending task for one is closed without calling the directory (also for tasks queued earlier). | unchanged |
+
+**Rollback** (`rollback-admin-identity.sql`, one transaction, safe at any point from step 1): re-creates or reactivates the old Owner grant, moves the operator's Entra rows and every operator identity back to the old account, deactivates the new account's grant. It needs the old account to still exist.
+
+| After step | Previous API image | Procedure |
+| --- | --- | --- |
+| 0 | Works (the table is ignored) | Redeploy the previous image; leave the table. |
+| 1, 2 | Works: it reads `ExternalIdentities`, which step 1 did not change, and the old grant is still active | `rollback-admin-identity.sql`, or just redeploy the previous image |
+| 3, 4 | Works only after `rollback-admin-identity.sql` (the old grant row is gone) | Run the rollback script first, then the image if needed |
+| 5 | **Not on its own**: the previous API resolves the operator through `ExternalIdentities`, which now points at the new account | `rollback-admin-identity.sql` moves the rows back, then the image |
+| 6 (old account deleted) | **No.** The old account and its grant no longer exist: the previous image cannot authorize the operator at all. Stay on the current API; if the operator role is lost, restore it with `grant-first-owner.sql` against an existing account and an identity row for it | forward only |
+
+Never delete the old account before steps 2 to 5 are verified.
 
 ## Features (round 1)
 

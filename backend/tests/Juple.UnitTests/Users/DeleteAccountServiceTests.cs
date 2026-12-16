@@ -27,6 +27,43 @@ public sealed class DeleteAccountServiceTests
     }
 
     [Fact]
+    public async Task AnAccountWithAnAdminGrant_IsNeverDeletedByItselfOrByAnOperator_AndNothingIsTouched()
+    {
+        var deletionStore = new FakeAccountDeletionStore();
+        var blobCleanup = new FakeBlobCleanupService();
+        var admins = new FakeAdminIdentityStore();
+        admins.Operators.Add(44);
+        var service = NewService(deletionStore, new FakeItemImageStorage(), blobCleanup, admins: admins);
+
+        await Assert.ThrowsAsync<OperatorAccountDeletionException>(() => service.DeleteAsync(44));
+        await Assert.ThrowsAsync<OperatorAccountDeletionException>(() => service.DeleteRecentlyAuthenticatedAsync(44, Now, CancellationToken.None));
+
+        Assert.Null(deletionStore.LastUserId);
+        Assert.Null(blobCleanup.LastTryCleanupCall);
+    }
+
+    [Fact]
+    public async Task AnOperatorsEntraSignIn_IsNeverRegisteredForEntraDeletion_EvenOnTheProviderInitiatedPath()
+    {
+        var operatorIdentity = new ExternalIdentityPrincipal(CustomerTenant, Guid.Parse("99999999-8888-7777-6666-555555555555"));
+        var deletionStore = new FakeAccountDeletionStore { Identity = operatorIdentity };
+        var admins = new FakeAdminIdentityStore();
+        admins.Identities.Add((operatorIdentity.TenantId, operatorIdentity.ObjectId));
+        var service = NewService(deletionStore, new FakeItemImageStorage(), new FakeBlobCleanupService(),
+            options: new EntraAccountDeletionOptions { Enabled = true, TenantId = CustomerTenant }, admins: admins);
+
+        await service.DeleteDataAsync(17);   // what Apple's notification and the other provider paths call
+
+        Assert.False(deletionStore.LastPlan!.RegisterEntraIdentityDeletion);
+
+        // An ordinary customer identity of the same tenant is still registered, as before.
+        var ordinary = new FakeAccountDeletionStore { Identity = CustomerIdentity };
+        await NewService(ordinary, new FakeItemImageStorage(), new FakeBlobCleanupService(),
+            options: new EntraAccountDeletionOptions { Enabled = true, TenantId = CustomerTenant }).DeleteDataAsync(18);
+        Assert.True(ordinary.LastPlan!.RegisterEntraIdentityDeletion);
+    }
+
+    [Fact]
     public async Task DeleteAsync_DeletesSqlDataAndRegistersCleanupTask_ThenImmediatelyTriesToCleanUpThatSameTask()
     {
         var callOrder = new List<string>();
@@ -194,9 +231,10 @@ public sealed class DeleteAccountServiceTests
         FakeDirectory? directory = null,
         FakeDeletionService? entraDeletion = null,
         ITrialIdentityHasher? hasher = null,
-        FakeEntitlements? entitlements = null) =>
+        FakeEntitlements? entitlements = null,
+        FakeAdminIdentityStore? admins = null) =>
         new(store, storage, blobCleanup, directory ?? new FakeDirectory(), entraDeletion ?? new FakeDeletionService(),
-            hasher ?? Hasher(), entitlements ?? new FakeEntitlements(), options ?? new EntraAccountDeletionOptions(), NewTimeProvider());
+            hasher ?? Hasher(), entitlements ?? new FakeEntitlements(), options ?? new EntraAccountDeletionOptions(), NewTimeProvider(), admins ?? new FakeAdminIdentityStore());
 
     private static readonly ExternalIdentityPrincipal CustomerIdentity = new(CustomerTenant, Guid.Parse("11111111-2222-3333-4444-555555555555"));
 

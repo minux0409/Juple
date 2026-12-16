@@ -27,6 +27,8 @@ public static class AccountContentTransferCommand
             : new AccountContentTransferOptions();
         var service = new AccountContentTransferService(db, blobs, clock ?? TimeProvider.System, options);
 
+        // Only ever by naming it: the new account may hold an admin grant (the operator moving to a new sign-in). The earlier account never may.
+        var allowOperatorTarget = args.Contains("--allow-operator-target", StringComparer.Ordinal);
         TransferReport report;
         if (Value("--recover") is { } recoverId && long.TryParse(recoverId, NumberStyles.None, CultureInfo.InvariantCulture, out var recover))
         {
@@ -38,15 +40,15 @@ public static class AccountContentTransferCommand
         }
         else if (Value("--rollback") is { } rollbackId && long.TryParse(rollbackId, NumberStyles.None, CultureInfo.InvariantCulture, out var rollback))
         {
-            report = await service.RollbackAsync(rollback, Value("--note") ?? string.Empty);
+            report = await service.RollbackAsync(rollback, Value("--note") ?? string.Empty, allowOperatorTarget: allowOperatorTarget);
         }
         else if (args.Contains("--execute", StringComparer.Ordinal))
         {
-            report = await service.ExecuteAsync(Value("--from") ?? string.Empty, Value("--to") ?? string.Empty, Value("--note") ?? string.Empty, Value("--confirm-hash") ?? string.Empty);
+            report = await service.ExecuteAsync(Value("--from") ?? string.Empty, Value("--to") ?? string.Empty, Value("--note") ?? string.Empty, Value("--confirm-hash") ?? string.Empty, allowOperatorTarget: allowOperatorTarget);
         }
         else
         {
-            report = await service.DryRunAsync(Value("--from") ?? string.Empty, Value("--to") ?? string.Empty);
+            report = await service.DryRunAsync(Value("--from") ?? string.Empty, Value("--to") ?? string.Empty, allowOperatorTarget: allowOperatorTarget);
         }
 
         Print(report, output);

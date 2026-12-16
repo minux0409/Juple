@@ -210,6 +210,25 @@ public sealed class AdminIntegrationTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task TheAuditHistoryOfAnInquiry_StaysReadable_WhenTheAccountThatActedIsGone()
+    {
+        var admin = await NewUserAsync();
+        var person = await NewUserAsync();
+        var inquiryId = await NewInquiryAsync(person.Id);
+        await NewAdminService().ChangeInquiryStatusAsync(admin.Id, inquiryId, "InProgress");
+        var before = Assert.Single((await NewAdminService().GetInquiryAsync(inquiryId)).History);
+        Assert.Equal(admin.PublicCode, before.AdminJupleId);
+
+        await using (var db = NewContext())
+        {
+            await new AccountDeletionStore(db).DeleteAllDataAsync(admin.Id, $"test/admin/{admin.Id}/", DateTimeOffset.UtcNow);
+        }
+
+        var after = Assert.Single((await NewAdminService().GetInquiryAsync(inquiryId)).History);
+        Assert.Equal((admin.Id, (string?)null, before.Action, before.Detail, before.CreatedAtUtc), (after.AdminUserId, after.AdminJupleId, after.Action, after.Detail, after.CreatedAtUtc));
+    }
+
+    [Fact]
     public async Task AnAnswer_IsTheSameRowThePersonReads_AndTheAuditNeverHoldsItsText()
     {
         var admin = await NewUserAsync();

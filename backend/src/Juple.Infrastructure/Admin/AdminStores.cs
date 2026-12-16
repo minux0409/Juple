@@ -18,6 +18,22 @@ public sealed class AdminAccessStore(JupleDbContext dbContext) : IAdminAccessSto
             .SingleOrDefaultAsync(cancellationToken);
 }
 
+public sealed class AdminIdentityStore(JupleDbContext dbContext) : IAdminIdentityStore
+{
+    public async Task<long?> FindUserIdAsync(Guid tenantId, Guid objectId, CancellationToken cancellationToken = default) =>
+        await dbContext.AdminIdentities
+            .AsNoTracking()
+            .Where(identity => identity.TenantId == tenantId && identity.ObjectId == objectId)
+            .Select(identity => (long?)identity.UserId)
+            .SingleOrDefaultAsync(cancellationToken);
+
+    public Task<bool> ContainsAsync(Guid tenantId, Guid objectId, CancellationToken cancellationToken = default) =>
+        dbContext.AdminIdentities.AsNoTracking().AnyAsync(identity => identity.TenantId == tenantId && identity.ObjectId == objectId, cancellationToken);
+
+    public Task<bool> IsOperatorAsync(long userId, CancellationToken cancellationToken = default) =>
+        dbContext.AdminUsers.AsNoTracking().AnyAsync(admin => admin.UserId == userId, cancellationToken);
+}
+
 /// <summary>
 /// Live SQL aggregates (COUNT / EXISTS) - one small query per number, nothing materialized. At the current scale these are cheap
 /// (indexed or tiny tables); a daily aggregate table can replace them later behind the same AdminDashboardSummary contract.

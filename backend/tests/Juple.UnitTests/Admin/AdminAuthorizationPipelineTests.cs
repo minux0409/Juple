@@ -59,15 +59,16 @@ public sealed class AdminAuthorizationPipelineTests : IAsyncLifetime
         Microsoft.Identity.Web.RequiredScopeExtensions.AddRequiredScopeAuthorization(builder.Services);
         builder.Services.AddHttpContextAccessor();
         builder.Services.AddScoped<Microsoft.AspNetCore.Authorization.IAuthorizationHandler, ActiveAdminAuthorizationHandler>();
-        builder.Services.AddSingleton<ICurrentJupleUserAccessor>(new FakeUsers(new Dictionary<Guid, long>
+        // The operators' Entra sign-ins (admin.AdminIdentities): exact (tenant, object). MemberOid is a CUSTOMER sign-in - it is deliberately NOT
+        // registered, although its user (3) holds an active grant below: the Admin API never decides through the customer identity.
+        builder.Services.AddSingleton<IAdminIdentityStore>(new FakeAdminIdentities(new Dictionary<(Guid, Guid), long>
         {
-            [AdminOid] = 1,
-            [InactiveAdminOid] = 2,
-            [MemberOid] = 3,
-            [NonOwnerAdminOid] = 4,
+            [(Tenant, AdminOid)] = 1,
+            [(Tenant, InactiveAdminOid)] = 2,
+            [(Tenant, NonOwnerAdminOid)] = 4,
         }));
         // The same rule as the real store: only ACTIVE grants authorize.
-        builder.Services.AddSingleton<IAdminAccessStore>(new FakeGrants([new(1, AdminRole.Owner, Active: true), new(2, AdminRole.Admin, Active: false), new(4, AdminRole.Admin, Active: true)]));
+        builder.Services.AddSingleton<IAdminAccessStore>(new FakeGrants([new(1, AdminRole.Owner, Active: true), new(2, AdminRole.Admin, Active: false), new(3, AdminRole.Owner, Active: true), new(4, AdminRole.Admin, Active: true)]));
         builder.Services.AddSingleton<IMobileVersionPolicyStore>(_versionStore);
         builder.Services.AddScoped<MobileVersionPolicyAdminService>();
         builder.Services.AddScoped<MobileVersionPolicySource>();
@@ -299,6 +300,23 @@ public sealed class AdminAuthorizationPipelineTests : IAsyncLifetime
     {
         Assert.Equal(HttpStatusCode.Forbidden, (await SendAsync(method, path, InactiveAdminOid)).StatusCode);
         Assert.Equal(0, _service.Calls);
+    }
+
+    [Fact]
+    public async Task ACustomerSignInWhoseUserHoldsAGrant_IsStillRefused_ThereIsNoFallbackToTheCustomerIdentity()
+    {
+        // MemberOid maps to user 3, which has an ACTIVE grant row - but its Entra sign-in is not a registered operator identity.
+        Assert.Equal(HttpStatusCode.Forbidden, (await SendAsync("GET", "/api/v1/admin/me", MemberOid)).StatusCode);
+        Assert.Equal(0, _service.Calls);
+    }
+
+    [Fact]
+    public async Task TheSameObjectIdInAnotherTenant_IsNotTheRegisteredOperator()
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, "/api/v1/admin/me");
+        request.Headers.Add(TestScheme.Header, $"{Guid.NewGuid()},{AdminOid},{Scope}");
+
+        Assert.Equal(HttpStatusCode.Forbidden, (await _client.SendAsync(request)).StatusCode);
     }
 
     [Fact]
@@ -645,12 +663,16 @@ public sealed class AdminAuthorizationPipelineTests : IAsyncLifetime
         }
     }
 
-    private sealed class FakeUsers(IReadOnlyDictionary<Guid, long> users) : ICurrentJupleUserAccessor
+    private sealed class FakeAdminIdentities(IReadOnlyDictionary<(Guid Tenant, Guid Object), long> identities) : IAdminIdentityStore
     {
-        public Task<CurrentJupleUser> GetRequiredAsync(ExternalIdentityPrincipal externalIdentity, CancellationToken cancellationToken = default) =>
-            users.TryGetValue(externalIdentity.ObjectId, out var userId)
-                ? Task.FromResult(new CurrentJupleUser(userId, "UTC", UserPlan.Free))
-                : throw new CurrentJupleUserNotFoundException();
+        public Task<long?> FindUserIdAsync(Guid tenantId, Guid objectId, CancellationToken cancellationToken = default) =>
+            Task.FromResult(identities.TryGetValue((tenantId, objectId), out var userId) ? (long?)userId : null);
+
+        public Task<bool> ContainsAsync(Guid tenantId, Guid objectId, CancellationToken cancellationToken = default) =>
+            Task.FromResult(identities.ContainsKey((tenantId, objectId)));
+
+        public Task<bool> IsOperatorAsync(long userId, CancellationToken cancellationToken = default) =>
+            Task.FromResult(identities.Values.Contains(userId));
     }
 
     private sealed record Grant(long UserId, AdminRole Role, bool Active);

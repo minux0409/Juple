@@ -28,6 +28,7 @@ public sealed class DeleteAccountService(
     IEntitlementService entitlementService,
     EntraAccountDeletionOptions entraOptions,
     TimeProvider timeProvider,
+    Juple.Application.Admin.IAdminIdentityStore adminIdentities,
     IAppleRevocationService? appleRevocation = null) : IDeleteAccountService, IProviderAccountDeletion
 {
     public async Task<bool> DeleteRecentlyAuthenticatedAsync(long userId, DateTimeOffset? authenticatedAtUtc, CancellationToken cancellationToken = default)
@@ -35,11 +36,28 @@ public sealed class DeleteAccountService(
         // The same rule (5 minutes, auth_time only, never iat or a client flag) as replacing the
         // Collection lock password - one definition of "signed in again just now".
         RecentAuthentication.Require(authenticatedAtUtc, timeProvider.GetUtcNow());
+        await RequireNotOperatorAsync(userId, cancellationToken);
         return await CompleteAsync(await DeleteDataAsync(userId, cancellationToken), cancellationToken);
     }
 
-    public async Task DeleteAsync(long userId, CancellationToken cancellationToken = default) =>
+    public async Task DeleteAsync(long userId, CancellationToken cancellationToken = default)
+    {
+        await RequireNotOperatorAsync(userId, cancellationToken);
         await CompleteAsync(await DeleteDataAsync(userId, cancellationToken), cancellationToken);
+    }
+
+    /// <summary>
+    /// An account that holds an admin grant is never deleted by itself or by an operator: the grant has to be handed over (or removed)
+    /// first, in the audited operator procedure. The provider-initiated path (<see cref="DeleteDataAsync"/>) is not refused here, but it
+    /// never reaches an operator's Entra sign-in either (see below).
+    /// </summary>
+    private async Task RequireNotOperatorAsync(long userId, CancellationToken cancellationToken)
+    {
+        if (await adminIdentities.IsOperatorAsync(userId, cancellationToken))
+        {
+            throw new OperatorAccountDeletionException();
+        }
+    }
 
     public async Task<AccountDeletionResult> DeleteDataAsync(long userId, CancellationToken cancellationToken = default)
     {
@@ -51,7 +69,9 @@ public sealed class DeleteAccountService(
         {
             var identity = await accountDeletionStore.GetExternalIdentityAsync(userId, cancellationToken);
             // Only a user of the configured customer tenant is ever handed to the directory.
-            registerEntraDeletion = identity is not null && identity.TenantId == entraOptions.TenantId;
+            registerEntraDeletion = identity is not null && identity.TenantId == entraOptions.TenantId
+                // An operator's Entra sign-in is the Admin Web's credential: it is never handed to the directory for deletion.
+                && !await adminIdentities.ContainsAsync(identity.TenantId, identity.ObjectId, cancellationToken);
             if (registerEntraDeletion)
             {
                 // Best effort and never a reason to refuse the deletion: the person's right to delete comes before anti-abuse bookkeeping.

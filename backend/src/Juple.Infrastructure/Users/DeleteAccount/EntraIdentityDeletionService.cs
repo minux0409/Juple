@@ -9,7 +9,8 @@ public sealed class EntraIdentityDeletionService(
     IEntraIdentityDirectory directory,
     EntraAccountDeletionOptions options,
     TimeProvider timeProvider,
-    ILogger<EntraIdentityDeletionService> logger) : IEntraIdentityDeletionService
+    ILogger<EntraIdentityDeletionService> logger,
+    Juple.Application.Admin.IAdminIdentityStore adminIdentities) : IEntraIdentityDeletionService
 {
     private const int BatchLimit = 50;
 
@@ -20,6 +21,16 @@ public sealed class EntraIdentityDeletionService(
             var task = await store.FindAsync(taskId, cancellationToken);
             if (task is null)
             {
+                return true;
+            }
+
+            // The last check before the real Entra call, for EVERY path (immediate attempt, retry job, recovery, tasks queued before this
+            // check existed): an operator's Entra sign-in is the Admin Web's credential and is never deleted. The task is closed without
+            // calling the directory.
+            if (await adminIdentities.ContainsAsync(task.TenantId, task.ObjectId, cancellationToken))
+            {
+                await store.CompleteAsync(taskId, cancellationToken);
+                logger.LogWarning("account.entra-deletion.skipped-operator-identity TaskId={TaskId}", taskId);
                 return true;
             }
 

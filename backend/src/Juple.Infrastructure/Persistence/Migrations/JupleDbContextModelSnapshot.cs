@@ -63,6 +63,38 @@ namespace Juple.Infrastructure.Persistence.Migrations
                     b.ToTable("AdminAuditLogs", "admin");
                 });
 
+            modelBuilder.Entity("Juple.Domain.Admin.AdminIdentity", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid>("ObjectId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<long>("UserId")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("IX_AdminIdentities_UserId");
+
+                    b.HasIndex("TenantId", "ObjectId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_AdminIdentities_TenantId_ObjectId");
+
+                    b.ToTable("AdminIdentities", "admin");
+                });
+
             modelBuilder.Entity("Juple.Domain.Admin.AdminUser", b =>
                 {
                     b.Property<long>("Id")
@@ -3906,6 +3938,15 @@ namespace Juple.Infrastructure.Persistence.Migrations
                     b.HasIndex("ApplicationId", "Status", "Subject", "Type");
 
                     b.ToTable("OAuthTokens", "identity");
+                });
+
+            modelBuilder.Entity("Juple.Domain.Admin.AdminIdentity", b =>
+                {
+                    b.HasOne("Juple.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Juple.Domain.Admin.AdminUser", b =>

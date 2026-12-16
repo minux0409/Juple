@@ -133,6 +133,7 @@ public static class DependencyInjection
         // Admin Web (api/v1/admin): the grant lookup the Admin policy runs, the dashboard aggregates, the read-only user directory
         // and support-inquiry operations (each change saved together with its audit record).
         services.AddScoped<Juple.Application.Admin.IAdminAccessStore, Juple.Infrastructure.Admin.AdminAccessStore>();
+        services.AddScoped<Juple.Application.Admin.IAdminIdentityStore, Juple.Infrastructure.Admin.AdminIdentityStore>();
         services.AddScoped<Juple.Application.Admin.IAdminDashboardStore, Juple.Infrastructure.Admin.AdminDashboardStore>();
         services.AddScoped<Juple.Application.Admin.IAdminUserDirectoryStore, Juple.Infrastructure.Admin.AdminUserDirectoryStore>();
         services.AddScoped<Juple.Application.Admin.IAdminReportStore, Juple.Infrastructure.Admin.AdminReportStore>();

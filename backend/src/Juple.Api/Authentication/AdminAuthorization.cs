@@ -1,21 +1,20 @@
 using Juple.Application.Admin;
-using Juple.Application.Identity;
-using Juple.Application.Users.CurrentUser;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Identity.Web;
 
 namespace Juple.Api.Authentication;
 
 /// <summary>
-/// The Admin policy's own requirement: the authenticated principal maps to an internal Juple user (ExternalIdentity -> Users, the
-/// same lookup every request uses) AND that user holds an ACTIVE grant in admin.AdminUsers. Nothing the client sends - no header,
+/// The Admin policy's own requirement: the authenticated Entra principal is a REGISTERED operator identity (admin.AdminIdentities:
+/// exact tenant id + object id, never an email) that maps to an internal Juple user, AND that user holds an ACTIVE grant in
+/// admin.AdminUsers. The customer sign-in table takes no part in this decision and there is no fallback to it. Nothing the client sends - no header,
 /// claim of our own, body field or route value - takes part in the decision; a valid token of a non-admin is simply not enough
 /// (403), and a missing/invalid token never reaches this handler (401 from the JWT scheme).
 /// </summary>
 public sealed class ActiveAdminRequirement : IAuthorizationRequirement;
 
 public sealed class ActiveAdminAuthorizationHandler(
-    ICurrentJupleUserAccessor currentUserAccessor,
+    IAdminIdentityStore adminIdentityStore,
     IAdminAccessStore adminAccessStore,
     IHttpContextAccessor httpContextAccessor) : AuthorizationHandler<ActiveAdminRequirement>
 {
@@ -26,18 +25,20 @@ public sealed class ActiveAdminAuthorizationHandler(
             return;
         }
 
-        CurrentJupleUser user;
-        try
+        // Defence in depth: a Juple (Google / Apple) sign-in is never an operator, whatever the policy in front of this did.
+        if (tenantId == Juple.Domain.Identity.JupleIdentity.TenantId)
         {
-            user = await currentUserAccessor.GetRequiredAsync(new ExternalIdentityPrincipal(tenantId, objectId));
-        }
-        catch (CurrentJupleUserNotFoundException)
-        {
-            // Signed in with Entra but no Juple account: certainly not an admin.
             return;
         }
 
-        var access = await adminAccessStore.FindActiveAsync(user.UserId);
+        var userId = await adminIdentityStore.FindUserIdAsync(tenantId, objectId);
+        if (userId is null)
+        {
+            // A valid Entra token that is not a registered operator identity (a customer, or anyone else): certainly not an admin.
+            return;
+        }
+
+        var access = await adminAccessStore.FindActiveAsync(userId.Value);
         if (access is null)
         {
             return;

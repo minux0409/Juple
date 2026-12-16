@@ -128,6 +128,33 @@ public sealed class AdminReportActionsIntegrationTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task TheAuditHistoryOfAReport_StaysReadable_WhenTheAccountThatActedIsGone()
+    {
+        var (owner, _) = await NewUserAsync();
+        var (author, _) = await NewUserAsync();
+        var (reporter, _) = await NewUserAsync();
+        var (admin, adminCode) = await NewUserAsync();
+        var collection = await NewCollectionAsync(owner, author, reporter);
+        var link = await NewLinkAsync(author, collection);
+        var report = await ReportAsync(reporter, "Item", link.ToString(), collection);
+        await Admin().WarnAsync(admin, report, "Repeated insults in a link title.", "Please keep titles respectful.");
+        var before = (await Admin().GetAsync(report)).History;
+        Assert.Contains(before, entry => entry.AdminUserId == admin && entry.AdminJupleId == adminCode);
+        var rowsBefore = await NewContext().AdminAuditLogs.AsNoTracking().OrderBy(log => log.Id).ToListAsync();
+
+        // The operator's earlier account is discarded (an account that held a grant is handed over first; here the deletion is the question).
+        await new AccountDeletionStore(NewContext()).DeleteAllDataAsync(admin, $"test/admin-gone/{admin}/", DateTimeOffset.UtcNow);
+
+        var after = (await Admin().GetAsync(report)).History;
+        Assert.Equal(before.Count, after.Count);
+        Assert.All(after, entry => Assert.Equal((admin, (string?)null), (entry.AdminUserId, entry.AdminJupleId)));
+        Assert.Equal(before.Select(entry => (entry.Action, entry.Detail, entry.CreatedAtUtc)), after.Select(entry => (entry.Action, entry.Detail, entry.CreatedAtUtc)));
+        // Not a single audit row was changed or removed by the account's deletion.
+        var rowsAfter = await NewContext().AdminAuditLogs.AsNoTracking().OrderBy(log => log.Id).ToListAsync();
+        Assert.Equal(rowsBefore.Select(log => (log.Id, log.AdminUserId, log.Action, log.TargetId, log.Detail)), rowsAfter.Select(log => (log.Id, log.AdminUserId, log.Action, log.TargetId, log.Detail)));
+    }
+
+    [Fact]
     public async Task Warning_IsReviewedWords_StoredOnce_InTheInbox_AndNeverCarriesTheReport()
     {
         var (owner, _) = await NewUserAsync();

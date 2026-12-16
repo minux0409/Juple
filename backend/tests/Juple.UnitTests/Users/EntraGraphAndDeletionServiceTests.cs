@@ -144,7 +144,28 @@ public sealed class EntraIdentityDeletionServiceTests
         var store = new FakeEntraStore();
         store.Add(1, new PendingEntraIdentityDeletion(CustomerTenant, ObjectId, Now.AddMinutes(-5)));
         var directory = new FakeDirectory();
-        return (new EntraIdentityDeletionService(store, directory, new EntraAccountDeletionOptions { Enabled = true }, new FixedTime(), NullLogger<EntraIdentityDeletionService>.Instance), store, directory);
+        return (new EntraIdentityDeletionService(store, directory, new EntraAccountDeletionOptions { Enabled = true }, new FixedTime(), NullLogger<EntraIdentityDeletionService>.Instance, new FakeAdminIdentityStore()), store, directory);
+    }
+
+    [Fact]
+    public async Task AnOperatorsEntraIdentity_IsNeverDeleted_ByTheImmediateAttempt_TheRetryJobOrAnOldQueuedTask()
+    {
+        var store = new FakeEntraStore();
+        var operatorObject = Guid.Parse("99999999-8888-7777-6666-555555555555");
+        store.Add(1, new PendingEntraIdentityDeletion(CustomerTenant, operatorObject, Now.AddDays(-3)));   // queued before the protection existed
+        store.Add(2, new PendingEntraIdentityDeletion(CustomerTenant, ObjectId, Now.AddMinutes(-5)));
+        var directory = new FakeDirectory();
+        var admins = new FakeAdminIdentityStore();
+        admins.Identities.Add((CustomerTenant, operatorObject));
+        var service = new EntraIdentityDeletionService(store, directory, new EntraAccountDeletionOptions { Enabled = true }, new FixedTime(), NullLogger<EntraIdentityDeletionService>.Instance, admins);
+
+        Assert.True(await service.TryCompleteAsync(1));                       // the immediate / recovery path
+        Assert.Empty(directory.Deleted);
+        Assert.DoesNotContain(store.Tasks, task => task.Value.ObjectId == operatorObject);   // closed, never retried
+
+        var run = await service.RunPendingAsync();                             // the retry job still finishes ordinary deletions
+        Assert.Equal(1, run.Succeeded);
+        Assert.Equal(new ExternalIdentityPrincipal(CustomerTenant, ObjectId), Assert.Single(directory.Deleted));
     }
 
     [Fact]
@@ -207,7 +228,7 @@ public sealed class EntraIdentityDeletionServiceTests
         var store = new FakeEntraStore();
         store.Add(1, new PendingEntraIdentityDeletion(CustomerTenant, ObjectId, Now.AddMinutes(-5)));
         var directory = new FakeDirectory();
-        var service = new EntraIdentityDeletionService(store, directory, new EntraAccountDeletionOptions(), new FixedTime(), NullLogger<EntraIdentityDeletionService>.Instance);
+        var service = new EntraIdentityDeletionService(store, directory, new EntraAccountDeletionOptions(), new FixedTime(), NullLogger<EntraIdentityDeletionService>.Instance, new FakeAdminIdentityStore());
 
         var result = await service.RunPendingAsync();
 
