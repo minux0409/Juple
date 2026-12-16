@@ -315,6 +315,59 @@ public sealed class JupleSignInIntegrationTests(JupleSignInFixture fixture) : IC
     }
 
     [Fact]
+    public async Task AnOperatorWhoIsAlsoAGoogleCustomer_UsesEachSignInIndependently_AndTheGoogleOneNeverReachesTheAdminApi()
+    {
+        var client = Fixture.Client();
+        var subject = NewSubject();
+        var google = await Fixture.SignInAsync(client, subject, null);
+        await client.BootstrapAsync(google.Access);
+        var tenant = Guid.NewGuid();
+        var operatorObject = Guid.NewGuid();
+        long userId;
+        await using (var db = Fixture.NewContext())
+        {
+            userId = await db.SocialIdentities.Where(identity => identity.Subject == subject).Select(identity => identity.UserId).SingleAsync();
+            // The state after the handover: one account, its Google sign-in, its operator grant, and the operator's Entra sign-in registered
+            // both as an operator identity and (the Admin Web's Terms calls resolve through it) as the account's Entra sign-in.
+            db.AdminUsers.Add(new AdminUser(userId, AdminRole.Owner, null, DateTimeOffset.UtcNow));
+            db.AdminIdentities.Add(new AdminIdentity(userId, tenant, operatorObject, DateTimeOffset.UtcNow));
+            db.ExternalIdentities.Add(new ExternalIdentity(userId, tenant, operatorObject, DateTimeOffset.UtcNow));
+            await db.SaveChangesAsync();
+        }
+
+        var entra = JupleSignInFixture.EntraToken(tenant, operatorObject);
+        var usersBefore = await Fixture.NewContext().Users.CountAsync();
+
+        // The Admin Web: the operator's Entra token is the operator; the same person's Google token is never the Admin API.
+        var me = await client.JsonAsync(HttpMethod.Get, "api/v1/admin/me", entra);
+        Assert.Equal(userId, me.GetProperty("userId").GetInt64());
+        Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetWithAsync("api/v1/admin/me", google.Access)).StatusCode);
+        // The calls the Admin Web also makes (the Terms gate) resolve to the SAME account, and do not create another.
+        Assert.Equal(HttpStatusCode.OK, (await client.GetWithAsync("api/v1/users/me/terms", entra)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await client.GetWithAsync("api/v1/users/me/terms", google.Access)).StatusCode);
+        Assert.Equal(usersBefore, await Fixture.NewContext().Users.CountAsync());
+
+        // The grant puts no constraint on ordinary use through the Google sign-in.
+        Assert.Equal(HttpStatusCode.OK, (await client.GetWithAsync("api/v1/collections", google.Access)).StatusCode);
+        Assert.Equal(HttpStatusCode.Created, (await client.SendWithBodyAsync(HttpMethod.Post, "api/v1/collections", google.Access, new { name = "mine " + Guid.NewGuid().ToString("N")[..6] })).StatusCode);
+
+        // The single, deliberate exception: the account cannot be deleted while it holds an admin grant (the Entra credential is the Admin Web's).
+        var proved = await Fixture.ReauthenticateAsync(client, google.Access, subject, "deleteAccount");
+        Assert.Equal(HttpStatusCode.Conflict, (await client.SendWithAsync(HttpMethod.Delete, "api/v1/account", proved.Access)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await client.GetWithAsync("api/v1/admin/me", entra)).StatusCode);
+        await using (var db = Fixture.NewContext())
+        {
+            await db.AdminIdentities.Where(identity => identity.UserId == userId).ExecuteDeleteAsync();
+            await db.AdminUsers.Where(grant => grant.UserId == userId).ExecuteDeleteAsync();
+        }
+
+        // Handed over: the same account deletes normally, and the registered Entra identity was never queued for deletion from Entra.
+        proved = await Fixture.ReauthenticateAsync(client, proved.Access, subject, "deleteAccount");
+        Assert.True((await client.SendWithAsync(HttpMethod.Delete, "api/v1/account", proved.Access)).IsSuccessStatusCode);
+        Assert.False(await Fixture.NewContext().Set<Juple.Domain.Users.PendingEntraIdentityDeletion>().AnyAsync(task => task.ObjectId == operatorObject));
+    }
+
+    [Fact]
     public async Task TokensSurviveAKeyRotation_UntilTheOldKeyIsRemoved()
     {
         var oldKeys = JupleSignInFixture.NewKeys();
@@ -460,6 +513,13 @@ internal static class SignInHttp
 
     public static Task<HttpResponseMessage> GetWithAsync(this HttpClient client, string url, string access) =>
         client.SendWithAsync(HttpMethod.Get, url, access);
+
+    public static Task<HttpResponseMessage> SendWithBodyAsync(this HttpClient client, HttpMethod method, string url, string access, object body)
+    {
+        var request = new HttpRequestMessage(method, url) { Content = System.Net.Http.Json.JsonContent.Create(body) };
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", access);
+        return client.SendAsync(request);
+    }
 
     public static async Task<JsonElement> JsonAsync(this HttpClient client, HttpMethod method, string url, string access)
     {

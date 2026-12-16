@@ -5,12 +5,12 @@
     sqlcmd -S <server> -d Juple -G -v FromJupleId="OLDCODE1" -v ToJupleId="NEWCODE2" -i infra/sql/admin/switch-admin-identity.sql
 
   What it does, atomically:
-    1. gives the NEW account an ACTIVE Owner grant (granted by the old account);
+    1. gives the NEW account an ACTIVE Owner grant (granted by the old account; reuses a row a rollback left inactive);
     2. re-points every operator Entra identity (admin.AdminIdentities) of the OLD account to the NEW account.
   What it deliberately does NOT do: it keeps the OLD account's grant (access is never cut; to undo, use rollback-admin-identity.sql), it
   never touches identity.ExternalIdentities, sessions, audit rows or any content, and nothing is matched by email.
   Refuses (nothing changes) when: either Juple ID is unknown; the OLD account has no active Owner grant or no operator identity; the NEW
-  account is not a Google / Apple account or is the same account; the NEW account already holds a grant row.
+  account is not a Google / Apple account or is the same account; the NEW account already holds an ACTIVE grant.
   Idempotent: a second run (the identities already point at the NEW account and it holds the Owner grant) changes nothing.
 */
 SET XACT_ABORT ON;
@@ -59,14 +59,20 @@ BEGIN
     ROLLBACK TRANSACTION;
     THROW 51105, 'The new account is not a Google / Apple account. Nothing changed.', 1;
 END;
-IF EXISTS (SELECT 1 FROM [admin].[AdminUsers] WITH (UPDLOCK, HOLDLOCK) WHERE [UserId] = @ToId)
+IF EXISTS (SELECT 1 FROM [admin].[AdminUsers] WITH (UPDLOCK, HOLDLOCK) WHERE [UserId] = @ToId AND [IsActive] = 1)
 BEGIN
     ROLLBACK TRANSACTION;
-    THROW 51106, 'The new account already has a grant row. Nothing changed.', 1;
+    THROW 51106, 'The new account already has an active grant. Nothing changed.', 1;
 END;
 
-INSERT INTO [admin].[AdminUsers] ([UserId], [Role], [IsActive], [GrantedByUserId], [CreatedAtUtc], [UpdatedAtUtc])
-VALUES (@ToId, N'Owner', 1, @FromId, SYSUTCDATETIME(), SYSUTCDATETIME());
+-- A row left inactive by an earlier rollback is reused (the switch can be repeated after a rollback); otherwise a new one is created.
+IF EXISTS (SELECT 1 FROM [admin].[AdminUsers] WHERE [UserId] = @ToId)
+    UPDATE [admin].[AdminUsers]
+    SET [Role] = N'Owner', [IsActive] = 1, [GrantedByUserId] = @FromId, [UpdatedAtUtc] = SYSUTCDATETIME()
+    WHERE [UserId] = @ToId;
+ELSE
+    INSERT INTO [admin].[AdminUsers] ([UserId], [Role], [IsActive], [GrantedByUserId], [CreatedAtUtc], [UpdatedAtUtc])
+    VALUES (@ToId, N'Owner', 1, @FromId, SYSUTCDATETIME(), SYSUTCDATETIME());
 
 UPDATE [admin].[AdminIdentities] SET [UserId] = @ToId WHERE [UserId] = @FromId;
 

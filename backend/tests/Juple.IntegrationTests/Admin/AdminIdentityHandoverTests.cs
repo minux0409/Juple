@@ -274,6 +274,13 @@ public sealed class AdminIdentityHandoverTests : IAsyncLifetime
         Assert.Equal(auditBefore, await AuditAsync());
         await Run("rollback-admin-identity.sql", seed.Old.PublicCode, seed.New.PublicCode);   // idempotent
         Assert.Equal(seed.Old.Id, await AuthorizedUserAsync(EntraTenant, seed.OldObject));
+
+        // The handover can be repeated after a rollback: the new account's inactive row is reused, never duplicated.
+        await Run("switch-admin-identity.sql", seed.Old.PublicCode, seed.New.PublicCode);
+        Assert.Equal(seed.New.Id, await AuthorizedUserAsync(EntraTenant, seed.OldObject));
+        var again = await NewContext().AdminUsers.AsNoTracking().ToListAsync();
+        Assert.Equal(2, again.Count);
+        Assert.True(again.Single(grant => grant.UserId == seed.New.Id).IsActive);
     }
 
     [Fact]
