@@ -122,8 +122,8 @@ param signedInWebEntraApiScope = 'api://a61bc80e-2d14-4ff0-9fd7-bc6a63c8e2a0/acc
 param signedInWebBaseUrl = 'https://juple.co.kr'
 param signedInWebPublicHost = 'juple.co.kr'
 
-// Google / Apple sign-in through the Juple API instead of Entra: OFF until the API has it enabled (docs/juple-sign-in.md).
-param signedInWebJupleSignIn = false
+// Google / Apple sign-in through the Juple API instead of Entra (ON in Production since 2026-12-16; the API is Enabled, docs/juple-sign-in.md).
+param signedInWebJupleSignIn = true
 
 // The full site: "/" is the Juple landing for a signed-out visitor (웹에서 시작하기 -> sign-in) and the app once signed in; the legal
 // pages, the shared-Collection viewer and the app-link files stay public. Public-only mode (apps/web/lib/publicOnly.ts) is off.
