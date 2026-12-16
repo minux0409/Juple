@@ -147,12 +147,10 @@ param appleAcceptSandbox = true
 param termsEnforceAcceptance = true
 param termsCurrentVersion = '2026-11-27'
 
-// Juple's own Google / Apple sign-in (docs/juple-sign-in.md): OFF. Enabling is a separate, approved step - first the
-// AddJupleSocialSignIn migration and the Key Vault secrets (main.bicep names them), then this flag together with the public ids:
-// jupleSignInGoogleClientId, jupleSignInAppleServicesId, jupleSignInAppleKeyId (public identifiers, registered below; inert while
-// the mode is Disabled). Secret values never go into this file.
-param jupleSignInMode = 'Disabled'
-// 'Pilot' admits only these; keys come from the refusal page of the tester's own sign-in (docs/juple-sign-in.md, Pilot mode).
+// Juple's own Google / Apple sign-in (docs/juple-sign-in.md): ENABLED for everyone since 2026-12-16 (Pilot from 2026-12-15);
+// Entra customers and Admin are unchanged. Secret values never go into this file.
+param jupleSignInMode = 'Enabled'
+// Only read by 'Pilot'; it does not limit sign-ups in 'Enabled'.
 param jupleSignInPilotSubjects = []
 param jupleSignInIssuer = 'https://api.juple.co.kr/'
 param jupleSignInGoogleClientId = '112483990517-sv935f08j7hrlb3gbrmudh811uqr3grq.apps.googleusercontent.com'
