@@ -15,8 +15,14 @@ public sealed class AccountContentTransferOptions
     /// <summary>How long a Running transfer is considered alive without a heartbeat; recovery refuses to touch a live one.</summary>
     public TimeSpan Lease { get; init; } = TimeSpan.FromMinutes(30);
 
-    /// <summary>Pause after the write restriction is set, so requests that passed the restriction check just before it finish first.</summary>
-    public TimeSpan DrainDelay { get; init; } = TimeSpan.FromSeconds(10);
+    /// <summary>
+    /// How long Execute / Rollback wait for the changes already under way on either account to finish. It is a give-up limit, not a pause:
+    /// the run starts as soon as they have finished, and stops without changing anything when they have not.
+    /// </summary>
+    public TimeSpan WriteDrainTimeout { get; init; } = TimeSpan.FromSeconds(120);
+
+    /// <summary>Test seam: called inside the rollback transaction, after the content check and before anything is restored.</summary>
+    public Func<Task>? RollbackContentChecked { get; init; }
 }
 
 public enum TransferOutcome
@@ -277,12 +283,11 @@ public sealed class AccountContentTransferService(
 
         try
         {
-            // 1) The Running record IS the server-side write protection of both accounts (AccountTransferGuardFilter and the deletion
-            //    checks read it) - active from before the first copy until the transfer ends, independent of the general account restriction.
-            if (options.DrainDelay > TimeSpan.Zero)
-            {
-                await Task.Delay(options.DrainDelay, cancellationToken);
-            }
+            // 1) The server-side write protection of both accounts, independent of the general account restriction. The Running record
+            //    refuses new changes from now on; the exclusive write locks are granted only once the changes already under way have finished.
+            await using var writeLocks = await AccountWriteLease.TryAcquireAsync(
+                    db, [source.Id, target.Id], exclusive: true, options.WriteDrainTimeout, cancellationToken)
+                ?? throw new TransferAbortedException(["accountWritesStillInFlight"]);
 
             // 2) Blob copies (never moves). Each intended copy is recorded BEFORE it is made so a crash leaves a trail for recovery.
             var lengths = await CopyBlobsAsync(transferId, source, target, cancellationToken);
@@ -292,6 +297,7 @@ public sealed class AccountContentTransferService(
             {
                 var plan = await ApplyAsync(transferId, source, target, lengths, confirmHash.Trim(), cancellationToken);
                 await RecordContentStateAsync(transferId, target.Id, cancellationToken);
+                await RequireWriteLocksAsync(source.Id, target.Id, cancellationToken);
                 var summary = string.Create(CultureInfo.InvariantCulture, $"{{\"moved\":{plan.Moved},\"skipped\":{plan.Skipped},\"blobs\":{plan.Blobs.Count}}}");
                 // The earlier account leaves the transfer write-restricted, in the same transaction as the completion (no reuse, no writes).
                 var restricted = await db.Database.ExecuteSqlRawAsync(
@@ -354,7 +360,18 @@ public sealed class AccountContentTransferService(
             case AccountContentTransfer.StatusRunning when transfer.LeaseExpiresAtUtc > clock.GetUtcNow():
                 return Abort(report, "transferStillRunning");
             case AccountContentTransfer.StatusRunning:
-                await FinalizeFailureAsync(transferId, "recoveredAfterCrash");
+                // A run that is still alive (only late with its heartbeat) holds the locks: it is not recovered under its feet.
+                await using (var writeLocks = await AccountWriteLease.TryAcquireAsync(
+                    db, [transfer.SourceUserId, transfer.TargetUserId], exclusive: true, TimeSpan.FromSeconds(Math.Min(10, options.WriteDrainTimeout.TotalSeconds)), cancellationToken))
+                {
+                    if (writeLocks is null)
+                    {
+                        return Abort(report, "transferStillRunning");
+                    }
+
+                    await FinalizeFailureAsync(transferId, "recoveredAfterCrash");
+                }
+
                 report.Notes.Add("failedAndCleanedUp");
                 break;
             case AccountContentTransfer.StatusFailed:
@@ -501,7 +518,21 @@ public sealed class AccountContentTransferService(
             return Abort(report, "transferNotCompleted");
         }
 
-        // Blob existence is checked before the transaction (no network call while locks are held), the values again inside it.
+        // Both accounts stop changing for the whole rollback (refused with 423), after the changes already under way have finished.
+        await using var writeLocks = await AccountWriteLease.TryAcquireAsync(
+            db, [transfer.SourceUserId, transfer.TargetUserId], exclusive: true, options.WriteDrainTimeout, cancellationToken);
+        if (writeLocks is null)
+        {
+            return Abort(report, "accountWritesStillInFlight");
+        }
+
+        // Read again: another run may have ended this transfer while this one waited.
+        if (!await db.AccountContentTransfers.AsNoTracking().AnyAsync(row => row.Id == transferId && row.Status == AccountContentTransfer.StatusCompleted, cancellationToken))
+        {
+            return Abort(report, "transferNotCompleted");
+        }
+
+        // Blob existence is checked before the transaction (no network call while row locks are held), the values again inside it.
         var early = await FindRollbackProblemsAsync(transfer, cancellationToken);
         if (early.Count > 0)
         {
@@ -519,6 +550,7 @@ public sealed class AccountContentTransferService(
                 $"SELECT TableName, RowId, ColumnName, Kind, PreviousValue, NewValue FROM {LedgerTable} WHERE TransferId = @t AND Kind = 'Moved'",
                 new SqlParameter("@t", transferId)).ToListAsync(cancellationToken);
 
+            await RequireWriteLocksAsync(transfer.SourceUserId, transfer.TargetUserId, cancellationToken);
             var groups = moved.GroupBy(row => (row.TableName, row.RowId)).ToList();
             var mismatched = 0;
             foreach (var group in groups)
@@ -556,6 +588,11 @@ public sealed class AccountContentTransferService(
                 throw new TransferAbortedException(["rollbackBlockedByLaterChanges"]);
             }
 
+            if (options.RollbackContentChecked is not null)
+            {
+                await options.RollbackContentChecked();
+            }
+
             foreach (var group in groups)
             {
                 var keyColumn = group.Key.TableName == LockSettingsTable ? "UserId" : "Id";
@@ -590,6 +627,12 @@ public sealed class AccountContentTransferService(
         {
             await transaction.RollbackAsync(CancellationToken.None);
             report.Aborts.AddRange(aborted.Codes);
+            report.Outcome = TransferOutcome.Aborted;
+        }
+        catch (SqlException exception) when (exception.Number == 1205)
+        {
+            // Another member of a shared Collection was writing at the same moment and SQL Server ended this side: nothing was restored.
+            report.Aborts.Add("rollbackConflictTryAgain");
             report.Outcome = TransferOutcome.Aborted;
         }
 
@@ -775,6 +818,15 @@ public sealed class AccountContentTransferService(
         }
 
         return report.Aborts.Count == 0;
+    }
+
+    private async Task RequireWriteLocksAsync(long firstUserId, long secondUserId, CancellationToken cancellationToken)
+    {
+        // A lost session takes its locks with it: nothing is committed on a reconnected one.
+        if (!await AccountWriteLease.HoldsExclusiveAsync(db, [firstUserId, secondUserId], cancellationToken))
+        {
+            throw new TransferAbortedException(["accountWriteLockLost"]);
+        }
     }
 
     // ---------------------------------------------------------------- failure cleanup

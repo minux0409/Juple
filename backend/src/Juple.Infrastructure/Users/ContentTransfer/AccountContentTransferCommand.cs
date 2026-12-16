@@ -23,7 +23,7 @@ public static class AccountContentTransferCommand
         var db = scope.ServiceProvider.GetRequiredService<JupleDbContext>();
         var blobs = new AzureAccountTransferBlobStore(scope.ServiceProvider.GetRequiredService<BlobContainerClient>());
         var options = int.TryParse(Value("--drain-seconds"), NumberStyles.None, CultureInfo.InvariantCulture, out var drain)
-            ? new AccountContentTransferOptions { DrainDelay = TimeSpan.FromSeconds(Math.Clamp(drain, 0, 120)) }
+            ? new AccountContentTransferOptions { WriteDrainTimeout = TimeSpan.FromSeconds(Math.Clamp(drain, 0, 600)) }
             : new AccountContentTransferOptions();
         var service = new AccountContentTransferService(db, blobs, clock ?? TimeProvider.System, options);
 

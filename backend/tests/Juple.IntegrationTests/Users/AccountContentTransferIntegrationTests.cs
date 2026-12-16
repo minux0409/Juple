@@ -35,7 +35,7 @@ namespace Juple.IntegrationTests.Users;
 /// The operator-run content transfer against the real schema and a real Azurite container (never PROD data): what moves, what is left with the
 /// earlier account, what is refused, and how every failure path leaves things. See docs/account-content-transfer.md.
 /// </summary>
-public sealed class AccountContentTransferIntegrationTests : IAsyncLifetime
+public sealed partial class AccountContentTransferIntegrationTests : IAsyncLifetime
 {
     private const string Password = "correct horse battery staple";
 
@@ -140,7 +140,7 @@ public sealed class AccountContentTransferIntegrationTests : IAsyncLifetime
 
     private HookedBlobStore NewStore() => new(new AzureAccountTransferBlobStore(_container));
 
-    private static AccountContentTransferOptions Options() => new() { DrainDelay = TimeSpan.Zero };
+    private static AccountContentTransferOptions Options() => new() { WriteDrainTimeout = TimeSpan.FromSeconds(5) };
 
     private AccountContentTransferService NewService(IAccountTransferBlobStore? store = null, JupleDbContext? db = null) =>
         new(db ?? _db, store ?? NewStore(), _clock, Options());

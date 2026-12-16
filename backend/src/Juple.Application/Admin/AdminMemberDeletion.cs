@@ -152,10 +152,11 @@ public sealed class AdminMemberDeletionService(
         }
 
         // An operator-run content transfer needs both accounts for its whole run; deleting one would strand it.
-        if (transferGuard is not null && await transferGuard.IsTransferInProgressAsync(target.UserId, cancellationToken))
-        {
-            throw new MemberDeletionException(MemberDeletionException.TransferInProgress);
-        }
+        // Held for the whole deletion, so a transfer cannot start on an account that is being deleted either.
+        await using var targetWrite = transferGuard is null
+            ? null
+            : await transferGuard.TryBeginWriteAsync(target.UserId, cancellationToken)
+                ?? throw new MemberDeletionException(MemberDeletionException.TransferInProgress);
 
         if (!await store.TryClaimAsync(requestId, now, cancellationToken))
         {

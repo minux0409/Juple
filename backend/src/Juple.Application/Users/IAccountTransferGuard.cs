@@ -8,4 +8,10 @@ namespace Juple.Application.Users;
 public interface IAccountTransferGuard
 {
     Task<bool> IsTransferInProgressAsync(long userId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Starts one change by (or to) the account: null when a transfer is at work on it. Dispose when the change is finished - a transfer
+    /// that starts meanwhile waits until then.
+    /// </summary>
+    Task<IAsyncDisposable?> TryBeginWriteAsync(long userId, CancellationToken cancellationToken = default);
 }

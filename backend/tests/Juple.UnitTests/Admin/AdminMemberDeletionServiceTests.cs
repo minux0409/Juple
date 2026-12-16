@@ -262,6 +262,14 @@ public sealed class AdminMemberDeletionServiceTests
         public bool InProgress { get; set; }
 
         public Task<bool> IsTransferInProgressAsync(long userId, CancellationToken cancellationToken = default) => Task.FromResult(InProgress);
+
+        public Task<IAsyncDisposable?> TryBeginWriteAsync(long userId, CancellationToken cancellationToken = default) =>
+            Task.FromResult<IAsyncDisposable?>(InProgress ? null : new Lease());
+
+        private sealed class Lease : IAsyncDisposable
+        {
+            public ValueTask DisposeAsync() => ValueTask.CompletedTask;
+        }
     }
 
     private sealed class Deletion(List<long> deleted) : IDeleteAccountService

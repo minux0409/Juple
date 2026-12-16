@@ -7,7 +7,9 @@ using Juple.Application.Images;
 using Juple.Application.Items;
 using Juple.Application.Users.Profile;
 using Juple.Domain.Images;
+using Juple.Domain.Users;
 using Juple.Infrastructure.Persistence;
+using Juple.Infrastructure.Users.ContentTransfer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
@@ -128,7 +130,7 @@ public sealed class ItemImageStore(
         try
         {
             (image, replacedBlobNames) = await ReplaceRowsForLockedItemAsync(
-                itemId, blobName, NormalizedItemImage.ContentType, normalized.MainContent.LongLength, createdAtUtc, cancellationToken);
+                userId, itemId, blobName, NormalizedItemImage.ContentType, normalized.MainContent.LongLength, createdAtUtc, cancellationToken);
         }
         catch
         {
@@ -163,6 +165,7 @@ public sealed class ItemImageStore(
     /// rows it removed, for the caller to delete once this has committed.
     /// </summary>
     private async Task<(ItemImageDto Image, IReadOnlyList<string> ReplacedBlobNames)> ReplaceRowsForLockedItemAsync(
+        long userId,
         long itemId,
         string blobName,
         string contentType,
@@ -181,6 +184,19 @@ public sealed class ItemImageStore(
             .FromSqlInterpolated($"SELECT * FROM items.Items WITH (UPDLOCK, HOLDLOCK) WHERE Id = {itemId}")
             .FirstOrDefaultAsync(cancellationToken)
             ?? throw new ItemNotFoundException();
+
+        // Checked again under the row lock: the Blob was stored under THIS user's prefix, so the row may only be written while the Item is
+        // still theirs. A request holding the account's write lock is one a transfer waits for; any other writer is refused while a
+        // transfer is running. A refusal removes only the pair this call just uploaded.
+        if (lockedItem.UserId != userId
+            || (await dbContext.AccountContentTransfers.AsNoTracking().AnyAsync(
+                    transfer => transfer.Status == AccountContentTransfer.StatusRunning
+                        && (transfer.SourceUserId == userId || transfer.TargetUserId == userId),
+                    cancellationToken)
+                && !await AccountWriteLease.HoldsAsync(dbContext, userId, cancellationToken)))
+        {
+            throw new ItemNotFoundException();
+        }
 
         // Every previous photo row of this Item - normally at most one, more only for an Item saved
         // when two were allowed. All of them go: the Item ends with exactly the new photo.
