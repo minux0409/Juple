@@ -22,6 +22,7 @@ public sealed class AdminWorkspaceController(IAdminWorkspaceStore store, AdminWo
     [HttpGet("overview")]
     public Task<IActionResult> Overview(string? range, DateOnly? from, DateOnly? through, CancellationToken ct) =>
         Read("overview", range, from, through, p => store.OverviewAsync(p, clock.GetUtcNow(), ct), ct);
+    [AdminDataAccessAudit("pii.workspace.operations_viewed", "User")]
     [HttpGet("operations")]
     public Task<IActionResult> Operations(string? range, DateOnly? from, DateOnly? through, CancellationToken ct) =>
         Read("operations", range, from, through, async p => {

@@ -398,7 +398,8 @@
     "nickname": "Nickname",
     "nicknameNotSet": "Non impostato",
     "webBannerTitle": "Juple è disponibile anche sul web",
-    "webBannerBody": "Gestisci comodamente link e raccolte salvati anche dal PC."
+    "webBannerBody": "Gestisci comodamente link e raccolte salvati anche dal PC.",
+    "businessInfo": "Informazioni sull’azienda"
   },
   "profile": {
     "edit": "Modifica profilo",
@@ -433,12 +434,12 @@
     "passwordResetGuideBody": "Nella schermata successiva conferma la tua e-mail e scegli «Password dimenticata?» sotto il campo della password. Dopo la verifica dell'e-mail potrai impostare una nuova password e accederai automaticamente.",
     "passwordResetContinue": "Continua",
     "deleteTitle": "Elimina account",
-    "deleteSummary": "Il tuo account e tutto ciò che hai salvato verranno eliminati definitivamente. L'operazione non può essere annullata.",
+    "deleteSummary": "Il tuo account e tutto ciò che hai salvato verranno eliminati definitivamente. L'operazione non può essere annullata. Le registrazioni che la legge impone di conservare sono custodite a parte, secondo l’Informativa sulla privacy.",
     "deleteAction": "Elimina account"
   },
   "deleteAccount": {
     "warningTitle": "L'eliminazione dell'account non può essere annullata",
-    "warningIntro": "Disinstallare l’app o eliminare l’account Juple non annulla gli abbonamenti Google Play o Apple App Store. Annullali prima nelle impostazioni degli abbonamenti dello store di acquisto.\n\nVerrà eliminato definitivamente quanto segue:",
+    "warningIntro": "Disinstallare l’app o eliminare l’account Juple non annulla gli abbonamenti Google Play o Apple App Store. Annullali prima nelle impostazioni degli abbonamenti dello store di acquisto.\n\nLe registrazioni che la legge impone di conservare sono custodite a parte, secondo l’Informativa sulla privacy.\n\nVerrà eliminato definitivamente quanto segue:",
     "dataLinks": "Link salvati e note",
     "dataPhotos": "Foto caricate (foto dei link, foto delle raccolte e foto del profilo)",
     "dataCollections": "Le tue raccolte e i relativi link pubblici",
@@ -1396,11 +1397,11 @@
     },
     "privacy": {
       "itemsTitle": "Dati raccolti",
-      "itemsBody": "• Un identificativo di accesso (assegnato da Microsoft Entra External ID; indirizzo e-mail e password sono gestiti da Microsoft e non vengono memorizzati sui server di Juple)\n• ID Juple, soprannome e foto del profilo (facoltativi), lingua e fuso orario\n• Link, note, foto, raccolte, amici, inviti, commenti, reazioni e richieste di assistenza che inserisci\n• Registro dell'accettazione dei termini, segnalazioni e blocchi\n• Se attivi le notifiche push: ID di installazione dell'app e token push\n• Registri di funzionamento del servizio\n• Per verificare, rinnovare e ripristinare gli abbonamenti trattiamo token o transazioni firmate cifrati, prodotto, stato e date. Per evitare prove ripetute conserviamo hash con chiave dell’identificativo e dell’e-mail di accesso normalizzata, con periodi di prova storici e ufficiali separati.",
+      "itemsBody": "• L’identificativo del tuo account Google o Apple e l’indirizzo e-mail di accesso (incluso un indirizzo privato Apple). Non riceviamo la tua password\n• Con il precedente metodo di accesso: identificativo Microsoft Entra External ID, e-mail di accesso e tipo di provider\n• ID Juple, soprannome e foto del profilo (facoltativi), lingua e fuso orario\n• Link, note, foto, raccolte, amici, inviti, commenti, reazioni e richieste di assistenza che inserisci\n• Registro dell'accettazione dei termini, segnalazioni e blocchi\n• Se attivi le notifiche push: ID di installazione dell'app e token push\n• Registri di funzionamento e di utilizzo (date e orari di utilizzo, piattaforma, numero di build dell’app)\n• Per verificare, rinnovare e ripristinare gli abbonamenti trattiamo token o transazioni firmate cifrati, prodotto, stato e date. Viene conservato anche il numero d’ordine o di transazione dello store.\n• Un hash con chiave dell’identificativo di accesso (con l’e-mail per il metodo precedente) e il periodo di prova, per evitare prove ripetute (prove storiche e ufficiali separate)",
       "purposeTitle": "Finalità dell'utilizzo",
       "purposeBody": "Fornire il servizio (salvataggio, organizzazione, condivisione, collaborazione, notifiche), verificare gli account e proteggerli, gestire le segnalazioni e mantenere sicuro il servizio, rispondere alle richieste e garantire la stabilità del servizio.",
       "retentionTitle": "Conservazione",
-      "retentionBody": "Conservati finché mantieni l'account; eliminando l'account vengono eliminati profilo, link, raccolte e altro. Alcuni registri (registri di funzionamento fino a 30 giorni, cronologia delle notifiche 90 giorni, ecc.) sono conservati solo per i periodi indicati nell'Informativa sulla privacy e poi eliminati.",
+      "retentionBody": "Conservati finché hai un account. Eliminandolo si cancellano dati di accesso, profilo, link, raccolte e altro. Le registrazioni di contratto, pagamento e controversie richieste dalla legge sono conservate separatamente per 3-5 anni e alcuni dati (hash di prova, acquisti, segnalazioni, log 30 giorni, backup 7 giorni) restano per i periodi dell’Informativa sulla privacy.",
       "refusalTitle": "Diritto di rifiuto",
       "refusalBody": "Puoi rifiutare. Tuttavia questo elemento è necessario per fornire il servizio, quindi senza il tuo consenso non puoi usare Juple."
     },
@@ -1569,7 +1570,7 @@
   "dataExport": {
     "title": "Export data",
     "entryTitle": "Export my data",
-    "entryBody": "Download your links, Collections, comments, purchase records, and uploaded photos.",
+    "entryBody": "Scarica i tuoi link, raccolte, commenti e foto caricate.",
     "entryAction": "Open export",
     "loading": "Loading export details...",
     "rateLimited": "You have requested too many exports today. Try again later.",

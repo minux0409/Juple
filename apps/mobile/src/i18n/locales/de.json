@@ -398,7 +398,8 @@
     "nickname": "Spitzname",
     "nicknameNotSet": "Nicht festgelegt",
     "webBannerTitle": "Juple gibt es auch im Web",
-    "webBannerBody": "Verwalte gespeicherte Links und Sammlungen bequem auch am PC."
+    "webBannerBody": "Verwalte gespeicherte Links und Sammlungen bequem auch am PC.",
+    "businessInfo": "Anbieterinformationen"
   },
   "profile": {
     "edit": "Profil bearbeiten",
@@ -433,12 +434,12 @@
     "passwordResetGuideBody": "Bestätige auf dem nächsten Bildschirm deine E-Mail-Adresse und wähle unter dem Passwortfeld „Passwort vergessen?“. Nach der E-Mail-Bestätigung kannst du ein neues Passwort festlegen und wirst automatisch angemeldet.",
     "passwordResetContinue": "Weiter",
     "deleteTitle": "Konto löschen",
-    "deleteSummary": "Dein Konto und alles, was du gespeichert hast, werden dauerhaft gelöscht. Das kann nicht rückgängig gemacht werden.",
+    "deleteSummary": "Dein Konto und alles, was du gespeichert hast, werden dauerhaft gelöscht. Das kann nicht rückgängig gemacht werden. Gesetzlich vorgeschriebene Aufzeichnungen werden gemäß der Datenschutzerklärung getrennt aufbewahrt.",
     "deleteAction": "Konto löschen"
   },
   "deleteAccount": {
     "warningTitle": "Das Löschen deines Kontos kann nicht rückgängig gemacht werden",
-    "warningIntro": "Das Deinstallieren der App oder Löschen des Juple-Kontos kündigt kein Google Play- oder Apple App Store-Abo. Kündige zuerst in den Aboeinstellungen des Kaufstores.\n\nFolgendes wird dauerhaft gelöscht:",
+    "warningIntro": "Das Deinstallieren der App oder Löschen des Juple-Kontos kündigt kein Google Play- oder Apple App Store-Abo. Kündige zuerst in den Aboeinstellungen des Kaufstores.\n\nGesetzlich vorgeschriebene Aufzeichnungen werden gemäß der Datenschutzerklärung getrennt aufbewahrt.\n\nFolgendes wird dauerhaft gelöscht:",
     "dataLinks": "Gespeicherte Links und Notizen",
     "dataPhotos": "Hochgeladene Fotos (Linkfotos, Sammlungsfotos und dein Profilfoto)",
     "dataCollections": "Deine Sammlungen und ihre öffentlichen Links",
@@ -1396,11 +1397,11 @@
     },
     "privacy": {
       "itemsTitle": "Erhobene Daten",
-      "itemsBody": "• Eine Anmelde-Kennung (von Microsoft Entra External ID vergeben; E-Mail-Adresse und Passwort verarbeitet Microsoft und werden nicht auf Juple-Servern gespeichert)\n• Juple-ID, Spitzname und Profilfoto (optional), Sprache und Zeitzone\n• Links, Notizen, Fotos, Sammlungen, Freunde, Einladungen, Kommentare, Reaktionen und Support-Anfragen, die du eingibst\n• Nachweis der Zustimmung zu den Bedingungen, Meldungen und Blockierungen\n• Bei aktivierten Push-Benachrichtigungen: App-Installations-ID und Push-Token\n• Betriebsprotokolle des Dienstes\n• Für Prüfung, Verlängerung und Wiederherstellung verarbeiten wir verschlüsselte Kauftokens oder signierte Transaktionsdaten sowie Produkt, Status und Zeitangaben. Schlüsselbasierte Hashes der Anmeldekennung und normalisierten Anmelde-E-Mail mit getrennten historischen und offiziellen Testzeiträumen verhindern wiederholte Tests.",
+      "itemsBody": "• Die Kennung deines Google- oder Apple-Kontos und deine Anmelde-E-Mail-Adresse (auch eine private Apple-Weiterleitungsadresse). Dein Passwort erhalten wir nicht\n• Bei der bisherigen Anmeldung: die Kennung von Microsoft Entra External ID, die Anmelde-E-Mail-Adresse und die Art des Anbieters\n• Juple-ID, Spitzname und Profilfoto (optional), Sprache und Zeitzone\n• Links, Notizen, Fotos, Sammlungen, Freunde, Einladungen, Kommentare, Reaktionen und Support-Anfragen, die du eingibst\n• Nachweis der Zustimmung zu den Bedingungen, Meldungen und Blockierungen\n• Bei aktivierten Push-Benachrichtigungen: App-Installations-ID und Push-Token\n• Betriebs- und Nutzungsprotokolle (Datum und Uhrzeit der Nutzung, Plattform, Build-Nummer der App)\n• Für Prüfung, Verlängerung und Wiederherstellung verarbeiten wir verschlüsselte Kauftokens oder signierte Transaktionsdaten sowie Produkt, Status und Zeitangaben. Auch die Bestell- oder Transaktionsnummer des Stores wird gespeichert.\n• Ein schlüsselbasierter Hash der Anmeldekennung (bei der bisherigen Anmeldung mit E-Mail-Adresse) und der Testzeitraum, um wiederholte Tests zu verhindern (historische und offizielle Tests getrennt)",
       "purposeTitle": "Verwendungszweck",
       "purposeBody": "Bereitstellung des Dienstes (Speichern, Ordnen, Teilen, Zusammenarbeit, Benachrichtigungen), Kontoprüfung und Sicherheit, Bearbeitung von Meldungen und Sicherheit des Dienstes, Beantwortung von Anfragen und Stabilität des Dienstes.",
       "retentionTitle": "Speicherdauer",
-      "retentionBody": "Gespeichert, solange du dein Konto behältst; mit dem Löschen des Kontos werden Profil, Links, Sammlungen usw. gelöscht. Einige Aufzeichnungen (Betriebsprotokolle bis zu 30 Tage, Benachrichtigungsverlauf 90 Tage usw.) werden nur für die in der Datenschutzerklärung genannten Zeiträume aufbewahrt und danach gelöscht.",
+      "retentionBody": "Gespeichert, solange du ein Konto hast. Beim Löschen werden Anmeldedaten, Profil, Links, Sammlungen usw. entfernt. Gesetzlich vorgeschriebene Vertrags-, Zahlungs- und Streitfallaufzeichnungen werden getrennt 3 bis 5 Jahre aufbewahrt; einige Daten (Test-Hash, Käufe, Meldungen, Protokolle 30 Tage, Sicherungen 7 Tage) bleiben für die in der Datenschutzerklärung genannten Fristen.",
       "refusalTitle": "Recht zur Ablehnung",
       "refusalBody": "Du kannst ablehnen. Dieser Punkt ist jedoch für die Bereitstellung des Dienstes erforderlich; ohne Zustimmung kannst du Juple nicht nutzen."
     },
@@ -1569,7 +1570,7 @@
   "dataExport": {
     "title": "Export data",
     "entryTitle": "Export my data",
-    "entryBody": "Download your links, Collections, comments, purchase records, and uploaded photos.",
+    "entryBody": "Lade deine Links, Sammlungen, Kommentare und hochgeladenen Fotos herunter.",
     "entryAction": "Open export",
     "loading": "Loading export details...",
     "rateLimited": "You have requested too many exports today. Try again later.",

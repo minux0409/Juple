@@ -23,6 +23,7 @@ export const NAVIGATION: readonly NavEntry[] = [
   { label: '문의 관리', href: '/inquiries', icon: 'inquiries' },
   { label: '비용 및 수익', href: '/costs', icon: 'costs', includes: ['/expenses', '/revenue'] },
   { label: '앱 버전 관리', href: '/app-version', icon: 'appVersion', includes: ['/operations/app-version'] },
+  { label: '기록 보존', href: '/retention', icon: 'system' },
 ];
 
 export const FOOTER_NAVIGATION: readonly NavEntry[] = [

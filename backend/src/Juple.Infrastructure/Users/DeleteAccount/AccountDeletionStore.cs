@@ -1,4 +1,6 @@
 ﻿using Juple.Application.Identity;
+using Juple.Domain.Retention;
+using System.Text.Json;
 using Juple.Application.Users.DeleteAccount;
 using Juple.Domain.Billing;
 using Juple.Domain.Identity;
@@ -153,7 +155,9 @@ public sealed class AccountDeletionStore(JupleDbContext dbContext, TimeProvider?
                 .Where(entry => entry.UserId == userId)
                 .ExecuteDeleteAsync(cancellationToken);
 
-            // Support inquiries and their answers are the deleted user's own content (UserId is NoAction).
+            // Support inquiries and their answers are the deleted user's own content (UserId is NoAction). What the law requires
+            // to be kept (complaints and disputes, the membership contract) is first copied, minimised, into retention.
+            await RetainLegalRecordsAsync(userId, createdAtUtc, cancellationToken);
             await dbContext.SupportInquiries
                 .Where(inquiry => inquiry.UserId == userId)
                 .ExecuteDeleteAsync(cancellationToken);
@@ -405,5 +409,126 @@ public sealed class AccountDeletionStore(JupleDbContext dbContext, TimeProvider?
         await dbContext.AuthFlows.Where(flow => flow.UserId == userId || flow.ResultUserId == userId).ExecuteDeleteAsync(cancellationToken);
         await dbContext.SocialIdentities.Where(identity => identity.UserId == userId).ExecuteDeleteAsync(cancellationToken);
         return (revocationIds, social?.Provider == IdentityProvider.Apple);
+    }
+
+    private async Task RetainLegalRecordsAsync(long userId, DateTimeOffset deletedAtUtc, CancellationToken cancellationToken)
+    {
+        var publicCode = await dbContext.Users.Where(user => user.Id == userId)
+            .Select(user => user.PublicCode).SingleOrDefaultAsync(cancellationToken);
+        if (publicCode is null)
+        {
+            return;
+        }
+
+        var heldInquiryIds = await dbContext.LegalHolds.AsNoTracking()
+            .Where(hold => hold.RecordType == LegalHold.SupportInquiry && hold.ReleasedAtUtc == null)
+            .Select(hold => hold.RecordId)
+            .Where(id => dbContext.SupportInquiries.Any(inquiry => inquiry.Id == id && inquiry.UserId == userId))
+            .ToListAsync(cancellationToken);
+        var inquiries = await dbContext.SupportInquiries.AsNoTracking()
+            .Where(inquiry => inquiry.UserId == userId)
+            .ToListAsync(cancellationToken);
+
+        var retained = new List<(LegalRecord Record, bool Held)>();
+        foreach (var inquiry in inquiries)
+        {
+            var held = heldInquiryIds.Contains(inquiry.Id);
+            var retainUntil = (inquiry.AnsweredAtUtc ?? deletedAtUtc).AddYears(LegalRecord.ComplaintYears);
+            // Classified as general goes with the account. Not classified yet is kept apart for an Owner to decide, with no automatic
+            // purge: deleting it now could destroy a complaint, and the deletion itself never waits for that decision.
+            if (!held && (inquiry.IsConsumerDispute == false || (inquiry.IsConsumerDispute == true && retainUntil <= deletedAtUtc)))
+            {
+                continue;
+            }
+
+            var category = LegalRecordCategory.ComplaintOrDispute;
+            if (!held && inquiry.IsConsumerDispute is null)
+            {
+                category = LegalRecordCategory.UnclassifiedInquiry;
+            }
+
+            // The words and the dates only: no diagnostics, device, locale, translations or internal ids of the person.
+            var payload = JsonSerializer.Serialize(new
+            {
+                type = inquiry.Type.ToString(),
+                content = inquiry.Content,
+                answer = inquiry.Answer,
+                createdAtUtc = inquiry.CreatedAtUtc,
+                answeredAtUtc = inquiry.AnsweredAtUtc,
+            });
+            retained.Add((new LegalRecord(category, LegalRecord.SupportInquirySource, inquiry.Id,
+                publicCode, payload, deletedAtUtc, retainUntil), held));
+        }
+
+        // A report under a hold is evidence of an open matter: it would otherwise lose who it concerned below.
+        var heldReports = await dbContext.ContentReports.AsNoTracking()
+            .Where(report => (report.ReporterUserId == userId || report.TargetUserId == userId)
+                && dbContext.LegalHolds.Any(hold => hold.RecordType == LegalHold.ContentReport && hold.RecordId == report.Id && hold.ReleasedAtUtc == null))
+            .ToListAsync(cancellationToken);
+        foreach (var report in heldReports)
+        {
+            var notices = await dbContext.ModerationNotices.AsNoTracking()
+                .Where(notice => notice.ReportId == report.Id)
+                .Select(notice => new { notice.Kind, notice.Reason, notice.Guidance, notice.CreatedAtUtc })
+                .ToListAsync(cancellationToken);
+            var payload = JsonSerializer.Serialize(new
+            {
+                targetType = report.TargetType.ToString(),
+                reason = report.Reason.ToString(),
+                details = report.Details,
+                status = report.Status.ToString(),
+                resolution = report.Resolution,
+                snapshotTitle = report.SnapshotTitle,
+                snapshotUrl = report.SnapshotUrl,
+                createdAtUtc = report.CreatedAtUtc,
+                subjectWasReporter = report.ReporterUserId == userId,
+                notices,
+            });
+            retained.Add((new LegalRecord(LegalRecordCategory.ComplaintOrDispute, LegalRecord.ContentReportSource, report.Id,
+                publicCode, payload, deletedAtUtc, deletedAtUtc.AddYears(LegalRecord.ComplaintYears)), true));
+        }
+
+        // A member who bought the membership: the contract record. The payment facts are not copied - they stay in the
+        // detached billing.StorePurchases rows this record names.
+        var purchases = await dbContext.StorePurchases.AsNoTracking()
+            .Where(purchase => purchase.UserId == userId)
+            .Select(purchase => new { purchase.Id, purchase.AccessEndsAtUtc })
+            .ToListAsync(cancellationToken);
+        if (purchases.Count > 0)
+        {
+            var terms = await dbContext.Users.Where(user => user.Id == userId)
+                .Select(user => new { user.AcceptedTermsVersion, user.TermsAcceptedAtUtc })
+                .SingleAsync(cancellationToken);
+            var lastAccess = purchases.Max(purchase => purchase.AccessEndsAtUtc) ?? deletedAtUtc;
+            var payload = JsonSerializer.Serialize(new
+            {
+                termsVersion = terms.AcceptedTermsVersion,
+                termsAcceptedAtUtc = terms.TermsAcceptedAtUtc,
+                storePurchaseIds = purchases.Select(purchase => purchase.Id).ToArray(),
+                accountDeletedAtUtc = deletedAtUtc,
+            });
+            retained.Add((new LegalRecord(LegalRecordCategory.ContractAndPayment, LegalRecord.SubscriptionSource, purchases.Max(purchase => purchase.Id),
+                publicCode, payload, deletedAtUtc, (lastAccess > deletedAtUtc ? lastAccess : deletedAtUtc).AddYears(LegalRecord.ContractYears)), false));
+        }
+
+        if (retained.Count == 0)
+        {
+            return;
+        }
+
+        dbContext.LegalRecords.AddRange(retained.Select(entry => entry.Record));
+        await dbContext.SaveChangesAsync(cancellationToken);
+
+        // A hold follows the words to where they are kept now.
+        foreach (var (record, _) in retained.Where(entry => entry.Held))
+        {
+            var heldType = record.SourceType == LegalRecord.ContentReportSource ? LegalHold.ContentReport : LegalHold.SupportInquiry;
+            var hold = await dbContext.LegalHolds.SingleAsync(
+                candidate => candidate.RecordType == heldType && candidate.RecordId == record.SourceId && candidate.ReleasedAtUtc == null,
+                cancellationToken);
+            dbContext.LegalHolds.Add(new LegalHold(LegalHold.LegalRecordType, record.Id, hold.Reason, hold.CreatedByAdminUserId, deletedAtUtc));
+        }
+
+        await dbContext.SaveChangesAsync(cancellationToken);
     }
 }

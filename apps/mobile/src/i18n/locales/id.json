@@ -398,7 +398,8 @@
     "nickname": "Nama panggilan",
     "nicknameNotSet": "Belum diatur",
     "webBannerTitle": "Juple juga tersedia di web",
-    "webBannerBody": "Kelola tautan dan koleksi tersimpan dengan mudah di PC juga."
+    "webBannerBody": "Kelola tautan dan koleksi tersimpan dengan mudah di PC juga.",
+    "businessInfo": "Informasi usaha"
   },
   "profile": {
     "edit": "Edit profil",
@@ -433,12 +434,12 @@
     "passwordResetGuideBody": "Di layar berikutnya, konfirmasi email Anda lalu pilih \"Lupa kata sandi?\" di bawah kolom kata sandi. Setelah verifikasi email, Anda dapat membuat kata sandi baru dan akan masuk secara otomatis.",
     "passwordResetContinue": "Lanjutkan",
     "deleteTitle": "Hapus akun",
-    "deleteSummary": "Akun dan semua yang Anda simpan akan dihapus secara permanen. Tindakan ini tidak dapat dibatalkan.",
+    "deleteSummary": "Akun dan semua yang Anda simpan akan dihapus secara permanen. Tindakan ini tidak dapat dibatalkan. Catatan yang wajib disimpan menurut hukum disimpan terpisah sesuai Kebijakan Privasi.",
     "deleteAction": "Hapus akun"
   },
   "deleteAccount": {
     "warningTitle": "Penghapusan akun tidak dapat dibatalkan",
-    "warningIntro": "Menghapus aplikasi atau akun Juple tidak membatalkan langganan Google Play atau Apple App Store. Batalkan dahulu di pengaturan langganan toko tempat membeli.\n\nSemua data berikut akan dihapus secara permanen:",
+    "warningIntro": "Menghapus aplikasi atau akun Juple tidak membatalkan langganan Google Play atau Apple App Store. Batalkan dahulu di pengaturan langganan toko tempat membeli.\n\nCatatan yang wajib disimpan menurut hukum disimpan terpisah sesuai Kebijakan Privasi.\n\nSemua data berikut akan dihapus secara permanen:",
     "dataLinks": "Tautan yang disimpan dan catatan",
     "dataPhotos": "Foto yang diunggah (foto tautan, foto koleksi, dan foto profil)",
     "dataCollections": "Koleksi Anda dan tautan publiknya",
@@ -1396,11 +1397,11 @@
     },
     "privacy": {
       "itemsTitle": "Data yang dikumpulkan",
-      "itemsBody": "• Pengenal login (diberikan oleh Microsoft Entra External ID; alamat email dan kata sandi diproses oleh Microsoft dan tidak disimpan di server Juple)\n• ID Juple, nama panggilan dan foto profil (opsional), bahasa dan zona waktu\n• Tautan, catatan, foto, koleksi, teman, undangan, komentar, reaksi, dan pertanyaan dukungan yang Anda masukkan\n• Catatan persetujuan ketentuan, laporan dan pemblokiran\n• Jika notifikasi push diaktifkan: ID instalasi aplikasi dan token push\n• Log operasional layanan\n• Untuk verifikasi, perpanjangan dan pemulihan, kami memproses token pembelian atau transaksi bertanda tangan yang dienkripsi, produk, status dan waktu. Untuk mencegah uji coba berulang, kami menyimpan hash berkunci dari identitas dan email login yang dinormalisasi, dengan periode historis dan resmi terpisah.",
+      "itemsBody": "• Pengenal akun Google atau Apple dan alamat email masuk (termasuk alamat penerusan pribadi Apple). Kami tidak menerima kata sandi Anda\n• Jika memakai cara masuk lama: pengenal Microsoft Entra External ID, alamat email masuk, dan jenis penyedia\n• ID Juple, nama panggilan dan foto profil (opsional), bahasa dan zona waktu\n• Tautan, catatan, foto, koleksi, teman, undangan, komentar, reaksi, dan pertanyaan dukungan yang Anda masukkan\n• Catatan persetujuan ketentuan, laporan dan pemblokiran\n• Jika notifikasi push diaktifkan: ID instalasi aplikasi dan token push\n• Log operasional dan catatan penggunaan (tanggal dan waktu penggunaan, platform, nomor build aplikasi)\n• Untuk verifikasi, perpanjangan dan pemulihan, kami memproses token pembelian atau transaksi bertanda tangan yang dienkripsi, produk, status dan waktu. Nomor pesanan atau transaksi toko juga disimpan.\n• Hash berkunci dari pengenal masuk (dengan email untuk cara masuk lama) dan periode uji coba, untuk mencegah uji coba berulang (uji coba historis dan resmi dipisahkan)",
       "purposeTitle": "Tujuan penggunaan",
       "purposeBody": "Menyediakan layanan (menyimpan, mengatur, membagikan, berkolaborasi, notifikasi), memverifikasi dan mengamankan akun, menangani laporan dan menjaga keamanan layanan, menjawab pertanyaan, dan menjaga stabilitas layanan.",
       "retentionTitle": "Masa penyimpanan",
-      "retentionBody": "Disimpan selama Anda mempertahankan akun; menghapus akun akan menghapus profil, tautan, koleksi, dan lainnya. Beberapa catatan (log operasional hingga 30 hari, riwayat notifikasi 90 hari, dll.) hanya disimpan selama periode yang tercantum dalam Kebijakan Privasi lalu dihapus.",
+      "retentionBody": "Disimpan selama Anda memiliki akun. Saat akun dihapus, informasi masuk, profil, tautan, koleksi, dan lainnya dihapus. Catatan kontrak, pembayaran, dan sengketa yang diwajibkan hukum disimpan terpisah selama 3 hingga 5 tahun, dan sebagian catatan (hash uji coba, pembelian, laporan, log 30 hari, cadangan 7 hari) tetap ada selama jangka waktu dalam Kebijakan Privasi.",
       "refusalTitle": "Hak untuk menolak",
       "refusalBody": "Anda dapat menolak. Namun, butir ini diperlukan untuk menyediakan layanan, sehingga tanpa persetujuan Anda tidak dapat menggunakan Juple."
     },
@@ -1569,7 +1570,7 @@
   "dataExport": {
     "title": "Export data",
     "entryTitle": "Export my data",
-    "entryBody": "Download your links, Collections, comments, purchase records, and uploaded photos.",
+    "entryBody": "Unduh tautan, koleksi, komentar, dan foto yang Anda unggah.",
     "entryAction": "Open export",
     "loading": "Loading export details...",
     "rateLimited": "You have requested too many exports today. Try again later.",

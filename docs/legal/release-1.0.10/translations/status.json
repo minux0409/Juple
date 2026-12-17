@@ -1,0 +1,21 @@
+{
+  "status": "pending",
+  "translator": "AI (Claude)",
+  "legalReview": null,
+  "languageReview": null,
+  "publishedPagesSha256": "a623a07bab473ea3183344831535c229c773e512c6b2163729b79a2cfa1508a3",
+  "documents": {
+    "privacy": {
+      "sourceContentHash": "1ef4d61268021ec4d47e14833d703befedff43f602e3072d61f291a0865f0d61",
+      "lines": 130,
+      "reusedFromPublished": 83,
+      "newTranslations": 47
+    },
+    "account-deletion": {
+      "sourceContentHash": "83cbf734cbaae2f27644ec4cf946ea79e9610df0f052d93a7f4ac73b3896e474",
+      "lines": 66,
+      "reusedFromPublished": 52,
+      "newTranslations": 14
+    }
+  }
+}

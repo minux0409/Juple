@@ -99,6 +99,8 @@ public sealed class JupleDbContext(DbContextOptions<JupleDbContext> options) : D
 
     public DbSet<Juple.Domain.Admin.AdminIdentity> AdminIdentities => Set<Juple.Domain.Admin.AdminIdentity>();
 
+    public DbSet<Juple.Domain.Retention.LegalRecord> LegalRecords => Set<Juple.Domain.Retention.LegalRecord>();
+    public DbSet<Juple.Domain.Retention.LegalHold> LegalHolds => Set<Juple.Domain.Retention.LegalHold>();
     public DbSet<Juple.Domain.Admin.AdminAuditLog> AdminAuditLogs => Set<Juple.Domain.Admin.AdminAuditLog>();
 
     public DbSet<Juple.Domain.Admin.MemberDeletionRequest> MemberDeletionRequests => Set<Juple.Domain.Admin.MemberDeletionRequest>();

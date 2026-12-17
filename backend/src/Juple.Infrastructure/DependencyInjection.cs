@@ -86,6 +86,9 @@ public static class DependencyInjection
         services.AddScoped<Juple.Application.Admin.IAdminMembershipStore>(sp => sp.GetRequiredService<Juple.Infrastructure.Billing.MembershipGrantStore>());
         services.AddScoped<Juple.Application.Billing.ICollectionOwnerLookup, Juple.Infrastructure.Billing.CollectionOwnerLookup>();
         services.AddScoped<Juple.Application.Retention.IRetentionStore, Juple.Infrastructure.Retention.RetentionStore>();
+        services.AddSingleton<Juple.Application.Admin.IAdminAccessLog, Juple.Infrastructure.Admin.AdminAccessLog>();
+        services.AddScoped<Juple.Application.Admin.IAdminRecordRetentionStore, Juple.Infrastructure.Admin.AdminRecordRetentionStore>();
+        services.AddScoped<Juple.Application.Admin.IAdminRetentionReadStore, Juple.Infrastructure.Admin.AdminRetentionReadStore>();
         services.AddSingleton(configuration.GetSection(Juple.Application.Retention.RetentionOptions.SectionName).Get<Juple.Application.Retention.RetentionOptions>()
             ?? new Juple.Application.Retention.RetentionOptions());
         services.AddScoped<Juple.Application.Retention.IRetentionCleanupService, Juple.Application.Retention.RetentionCleanupService>();

@@ -1,3 +1,4 @@
+using Juple.IntegrationTests.TestSupport;
 using Juple.Application.Admin;
 using Juple.Application.Billing;
 using Juple.Domain.Admin;
@@ -209,7 +210,7 @@ public sealed class MembershipGrantIntegrationTests
         }
         finally
         {
-            await db.AdminAuditLogs.Where(row => row.AdminUserId == owner.Id && row.TargetType == "MembershipUser").ExecuteDeleteAsync();
+            await db.AdminAuditLogs.Where(row => row.AdminUserId == owner.Id && row.TargetType == "MembershipUser").PurgeAsync(db);
             await db.Users.Where(user => user.Id == owner.Id || user.Id == target.Id).ExecuteDeleteAsync();
         }
     }

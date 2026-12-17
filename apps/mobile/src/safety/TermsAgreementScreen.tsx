@@ -65,7 +65,8 @@ export function TermsAgreementScreen({ isSaving, saveFailed, onAccept, onReadKor
         <Text accessibilityRole="header" style={styles.title}>{t('agreement.title')}</Text>
         <Text style={styles.subtitle}>{t('agreement.subtitle')}</Text>
         {hasPendingShare ? <Text accessibilityRole="alert" style={styles.subtitle} testID="agreement-pending-share">{t('agreement.shareTermsRequired')}</Text> : null}
-        {document && !document.canAccept ? <Text accessibilityRole="alert" style={styles.subtitle}>{t('agreement.documentUnavailable')}</Text> : null}
+        {/* One notice, not two: a Korean fallback already says why (below); "not ready" is only for a document with no other explanation. */}
+        {document && !document.canAccept && document.language === document.requestedLanguage ? <Text accessibilityRole="alert" style={styles.subtitle}>{t('agreement.documentUnavailable')}</Text> : null}
         {document && !document.canAccept && document.requestedLanguage !== 'ko' && onReadKoreanOriginal ? (
           <Pressable accessibilityRole="button" disabled={isSaving} onPress={onReadKoreanOriginal} style={styles.koreanOriginal} testID="agreement-korean-original">
             <Text style={styles.fullLinkLabel}>{t('agreement.readKoreanOriginal')}</Text>

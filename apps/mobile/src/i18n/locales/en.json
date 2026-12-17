@@ -398,7 +398,8 @@
     "nickname": "Nickname",
     "nicknameNotSet": "Not set",
     "webBannerTitle": "Juple is also available on the web",
-    "webBannerBody": "Easily manage your saved links and collections on your PC too."
+    "webBannerBody": "Easily manage your saved links and collections on your PC too.",
+    "businessInfo": "Business information"
   },
   "profile": {
     "edit": "Edit profile",
@@ -433,12 +434,12 @@
     "passwordResetGuideBody": "On the next screen, confirm your email and choose \"Forgot password?\" under the password field. After email verification you can set a new password and you will be signed in automatically.",
     "passwordResetContinue": "Continue",
     "deleteTitle": "Delete account",
-    "deleteSummary": "Your account and everything you saved will be permanently deleted. This can't be undone.",
+    "deleteSummary": "Your account and everything you saved will be permanently deleted. This can't be undone. Records that the law requires us to keep are stored separately, as described in the Privacy Policy.",
     "deleteAction": "Delete account"
   },
   "deleteAccount": {
     "warningTitle": "Deleting your account can't be undone",
-    "warningIntro": "Uninstalling the app or deleting your Juple account does not cancel Google Play or Apple App Store subscriptions. Cancel in the purchasing store subscription settings first.\n\nAll of the following will be permanently deleted:",
+    "warningIntro": "Uninstalling the app or deleting your Juple account does not cancel Google Play or Apple App Store subscriptions. Cancel in the purchasing store subscription settings first.\n\nRecords that the law requires us to keep are stored separately, as described in the Privacy Policy.\n\nAll of the following will be permanently deleted:",
     "dataLinks": "Saved links and memos",
     "dataPhotos": "Uploaded photos (link photos, collection photos and your profile photo)",
     "dataCollections": "Your collections and their public links",
@@ -1396,11 +1397,11 @@
     },
     "privacy": {
       "itemsTitle": "Items we collect",
-      "itemsBody": "• A sign-in identifier (issued by Microsoft Entra External ID; your email address and password are handled by Microsoft and are not stored on Juple's servers)\n• Juple ID, nickname and profile photo (optional), language and time zone\n• Links, notes, photos, collections, friends, invitations, comments, reactions, and support inquiries you enter\n• Terms acceptance record, reports and blocks\n• If you turn on push notifications: app installation ID and push token\n• Service operation logs\n• When using subscriptions: purchase tokens or signed transaction data (stored encrypted), product, status, start and expiry times\n• Keyed hashes of sign-in identifiers and normalized sign-in email, and trial windows to prevent repeated trials (historical and official trials are separate)",
+      "itemsBody": "• Your Google or Apple account identifier and sign-in email address (including an Apple private relay address). We do not receive your password\n• If you use the earlier sign-in: the Microsoft Entra External ID identifier, sign-in email address and provider type\n• Juple ID, nickname and profile photo (optional), language and time zone\n• Links, notes, photos, collections, friends, invitations, comments, reactions, and support inquiries you enter\n• Terms acceptance record, reports and blocks\n• If you turn on push notifications: app installation ID and push token\n• Service operation logs and usage records (dates and times of use, platform, app build number)\n• When using subscriptions: purchase tokens or signed transaction data (stored encrypted), product, status, start and expiry times. The store order or transaction number is also kept.\n• A keyed hash of the sign-in identifier (with the email address for the earlier sign-in) and the trial window, to prevent repeated trials (historical and official trials are separate)",
       "purposeTitle": "Purpose of use",
       "purposeBody": "To provide the service (saving, organizing, sharing, working together, notifications), verify accounts and keep them secure, handle reports and keep the service safe, answer inquiries, and keep the service stable. Also used for subscription verification, renewal and restoration, administrator-granted membership, and preventing repeated free trials after account deletion and re-registration.",
       "retentionTitle": "Retention",
-      "retentionBody": "Kept while you keep your account; deleting your account deletes your profile, links, collections, and more. Some records (operation logs up to 30 days, notification history 90 days, and so on) are kept only for the periods stated in the Privacy Policy and then deleted.",
+      "retentionBody": "Kept while you have an account. Deleting it removes your sign-in information, profile, links, Collections and more. Contract, payment and dispute records that the law requires are kept separately for 3 to 5 years, and some records (trial hash, purchase records, report records, operation logs for 30 days, backups for 7 days) remain for the periods in the Privacy Policy.",
       "refusalTitle": "Right to refuse",
       "refusalBody": "You may refuse. However, this item is required to provide the service, so you cannot use Juple without agreeing."
     },
@@ -1569,7 +1570,7 @@
   "dataExport": {
     "title": "Export data",
     "entryTitle": "Export my data",
-    "entryBody": "Download your links, Collections, comments, purchase records, and uploaded photos.",
+    "entryBody": "Download your links, Collections, comments and uploaded photos.",
     "entryAction": "Open export",
     "loading": "Loading export details...",
     "rateLimited": "You have requested too many exports today. Try again later.",

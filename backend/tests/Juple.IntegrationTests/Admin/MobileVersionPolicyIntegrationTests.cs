@@ -1,3 +1,4 @@
+using Juple.IntegrationTests.TestSupport;
 using Juple.Application.Admin;
 using Juple.Domain.Admin;
 using Juple.Domain.Users;
@@ -40,7 +41,7 @@ public sealed class MobileVersionPolicyIntegrationTests : IAsyncLifetime
         await db.SaveChangesAsync();
         foreach (var userId in _userIds)
         {
-            await db.AdminAuditLogs.Where(log => log.AdminUserId == userId).ExecuteDeleteAsync();
+            await db.AdminAuditLogs.Where(log => log.AdminUserId == userId).PurgeAsync(db);
             await new AccountDeletionStore(db).DeleteAllDataAsync(userId, $"test/app-version/{userId}/", DateTimeOffset.UtcNow);
         }
 

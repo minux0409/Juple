@@ -1,3 +1,4 @@
+using Juple.IntegrationTests.TestSupport;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
@@ -368,7 +369,7 @@ public sealed class JupleAccountLifecycleIntegrationTests(JupleSignInFixture fix
             log => log.Action == AdminAuditActions.AppleReviewResolved && log.TargetId == item.Id.ToString()));
         // Checking it deleted nothing.
         Assert.True(await db.Users.AnyAsync(candidate => candidate.Id == user));
-        await db.AdminAuditLogs.Where(log => log.AdminUserId == user).ExecuteDeleteAsync();
+        await db.AdminAuditLogs.Where(log => log.AdminUserId == user).PurgeAsync(db);
     }
 
     [Theory]

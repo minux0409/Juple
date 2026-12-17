@@ -60,7 +60,12 @@ namespace Juple.Infrastructure.Persistence.Migrations
                     b.HasIndex("TargetType", "TargetId", "Id")
                         .HasDatabaseName("IX_AdminAuditLogs_Target");
 
-                    b.ToTable("AdminAuditLogs", "admin");
+                    b.ToTable("AdminAuditLogs", "admin", t =>
+                        {
+                            t.HasTrigger("TR_AdminAuditLogs_AppendOnly");
+                        });
+
+                    b.HasAnnotation("SqlServer:UseSqlOutputClause", false);
                 });
 
             modelBuilder.Entity("Juple.Domain.Admin.AdminIdentity", b =>
@@ -573,6 +578,10 @@ namespace Juple.Infrastructure.Persistence.Migrations
                     b.Property<string>("State")
                         .IsRequired()
                         .HasColumnType("varchar(32)");
+
+                    b.Property<string>("StoreOrderReference")
+                        .HasMaxLength(128)
+                        .HasColumnType("varchar(128)");
 
                     b.Property<DateTimeOffset>("UpdatedAtUtc")
                         .HasColumnType("datetimeoffset");
@@ -3024,6 +3033,94 @@ namespace Juple.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Juple.Domain.Retention.LegalHold", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<long>("CreatedByAdminUserId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<long>("RecordId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("RecordType")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<DateTimeOffset?>("ReleasedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<long?>("ReleasedByAdminUserId")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RecordType", "RecordId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_LegalHolds_OpenRecord")
+                        .HasFilter("[ReleasedAtUtc] IS NULL");
+
+                    b.ToTable("LegalHolds", "retention");
+                });
+
+            modelBuilder.Entity("Juple.Domain.Retention.LegalRecord", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<byte>("Category")
+                        .HasColumnType("tinyint");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("PayloadJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTimeOffset>("RetainUntilUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<long>("SourceId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("SourceType")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<string>("SubjectPublicCode")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("nvarchar(16)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RetainUntilUtc")
+                        .HasDatabaseName("IX_LegalRecords_RetainUntilUtc");
+
+                    b.HasIndex("SubjectPublicCode")
+                        .HasDatabaseName("IX_LegalRecords_SubjectPublicCode");
+
+                    b.ToTable("LegalRecords", "retention");
+                });
+
             modelBuilder.Entity("Juple.Domain.Safety.ContentReport", b =>
                 {
                     b.Property<long>("Id")
@@ -3356,6 +3453,9 @@ namespace Juple.Infrastructure.Persistence.Migrations
                     b.Property<string>("DeviceModel")
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
+
+                    b.Property<bool?>("IsConsumerDispute")
+                        .HasColumnType("bit");
 
                     b.Property<string>("Locale")
                         .HasMaxLength(35)

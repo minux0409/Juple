@@ -129,7 +129,7 @@ export function TermsAgreement({
           {dictionary.agreementTitle}
         </h1>
         <p className={styles.agreementSubtitle}>{dictionary.agreementSubtitle}</p>
-        {document && !document.canAccept ? <div role="alert"><p>{dictionary.agreementDocumentUnavailable}</p>{language !== 'ko' ? <button className={styles.settingsAction} type="button" disabled={busy} data-read-korean-original onClick={() => { toggleAll(false); setLoaded(null); setOriginalFor(`${version}:${language}`); }}>{dictionary.agreementReadKoreanOriginal}</button> : null}</div> : null}
+        {document && !document.canAccept ? <div role="alert">{document.language === language ? <p>{dictionary.agreementDocumentUnavailable}</p> : null}{language !== 'ko' ? <button className={styles.settingsAction} type="button" disabled={busy} data-read-korean-original onClick={() => { toggleAll(false); setLoaded(null); setOriginalFor(`${version}:${language}`); }}>{dictionary.agreementReadKoreanOriginal}</button> : null}</div> : null}
         {documentLanguage === 'ko' && language !== 'ko' ? <p data-korean-original-selected>{dictionary.agreementKoreanOriginalSelected}</p> : null}
         {document && document.language !== language ? <p lang={language} dir={language === 'ar' ? 'rtl' : 'ltr'}>{legalFallbackNotices[legalLanguage(language)]}</p> : null}
         {!document ? <div role="alert"><p>{dictionary.agreementLoadFailed}</p><button type="button" onClick={() => { setLoaded(null); setAttempt(value => value + 1); }}>{dictionary.retry}</button></div> : null}

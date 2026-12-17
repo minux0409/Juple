@@ -86,6 +86,11 @@ public sealed class StorePurchase
 
     public StoreSource Source { get; private set; }
 
+    public const int MaxOrderReferenceLength = 128;
+
+    /// <summary>The store's latest order (Google) or transaction (Apple) number; no amount or payment method is held by Juple.</summary>
+    public string? StoreOrderReference { get; private set; }
+
     public string ProductId { get; private set; } = null!;
 
     public string? BasePlanId { get; private set; }
@@ -159,6 +164,10 @@ public sealed class StorePurchase
         CurrentPeriodStartUtc = periodStartUtc;
         AcknowledgementPending = normalized.AcknowledgementPending;
         NextReconcileAtUtc = normalized.NextReconcileAtUtc;
+        // Kept when a later answer carries none: the buyer's receipt number is how a payment is identified in a dispute.
+        StoreOrderReference = normalized.OrderReference is { Length: > 0 and <= MaxOrderReferenceLength } reference
+            ? reference
+            : StoreOrderReference;
         LatestVerifiedAtUtc = nowUtc;
         UpdatedAtUtc = nowUtc;
     }
@@ -209,4 +218,5 @@ public sealed record NormalizedPurchase(
     DateTimeOffset? AccessEndsAtUtc,
     bool? AutoRenews,
     bool AcknowledgementPending,
-    DateTimeOffset NextReconcileAtUtc);
+    DateTimeOffset NextReconcileAtUtc,
+    string? OrderReference = null);

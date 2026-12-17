@@ -51,6 +51,7 @@ public sealed class AdminInsightsController(AdminInsightsService insights, IMemo
     /// The 사용자 table: search (searchField jupleId = a prefix of the Juple ID, nickname = part of the nickname, email = part of a stored Google / Apple sign-in address), language = primary
     /// subtag of the sign-up locale, sort createdDesc | createdAsc | linksDesc | linksAsc, page (1-based) and pageSize (max 100).
     /// </summary>
+    [AdminDataAccessAudit("pii.users.directory_viewed", "User")]
     [HttpGet("users/directory")]
     public Task<IActionResult> UsersAsync(
         [FromQuery] string? search,
@@ -63,6 +64,7 @@ public sealed class AdminInsightsController(AdminInsightsService insights, IMemo
         AdminResults.RunAsync(this, async () => Ok(await insights.UsersAsync(search, searchField, language, sort, page, pageSize, cancellationToken)));
 
     /// <summary>One person's links saved per KST day (or month) from their sign-up day to today. Unknown account = 404.</summary>
+    [AdminDataAccessAudit("pii.user.link_history_viewed", "User", TargetRouteKey = "userId")]
     [HttpGet("users/{userId:long}/link-history")]
     public Task<IActionResult> LinkHistoryAsync(long userId, [FromQuery] string? granularity, CancellationToken cancellationToken) =>
         AdminResults.RunAsync(this, async () => Ok(await insights.UserLinkHistoryAsync(userId, granularity, cancellationToken)));

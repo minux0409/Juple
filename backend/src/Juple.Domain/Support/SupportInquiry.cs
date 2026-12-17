@@ -120,6 +120,16 @@ public sealed class SupportInquiry
     public DateTimeOffset? AnswerDraftSavedAtUtc { get; private set; }
 
     /// <summary>Records (or replaces) the support answer; the answer time is that of the latest answer.</summary>
+    /// <summary>
+    /// Whether an operator found this to be a consumer complaint or dispute that the law keeps for 3 years. null = not
+    /// classified yet: nothing is treated as a dispute by its type alone.
+    /// </summary>
+    public bool? IsConsumerDispute { get; private set; }
+
+    public bool IsLegallyRetained => IsConsumerDispute == true;
+
+    public void ClassifyAsConsumerDispute(bool? isConsumerDispute) => IsConsumerDispute = isConsumerDispute;
+
     public void RecordAnswer(string answer, DateTimeOffset answeredAtUtc)
     {
         Answer = answer;

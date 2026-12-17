@@ -19,6 +19,7 @@ import {
   type ReportDetail,
 } from '../../../../../lib/adminV2';
 import { useAdmin, useAdminQuery } from '../../../AdminRoot';
+import { HoldControl } from '../../../retention/HoldControl';
 import { LoadState, PageTitle, Panel } from '../../../v2/ui';
 import { InquiryTabs } from '../../InquiryTabs';
 
@@ -34,7 +35,7 @@ function parseId(value: string | string[] | undefined): number | null {
 export default function ReportDetailPage() {
   const id = parseId(useParams<{ reportId: string }>().reportId);
   const query = useAdminQuery<ReportDetail>(id ? v2Paths.report(id) : null);
-  const { api, reportFailure } = useAdmin();
+  const { api, reportFailure, me } = useAdmin();
   const [updated, setUpdated] = useState<ReportDetail | null>(null);
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
@@ -230,6 +231,11 @@ export default function ReportDetailPage() {
             </ul>
           )}
         </Panel>
+        {me.role === 'Owner' ? (
+          <Panel title="기록 보존">
+            <HoldControl key={detail.reportId} recordId={detail.reportId} recordType="contentReport" />
+          </Panel>
+        ) : null}
       </div>
     </>
   );

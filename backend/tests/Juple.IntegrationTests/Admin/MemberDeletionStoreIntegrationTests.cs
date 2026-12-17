@@ -1,3 +1,4 @@
+using Juple.IntegrationTests.TestSupport;
 using Juple.Domain.Admin;
 using Juple.Domain.Users;
 using Juple.Infrastructure.Admin;
@@ -36,7 +37,7 @@ public sealed class MemberDeletionStoreIntegrationTests : IAsyncLifetime
     {
         await using var db = NewContext();
         await db.MemberDeletionRequests.Where(request => request.TargetUserId == _targetId).ExecuteDeleteAsync();
-        await db.AdminAuditLogs.Where(log => log.AdminUserId == _adminId).ExecuteDeleteAsync();
+        await db.AdminAuditLogs.Where(log => log.AdminUserId == _adminId).PurgeAsync(db);
         foreach (var userId in new[] { _targetId, _adminId })
         {
             await new AccountDeletionStore(db).DeleteAllDataAsync(userId, $"test/member-deletion/{userId}/", Now);

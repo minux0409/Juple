@@ -149,7 +149,8 @@ public static class GoogleSubscriptionMapper
             string.IsNullOrEmpty(response.ExternalAccountIdentifiers?.ObfuscatedExternalAccountId) ? null : response.ExternalAccountIdentifiers.ObfuscatedExternalAccountId,
             string.IsNullOrEmpty(response.LinkedPurchaseToken) ? null : response.LinkedPurchaseToken,
             cancelSource,
-            response.TestPurchase is not null);
+            response.TestPurchase is not null,
+            string.IsNullOrEmpty(lineItem.LatestSuccessfulOrderId) ? null : lineItem.LatestSuccessfulOrderId);
     }
 
     public static GoogleSubscriptionState MapState(string? state) => state switch

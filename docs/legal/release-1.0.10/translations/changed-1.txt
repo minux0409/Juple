@@ -1,0 +1,248 @@
+## en
+P1 Last updated {DATE}
+P2 Sign in with Google or Apple: Juple stores on its server the account identifier issued by the provider, the email address if the provider sends a verified one, the time you signed up and the time of your last sign-in. We do not ask the provider for your name or profile photo; your password is handled by Google or Apple and Juple does not receive it. The email address is shown on your account screen and used by operators for member support and account management.
+P3 If you choose Apple’s “Hide My Email”, we store the private relay address Apple creates. If Apple tells us that forwarding has stopped, we record that state. If we receive a notice that the Apple account was deleted or that Juple’s access was revoked, we delete the Juple account and its data (except a revocation after which you signed in again).
+P4 Earlier sign-in (older app versions, to be ended): you sign in through Microsoft Entra External ID. The Juple server stores the identifiers (tenant and user identifiers), the sign-in email address and the type of sign-in provider. Passwords are processed by Microsoft and are not stored by Juple.
+P5 Staying signed in: Juple manages on its server the sign-in sessions and tokens it issues (access token 10 minutes, refresh token 60 days, at most 365 days after sign-in). The app keeps the renewal information in the device’s secure storage, and the web keeps it in a cookie that scripts cannot read. For Apple sign-in, the Apple refresh token is stored encrypted so that the connection can be revoked when the account is deleted. Google tokens are not stored.
+P6 Information stored on your device and browser: the app stores sign-in information and screen settings on the device. The web uses a sign-in cookie, a language cookie (up to one year), a cookie confirming that a shared link was unlocked, and theme and screen settings (browser storage). No external advertising or analytics tools are used.
+P7 Checking link information: when you save a link, the server may access the public page at that address to check its title and representative image. For YouTube links the address is sent to YouTube’s public information service; for Instagram links the server or your device accesses Instagram. Preview images are loaded directly from the original site to your device, so that site may receive connection information (such as your IP address). Information that cannot be confirmed is not guessed.
+P8 Sharing and collaboration: when you share a collection, participants can see that collection, the links in it, titles, and the nickname or Juple ID and profile photo of the person who added each link. Someone who receives a private link can ask to join, and the owner sees the requester’s nickname or Juple ID. When the public collection setting is on, anyone who knows the link can see the collection’s name and each link’s title, address and automatic preview; memos, uploaded photos and who added a link are not made public. You can set a sharing password.
+P9 Subscription payments (Google Play and Apple App Store): the store where you purchased processes the payment and Juple does not receive card information. To verify and restore subscriptions we process the purchase token or signed transaction information (stored encrypted), the product, status, expiry date, the store order or transaction number and similar details. To prevent the free period from being applied more than once, we store a value made from the sign-in account identifier (including the sign-in email address for the earlier sign-in) with a secret key kept only by Juple so that it cannot be converted back (HMAC), together with the start and end of the period and the time the record was created. This record does not store the email address itself. If an operator grants a free membership, the grant is stored.
+P10 Service usage records: for usage statistics and improvement, we record per account the dates of use (UTC and Korea time), the platform (Android, iOS or web), the app build number and the first and last time of use on that day. These records do not store the IP address, the full User-Agent, location information or unique device identifiers.
+P11 Operational logs and diagnostics: for stability, security and incident response we process logs containing request results, errors, internal identifiers and the like. The connecting IP address is processed temporarily to stop excessive requests. Passwords and payment tokens are not written to logs. {TBC} (whether the hosting platform’s access logs keep IP addresses)
+P12 Operation and support records: we store operators’ actions and views of personal data (operator, type of action, internal identifier of the subject, time), warnings and action notices (including the title and preview address of the link concerned and the collection name), and records of account content transfers and account deletion requests. Search terms, passwords and authentication information are not recorded.
+P13 Member support and account management by operators (including checking the sign-in email address), and transferring or deleting content at the user’s request
+P14 Google (Google sign-in): identity verification. Juple receives the account identifier and verified email address from Google.
+P15 Apple (Sign in with Apple): identity verification and revoking the connection when the account is deleted. Juple receives the account identifier, email address (including a private relay address) and refresh token from Apple.
+P16 Microsoft (Microsoft Entra External ID, earlier sign-in, to be ended): sign-up, sign-in and identity verification. Processes the email address, password and sign-in identifier. When you request account deletion, that sign-in account is also deleted.
+P17 Google (YouTube): checking the title and image of YouTube links (the link address is sent)
+P18 Google (Gmail): handling email inquiries (the sender’s email address and the content)
+P19 Microsoft (Azure): hosting of servers, databases, file storage and operational logs (Korea Central region). Database backups are replicated to another region within the Republic of Korea.
+P20 3-1. Transfer of personal information abroad
+P21 The companies below may process information outside Korea. The destination countries, legal basis, each company’s retention period and how to refuse are {TBC}.
+P22 Google LLC: Google sign-in (account identifier and email), Android push (push token and notification content), Google Play payment (purchase information), YouTube link check (link address), email inquiries (email and content). Sent over the network when the service is used. {TBC}
+P23 Apple Inc.: Apple sign-in (account identifier and email), iOS push (device token and notification content), App Store payment (transaction information). Sent over the network when the service is used. {TBC}
+P24 Microsoft: the earlier sign-in (email, password, identifiers). The tenant’s country setting is the Republic of Korea, but where the sign-in data is actually stored is {TBC}
+P25 We keep the information above while you keep your account, and when you delete links, collections, photos or comments yourself, that information is deleted. Some information is kept for the periods below and then deleted automatically. Cleanup runs periodically, so deletion happens at the next run after the period has passed.
+P26 Database backups: up to 7 days (deleted information may remain in backups during this period)
+P27 Sign-in sessions, tokens and sign-in progress data: cleared one day after they expire
+P28 Records of processed Apple account notices: 90 days
+P29 Apple refresh tokens whose revocation failed: retried for 30 days, then the token is deleted and the record kept for 90 days
+P30 Records of notification sending: 7 days after processing
+P31 Subscription purchase records: the encrypted purchase value is deleted 180 days after the subscription ends; minimal information such as the purchase identification hash, order or transaction number, status and dates is deleted within at most 5 years after the subscription ends.
+P32 Records kept because the law requires it: even after a member leaves, the following records are kept separately from other member information for the periods below and are not used for any other purpose. Under the Act on the Consumer Protection in Electronic Commerce: records of contracts or withdrawal of offers 5 years, records of payment and supply of goods 5 years, records of consumer complaints or dispute handling 3 years, records of labelling and advertising 6 months. {TBC} (scope of application)
+P33 Items kept separately: Juple ID, the version of the Terms agreed to and the time, purchase record numbers and store order or transaction numbers, the content, answer and dates of complaint or dispute inquiries, and the content of reports on hold for a dispute. Device information and email addresses are not moved there.
+P34 General customer inquiries: 1 year after the answer {APPROVAL}
+P35 Inquiries not yet classified: if an inquiry has not yet been checked for being a complaint or dispute when you delete your account, only its content, answer and dates are kept separately and it is not deleted automatically before the check. After the check, a general inquiry is deleted at once and a complaint or dispute is kept for 3 years. {APPROVAL}
+P36 Reports and usage restrictions: 3 years after handling {APPROVAL}
+P37 Content transfer records and account deletion request records: 3 years after handling {APPROVAL}
+P38 Records of operators’ work and access to personal data: 2 years {APPROVAL}
+P39 Records in an ongoing dispute or subject to a legal duty to preserve them are not deleted until that reason ends.
+P40 Inquiries received by email: 1 year after handling; complaints and disputes 3 years {APPROVAL}
+P41 You can delete your account yourself in the app (see the Account deletion guide). Deleting it removes your sign-in information and email address, sign-in sessions, profile, links, collections, photos, friends, notifications, inquiries, service usage records and so on. Records that the law requires us to keep remain separately as described below. If others replied to your comment, only an empty placeholder without content or author remains. The following information may remain, separated from the account, for the retention periods above.
+P42 Contract, payment, complaint and dispute records kept separately because the law requires it
+P43 Records of operators’ work and access to personal data (internal identifiers)
+P44 Deleting your account does not delete your Google or Apple account. For Apple sign-in, we ask Apple to revoke Juple’s connection.
+P45 For accounts that used the earlier sign-in, the Microsoft Entra External ID sign-in account is also deleted. After that you can no longer sign in with it, but you can sign up again.
+P46 You can check, correct and delete your information in the app and on the web by editing your profile, deleting content, exporting data, deleting your account and so on; other requests for access, correction, deletion or suspension of processing can be made through the contact methods below.
+P47 Data in transit is encrypted; lock and sharing passwords are stored as hashes; purchase tokens and Apple refresh tokens are stored encrypted. The server checks data ownership on every request.
+A1 Last updated {DATE}
+A2 The email address of the Google or Apple account you signed in with (including an Apple private relay address), or the email address of the earlier sign-in
+A3 The email address you signed in with
+A4 Sign-in information (account identifier and email address) and sign-in sessions. For Apple sign-in we ask Apple to revoke the connection. Your Google or Apple account itself is not deleted.
+A5 The Microsoft Entra External ID sign-in account of the earlier sign-in: its deletion is carried out as well.
+A6 Customer Center inquiries and replies (inquiries identified as consumer complaints or disputes are kept separately, as under “Information that remains after deletion”)
+A7 Subscription purchase records (separated from the profile): deleting your account does not automatically cancel a Google Play or Apple App Store subscription. To verify and restore payments and prevent token reuse, minimal information (purchase identification hash, store order or transaction number, status, dates, encrypted purchase value) remains, separated from the account. The encrypted purchase value is deleted 180 days after the subscription ends, and the rest within at most 5 years after it ends.
+A8 Record against repeated free periods: only a value made from your sign-in account identifier (including the email address for the earlier sign-in) that cannot be converted back (hash) and the period of use remain. Neither your email address nor your name remains. Kept for 24 months after the period ends.
+A9 Operational logs: up to 30 days. Database backups: up to 7 days.
+A10 Report records: may remain with the link to your account removed.
+A11 Records of operators’ actions and access to personal data (internal identifiers): 2 years {APPROVAL}
+A12 Records kept because the law requires it: contract and payment records of members who bought the membership are kept for 5 years, and consumer complaint and dispute records for 3 years, separately from other information. They are identified by Juple ID; email addresses and device information are not kept. {TBC} (scope of application)
+A13 Inquiries not yet classified: an inquiry not yet checked for being a complaint or dispute is kept separately and is not deleted automatically before the check. If it is a general inquiry, it is deleted at once. {APPROVAL}
+A14 Operational logs may contain internal identifiers but not passwords or payment tokens.
+## ja
+P1 最終更新日 {DATE}
+P2 Google または Apple でログイン: Juple は、提供者が発行したアカウント識別値と、提供者が確認済みのメールアドレスを渡した場合はそのメールアドレス、登録日時、最終ログイン日時を Juple のサーバーに保存します。氏名とプロフィール写真は提供者に要求せず、パスワードは Google・Apple が処理し Juple は受け取りません。メールアドレスはアカウント画面の表示と、運営者による会員サポート・アカウント管理に使用します。
+P3 Apple の「メールを非公開」を選択すると、Apple が作成した非公開の転送アドレスを保存します。Apple が転送停止を通知した場合はその状態を記録します。Apple アカウントの削除または Juple との連携解除の通知を受け取った場合は、Juple アカウントとデータを削除します(通知の後に再びログインした連携解除を除きます)。
+P4 従来のログイン方式(以前のバージョンのアプリ、終了予定): Microsoft Entra External ID を通じてログインします。Juple のサーバーは識別値(テナント・ユーザー識別子)、ログイン用メールアドレス、ログイン提供者の種類を保存します。パスワードは Microsoft が処理し、Juple は保存しません。
+P5 ログイン維持情報: Juple が発行したログインセッションとトークン(アクセストークン10分、更新トークン60日、ログイン後最長365日)をサーバーで管理します。アプリは更新情報を端末の安全な保存領域に、ウェブはスクリプトが読み取れないクッキーに保管します。Apple ログインの場合は、アカウント削除時に連携を解除するため Apple の更新トークンを暗号化して保存します。Google のトークンは保存しません。
+P6 端末とブラウザに保存する情報: アプリはログイン情報と画面設定を端末に保存します。ウェブはログイン維持クッキー、言語設定クッキー(最長1年)、共有リンクのロック解除確認クッキー、テーマ・画面設定(ブラウザの保存領域)を使用します。広告・分析用の外部ツールは使用しません。
+P7 リンク情報の確認: リンクを保存すると、タイトルと代表画像を確認するためにサーバーがそのアドレスの公開ページにアクセスする場合があります。YouTube のリンクは YouTube の公開情報サービスにアドレスを送って確認し、Instagram のリンクはサーバーまたは利用者の端末から Instagram にアクセスします。プレビュー画像は元のサイトから利用者の端末に直接読み込むため、そのサイトが接続情報(IP アドレスなど)を受け取る場合があります。確認できない情報は推測しません。
+P8 共有と共同作業: コレクションを共有すると、参加者はそのコレクションと中のリンク、タイトル、リンクを追加した人のニックネームまたは Juple ID、プロフィール写真を見ることができます。非公開リンクを受け取った人は参加をリクエストでき、所有者はリクエストした人のニックネームまたは Juple ID を確認します。公開コレクションをオンにすると、リンクを知っている人は誰でもコレクション名と各リンクのタイトル・アドレス・自動プレビューを見ることができ、メモ・アップロードした写真・追加した人は公開されません。共有パスワードを設定できます。
+P9 サブスクリプションの決済(Google Play および Apple App Store): 決済は購入したストアが処理し、Juple はカード情報を受け取りません。サブスクリプションの確認と復元のため、購入トークンまたは署名された取引情報(暗号化して保存)、商品、状態、有効期限、ストアの注文・取引番号などを処理します。無料利用期間の重複適用を防ぐため、ログインアカウントの識別値(従来のログイン方式はログイン用メールアドレスを含む)を Juple のみが保管する秘密鍵で元に戻せないように変換した値(HMAC)と、利用期間の開始・終了時刻、記録の作成時刻を保存します。この記録にはメールアドレスそのものは保存しません。運営者が無料メンバーシップを付与した場合は付与内容を保存します。
+P10 サービス利用記録: 利用統計とサービス改善のため、アカウントごとに利用日(UTC および韓国時間)、利用プラットフォーム(Android・iOS・ウェブ)、アプリのビルド番号、その日の最初と最後の利用時刻を記録します。この記録には IP アドレス、完全な User-Agent、位置情報、端末固有の識別値を保存しません。
+P11 運用ログと診断情報: サービスの安定性・セキュリティ・障害対応のため、リクエストの処理結果、エラー、内部識別子などを含むログを処理します。過度なリクエストを防ぐため接続元 IP アドレスを一時的に処理します。ログにパスワードや決済トークンは残しません。{TBC}(ホスティング基盤のアクセス記録が IP を保管するか)
+P12 運営・サポート記録: 運営者の措置記録と個人情報の閲覧記録(運営者、作業の種類、対象の内部識別番号、日時)、警告・措置の案内(対象リンクのタイトル・プレビューアドレス、コレクション名を含む)、アカウントのコンテンツ移管とアカウント削除申請の処理記録を保存します。検索語、パスワード、認証情報は記録しません。
+P13 運営者による会員サポートとアカウント管理(ログイン用メールアドレスの確認を含む)、利用者の依頼に基づくコンテンツの移管・削除
+P14 Google(Google ログイン): 本人確認。Juple は Google からアカウント識別値と確認済みメールアドレスを受け取ります。
+P15 Apple(Apple でサインイン): 本人確認とアカウント削除時の連携解除。Juple は Apple からアカウント識別値、メールアドレス(非公開の転送アドレスを含む)、更新トークンを受け取ります。
+P16 Microsoft(Microsoft Entra External ID、従来のログイン方式・終了予定): 会員登録・ログインと本人確認。メールアドレス、パスワード、ログイン識別子を処理します。アカウント削除を申請すると、そのログインアカウントの削除もあわせて処理します。
+P17 Google(YouTube): YouTube リンクのタイトル・画像の確認(リンクのアドレスを送信)
+P18 Google(Gmail): メールでのお問い合わせ対応(送信者のメールアドレスと内容)
+P19 Microsoft(Azure): サーバー、データベース、ファイル保存、運用ログのホスティング(韓国中部リージョン)。データベースのバックアップは韓国内の別リージョンに複製されます。
+P20 3-1. 個人情報の国外移転
+P21 次の事業者は国外で情報を処理する場合があります。移転先の国、移転の根拠、各事業者の保有期間、拒否の方法は{TBC}です。
+P22 Google LLC: Google ログイン(アカウント識別値・メール)、Android のプッシュ通知(プッシュトークン・通知内容)、Google Play の決済(購入情報)、YouTube リンクの確認(リンクのアドレス)、メールでのお問い合わせ(メール・内容)。サービス利用時に通信網で送信。{TBC}
+P23 Apple Inc.: Apple ログイン(アカウント識別値・メール)、iOS のプッシュ通知(端末トークン・通知内容)、App Store の決済(取引情報)。サービス利用時に通信網で送信。{TBC}
+P24 Microsoft: 従来のログイン方式(メール・パスワード・識別子)。テナントの国設定は韓国ですが、ログインデータの実際の保存場所は{TBC}
+P25 利用者がアカウントを維持している間は上記の情報を保管し、リンク・コレクション・写真・コメントを自分で削除すると該当する情報が削除されます。一部の情報は以下の期間保管した後、自動的に削除されます。整理作業は定期的に実行されるため、実際の削除は期間経過後の次の実行時に行われます。
+P26 データベースのバックアップ: 最長7日(削除した情報もこの期間はバックアップに残る場合があります)
+P27 ログインのセッション・トークン・手続き情報: 期限切れの1日後に整理
+P28 Apple アカウント通知の処理記録: 90日
+P29 連携解除に失敗した Apple の更新トークン: 30日間再試行した後にトークンを削除し、記録は90日
+P30 通知送信の処理記録: 処理後7日
+P31 サブスクリプション購入記録: 暗号化した購入値はサブスクリプション終了後180日、購入識別ハッシュ、注文・取引番号、状態・日付などの最小限の情報は終了後最長5年以内に削除します。
+P32 法令により保存する記録: 会員が退会しても、次の記録は他の会員情報と分離して以下の期間保存し、保存目的以外には使用しません。電子商取引等における消費者保護に関する法律に基づき、契約または申込みの撤回等の記録5年、代金決済および財貨等の供給の記録5年、消費者の苦情または紛争処理の記録3年、表示・広告の記録6か月です。{TBC}(適用範囲)
+P33 分離して保存する項目: Juple ID、同意した規約のバージョンと日時、購入記録の識別番号とストアの注文・取引番号、苦情・紛争の問い合わせの内容・回答・日時、紛争で保留中の通報の内容。端末情報とメールアドレスは移しません。
+P34 一般のお問い合わせ: 回答後1年 {APPROVAL}
+P35 分類前のお問い合わせ: 退会時に苦情・紛争かどうかをまだ確認していないお問い合わせは、内容・回答・日時のみを分離して保管し、確認前に自動で削除することはありません。確認後、一般のお問い合わせは直ちに削除し、苦情・紛争は3年保存します。 {APPROVAL}
+P36 通報と利用制限の記録: 処理後3年 {APPROVAL}
+P37 コンテンツ移管記録とアカウント削除申請の処理記録: 処理後3年 {APPROVAL}
+P38 運営者の作業と個人情報閲覧の記録: 2年 {APPROVAL}
+P39 紛争が進行中、または法令上の保存義務がある記録は、その事由が終わるまで削除しません。
+P40 メールで受け付けたお問い合わせ: 処理後1年、苦情・紛争は3年 {APPROVAL}
+P41 アプリから直接アカウントを削除できます(アカウント削除のご案内を参照)。削除すると、ログイン情報とメールアドレス、ログインセッション、プロフィール、リンク、コレクション、写真、友達、通知、お問い合わせ、サービス利用記録などが削除されます。法令により保存が必要な記録は、以下のとおり別に残ります。自分のコメントに他の人の返信がある場合は、内容と投稿者情報を消した空の枠だけが残ります。次の情報は、アカウントから切り離された状態で上記の期間残ることがあります。
+P42 法令により分離して保存する契約・決済および苦情・紛争の記録
+P43 運営者の作業と個人情報閲覧の記録(内部識別番号)
+P44 アカウントを削除しても、Google アカウントと Apple アカウント自体は削除されません。Apple ログインの場合は Apple に Juple の連携解除を依頼します。
+P45 従来のログイン方式を使ったアカウントは、Microsoft Entra External ID のログインアカウントの削除もあわせて行います。削除後はそのログイン情報で再びログインできませんが、新たに登録できます。
+P46 プロフィールの編集、コンテンツの削除、データのエクスポート、アカウントの削除などにより、アプリとウェブで情報を直接確認・修正・削除できます。その他の閲覧・訂正・削除・処理停止の請求は以下の問い合わせ方法で行えます。
+P47 通信区間を暗号化し、ロック・共有パスワードはハッシュで、購入トークンと Apple の更新トークンは暗号化して保存します。サーバーはすべてのリクエストでデータの所有権を確認します。
+A1 最終更新日 {DATE}
+A2 ログインに使用した Google・Apple アカウントのメールアドレス(Apple の非公開転送アドレスを含む)、または従来のログイン用メールアドレス
+A3 ログインに使用したメールアドレス
+A4 ログイン情報(アカウント識別値、メールアドレス)とログインセッション。Apple ログインは Apple に連携解除を依頼します。Google・Apple アカウント自体は削除されません。
+A5 従来のログイン方式の Microsoft Entra External ID ログインアカウント: 削除手続きもあわせて行います。
+A6 カスタマーセンターのお問い合わせと回答(消費者の苦情・紛争と確認した問い合わせは「削除後に残る情報」のとおり別に保存)
+A7 サブスクリプション購入記録(プロフィールから分離): アカウントを削除しても Google Play または Apple App Store の定期購入は自動的に解約されません。決済の確認と復元、トークンの再利用防止のため、最小限の情報(購入識別ハッシュ、ストアの注文・取引番号、状態、日付、暗号化した購入値)がアカウントから分離されて残ります。暗号化した購入値は終了後180日、その他の情報は終了後最長5年以内に削除します。
+A8 無料利用期間の重複防止記録: ログインアカウントの識別値(従来のログイン方式はメールアドレスを含む)を元に戻せないように変換した値(ハッシュ)と利用期間のみが残ります。メールアドレスそのものや氏名は残りません。利用期間終了後24か月保管します。
+A9 運用ログ: 最長30日。データベースのバックアップ: 最長7日。
+A10 通報記録: アカウントとの関連付けを消した状態で残ることがあります。
+A11 運営者の措置と個人情報閲覧の記録(内部識別番号): 2年 {APPROVAL}
+A12 法令により保存する記録: 購入した会員の契約・決済記録は5年、消費者の苦情・紛争記録は3年間、他の情報と分離して保存します。Juple ID で識別し、メールアドレスと端末情報は残しません。{TBC}(適用範囲)
+A13 分類前のお問い合わせ: 苦情・紛争かどうかをまだ確認していないお問い合わせは、別に保管し、確認前に自動で削除することはありません。一般のお問い合わせと確認した場合は直ちに削除します。 {APPROVAL}
+A14 運用ログには内部識別子が含まれることがありますが、パスワードや決済トークンは含まれません。
+## zh-Hans
+P1 最后更新 {DATE}
+P2 使用 Google 或 Apple 登录:Juple 在其服务器上保存提供方签发的账户标识、提供方传来的已验证电子邮件地址(如有)、注册时间和最后登录时间。我们不向提供方索取您的姓名和头像;密码由 Google 或 Apple 处理,Juple 不会获得。电子邮件地址用于账户页面显示,以及运营人员的会员支持和账户管理。
+P3 如果选择 Apple 的“隐藏邮件地址”,我们保存 Apple 生成的私密中继地址。Apple 通知停止转发时,我们记录该状态。收到 Apple 账户已删除或 Juple 授权已撤销的通知后,我们删除 Juple 账户及其数据(撤销后又重新登录的情况除外)。
+P4 原有登录方式(旧版应用,即将停用):通过 Microsoft Entra External ID 登录。Juple 服务器保存标识值(租户和用户标识符)、登录电子邮件地址和登录提供方类型。密码由 Microsoft 处理,Juple 不保存。
+P5 保持登录的信息:Juple 在服务器上管理其签发的登录会话和令牌(访问令牌 10 分钟、刷新令牌 60 天、自登录起最长 365 天)。应用将续期信息保存在设备的安全存储中,网页保存在脚本无法读取的 Cookie 中。使用 Apple 登录时,为在删除账户时撤销连接,会加密保存 Apple 刷新令牌。不保存 Google 的令牌。
+P6 保存在设备和浏览器上的信息:应用在设备上保存登录信息和界面设置。网页使用登录 Cookie、语言设置 Cookie(最长一年)、共享链接解锁确认 Cookie,以及主题和界面设置(浏览器存储)。不使用任何外部广告或分析工具。
+P7 链接信息确认:保存链接时,服务器可能访问该地址的公开页面以确认标题和代表图片。YouTube 链接会将地址发送给 YouTube 的公开信息服务确认;Instagram 链接由服务器或您的设备访问 Instagram。预览图片直接从原网站加载到您的设备,因此该网站可能收到连接信息(如 IP 地址)。无法确认的信息不作推测。
+P8 共享与协作:共享合集后,参与者可以看到该合集、其中的链接、标题,以及添加链接者的昵称或 Juple ID 和头像。收到私密链接的人可以申请加入,所有者可看到申请人的昵称或 Juple ID。开启公开合集后,任何知道链接的人都能看到合集名称以及各链接的标题、地址和自动预览;备注、上传的照片和添加者不会公开。可以设置共享密码。
+P9 订阅付款(Google Play 和 Apple App Store):付款由购买的商店处理,Juple 不接收银行卡信息。为确认和恢复订阅,我们处理购买令牌或已签名的交易信息(加密存储)、商品、状态、到期日、商店订单号或交易号等。为防止免费期间被重复适用,我们用仅由 Juple 保管的密钥将登录账户标识(原有登录方式包括登录电子邮件地址)转换为无法还原的值(HMAC),并与期间的开始和结束时间、记录创建时间一起保存。该记录不保存电子邮件地址本身。运营人员发放免费会员时,保存发放记录。
+P10 服务使用记录:为使用统计和改进服务,按账户记录使用日期(UTC 及韩国时间)、平台(Android、iOS 或网页)、应用构建号,以及当天首次和最后一次使用时间。该记录不保存 IP 地址、完整 User-Agent、位置信息或设备唯一标识。
+P11 运行日志与诊断信息:为稳定性、安全和故障处理,我们处理包含请求结果、错误、内部标识等的日志。为阻止过量请求,临时处理连接的 IP 地址。日志不记录密码或支付令牌。{TBC}(托管平台的访问记录是否保存 IP)
+P12 运营与支持记录:保存运营人员的处置记录和查看个人信息的记录(运营人员、操作类型、对象的内部编号、时间)、警告与处置通知(包括相关链接的标题、预览地址和合集名称),以及账户内容迁移和账户删除申请的处理记录。不记录搜索词、密码和认证信息。
+P13 运营人员的会员支持与账户管理(包括确认登录电子邮件地址),以及应用户请求迁移或删除内容
+P14 Google(Google 登录):身份验证。Juple 从 Google 接收账户标识和已验证的电子邮件地址。
+P15 Apple(通过 Apple 登录):身份验证以及删除账户时撤销连接。Juple 从 Apple 接收账户标识、电子邮件地址(含私密中继地址)和刷新令牌。
+P16 Microsoft(Microsoft Entra External ID,原有登录方式·即将停用):注册、登录和身份验证。处理电子邮件地址、密码和登录标识。申请删除账户时,一并删除该登录账户。
+P17 Google(YouTube):确认 YouTube 链接的标题和图片(发送链接地址)
+P18 Google(Gmail):处理邮件咨询(发件人的电子邮件地址和咨询内容)
+P19 Microsoft(Azure):服务器、数据库、文件存储和运行日志的托管(韩国中部区域)。数据库备份复制到韩国境内的另一区域。
+P20 3-1. 个人信息的境外传输
+P21 下列企业可能在境外处理信息。传输国家、传输依据、各企业的保存期限和拒绝方式为{TBC}。
+P22 Google LLC:Google 登录(账户标识·邮箱)、Android 推送(推送令牌·通知内容)、Google Play 付款(购买信息)、YouTube 链接确认(链接地址)、邮件咨询(邮箱·内容)。使用服务时通过网络发送。{TBC}
+P23 Apple Inc.:Apple 登录(账户标识·邮箱)、iOS 推送(设备令牌·通知内容)、App Store 付款(交易信息)。使用服务时通过网络发送。{TBC}
+P24 Microsoft:原有登录方式(邮箱·密码·标识)。租户国家设置为韩国,但登录数据的实际存储位置为{TBC}
+P25 在用户保留账户期间保存上述信息,用户自行删除链接、合集、照片或评论时删除相应信息。部分信息在下列期限内保存后自动删除。清理任务定期运行,因此实际删除发生在期限届满后的下一次运行时。
+P26 数据库备份:最长 7 天(已删除的信息在此期间可能仍留在备份中)
+P27 登录会话、令牌和登录过程信息:到期 1 天后清理
+P28 Apple 账户通知处理记录:90 天
+P29 撤销失败的 Apple 刷新令牌:重试 30 天后删除令牌,记录保存 90 天
+P30 通知发送处理记录:处理后 7 天
+P31 订阅购买记录:加密的购买值在订阅结束后 180 天删除,购买识别哈希值、订单号或交易号、状态和日期等最少信息在订阅结束后最长 5 年内删除。
+P32 依法保存的记录:会员注销后,下列记录与其他会员信息分开,按以下期限保存,且不用于保存目的以外的用途。根据《电子商务消费者保护法》,合同或撤回要约等记录 5 年,货款支付及商品等供应记录 5 年,消费者投诉或纠纷处理记录 3 年,标示和广告记录 6 个月。{TBC}(适用范围)
+P33 分开保存的项目:Juple ID、同意的条款版本和时间、购买记录编号和商店订单号或交易号、投诉·纠纷咨询的内容、答复和日期、因纠纷被保留的举报内容。不转移设备信息和电子邮件地址。
+P34 一般客户咨询:答复后 1 年 {APPROVAL}
+P35 尚未分类的咨询：注销账户时尚未确认是否属于投诉或纠纷的咨询，仅将其内容、答复和日期分开保存，确认之前不会自动删除。确认后，一般咨询立即删除，投诉和纠纷保存 3 年。 {APPROVAL}
+P36 举报及使用限制记录:处理后 3 年 {APPROVAL}
+P37 内容迁移记录和账户删除申请处理记录:处理后 3 年 {APPROVAL}
+P38 运营人员工作及个人信息访问记录:2 年 {APPROVAL}
+P39 纠纷进行中或依法负有保存义务的记录,在该事由结束前不删除。
+P40 通过邮件收到的咨询:处理后 1 年,投诉和纠纷 3 年 {APPROVAL}
+P41 您可以在应用中自行删除账户(参见账户删除指南)。删除后,登录信息和电子邮件地址、登录会话、个人资料、链接、合集、照片、好友、通知、咨询、服务使用记录等将被删除。法律要求保存的记录按下述方式另行保留。如果他人回复了您的评论,仅保留去除内容和作者信息的空位。下列信息可能在与账户分离的状态下按上述期限保留。
+P42 依法分开保存的合同·支付及投诉·纠纷记录
+P43 运营人员工作及个人信息访问记录(内部编号)
+P44 删除账户不会删除您的 Google 账户或 Apple 账户。使用 Apple 登录时,我们会请求 Apple 撤销与 Juple 的连接。
+P45 使用原有登录方式的账户,会一并删除 Microsoft Entra External ID 登录账户。删除后无法再用该信息登录,但可以重新注册。
+P46 您可以通过编辑资料、删除内容、导出数据、删除账户等,在应用和网页中直接查看、更正和删除信息;其他查阅、更正、删除或停止处理的请求可通过下述联系方式提出。
+P47 传输过程加密,锁定和共享密码以哈希保存,购买令牌和 Apple 刷新令牌加密保存。服务器在每个请求中核实数据所有权。
+A1 最后更新 {DATE}
+A2 登录所用 Google 或 Apple 账户的电子邮件地址(含 Apple 私密中继地址),或原有登录方式的电子邮件地址
+A3 登录所用的电子邮件地址
+A4 登录信息(账户标识、电子邮件地址)和登录会话。Apple 登录会请求 Apple 撤销连接。Google、Apple 账户本身不会被删除。
+A5 原有登录方式的 Microsoft Entra External ID 登录账户:一并进行删除。
+A6 客户中心的咨询与回复(确认为消费者投诉或纠纷的咨询按“删除后保留的信息”另行保存)
+A7 订阅购买记录(与个人资料分离):删除账户不会自动取消 Google Play 或 Apple App Store 订阅。为确认和恢复付款并防止令牌被重复使用,最少信息(购买识别哈希值、商店订单号或交易号、状态、日期、加密的购买值)与账户分离后保留。加密的购买值在订阅结束后 180 天删除,其余信息在结束后最长 5 年内删除。
+A8 防止重复免费期间的记录:仅保留由登录账户标识(原有登录方式包括电子邮件地址)生成的无法还原的值(哈希值)和使用期间。不保留电子邮件地址本身和姓名。期间结束后保存 24 个月。
+A9 运行日志:最长 30 天。数据库备份:最长 7 天。
+A10 举报记录:可能在解除与账户的关联后保留。
+A11 运营人员处置与个人信息访问记录(内部编号):2 年 {APPROVAL}
+A12 依法保存的记录:购买会员者的合同·支付记录保存 5 年,消费者投诉·纠纷记录保存 3 年,与其他信息分开。以 Juple ID 识别,不保留电子邮件地址和设备信息。{TBC}(适用范围)
+A13 尚未分类的咨询：尚未确认是否属于投诉或纠纷的咨询单独保存，确认之前不会自动删除。确认为一般咨询的立即删除。 {APPROVAL}
+A14 运行日志可能包含内部标识,但不包含密码或支付令牌。
+## zh-Hant
+P1 最後更新 {DATE}
+P2 使用 Google 或 Apple 登入:Juple 在其伺服器上儲存提供者核發的帳號識別值、提供者傳來的已驗證電子郵件地址(如有)、註冊時間與最後登入時間。我們不向提供者索取您的姓名與大頭貼;密碼由 Google 或 Apple 處理,Juple 不會取得。電子郵件地址用於帳號畫面顯示,以及營運人員的會員支援與帳號管理。
+P3 若選擇 Apple 的「隱藏我的電子郵件」,我們儲存 Apple 產生的私人轉寄地址。Apple 通知停止轉寄時,我們記錄該狀態。收到 Apple 帳號已刪除或 Juple 授權已撤銷的通知後,我們刪除 Juple 帳號及其資料(撤銷後又重新登入者除外)。
+P4 原有登入方式(舊版應用程式,即將停用):透過 Microsoft Entra External ID 登入。Juple 伺服器儲存識別值(租用戶與使用者識別碼)、登入電子郵件地址與登入提供者類型。密碼由 Microsoft 處理,Juple 不儲存。
+P5 保持登入的資訊:Juple 在伺服器上管理其核發的登入工作階段與權杖(存取權杖 10 分鐘、更新權杖 60 天、自登入起最長 365 天)。應用程式將更新資訊保存在裝置的安全儲存區,網頁保存在指令碼無法讀取的 Cookie 中。使用 Apple 登入時,為於刪除帳號時撤銷連結,會加密儲存 Apple 更新權杖。不儲存 Google 的權杖。
+P6 儲存在裝置與瀏覽器上的資訊:應用程式在裝置上儲存登入資訊與畫面設定。網頁使用登入 Cookie、語言設定 Cookie(最長一年)、分享連結解鎖確認 Cookie,以及主題與畫面設定(瀏覽器儲存區)。不使用任何外部廣告或分析工具。
+P7 連結資訊確認:儲存連結時,伺服器可能存取該網址的公開頁面以確認標題與代表圖片。YouTube 連結會將網址傳送給 YouTube 的公開資訊服務確認;Instagram 連結由伺服器或您的裝置存取 Instagram。預覽圖片直接從原網站載入您的裝置,因此該網站可能收到連線資訊(如 IP 位址)。無法確認的資訊不作推測。
+P8 分享與協作:分享收藏集後,參與者可以看到該收藏集、其中的連結、標題,以及新增連結者的暱稱或 Juple ID 與大頭貼。收到私人連結的人可以申請加入,擁有者可看到申請人的暱稱或 Juple ID。開啟公開收藏集後,任何知道連結的人都能看到收藏集名稱以及各連結的標題、網址與自動預覽;備忘、上傳的照片與新增者不會公開。可以設定分享密碼。
+P9 訂閱付款(Google Play 與 Apple App Store):付款由購買的商店處理,Juple 不接收信用卡資訊。為確認與恢復訂閱,我們處理購買權杖或已簽署的交易資訊(加密儲存)、商品、狀態、到期日、商店訂單或交易編號等。為防止免費期間被重複適用,我們用僅由 Juple 保管的金鑰將登入帳號識別值(原有登入方式包括登入電子郵件地址)轉換為無法還原的值(HMAC),並與期間的開始與結束時間、紀錄建立時間一起儲存。該紀錄不儲存電子郵件地址本身。營運人員發放免費會員時,儲存發放紀錄。
+P10 服務使用紀錄:為使用統計與改善服務,依帳號記錄使用日期(UTC 及韓國時間)、平台(Android、iOS 或網頁)、應用程式組建編號,以及當天首次與最後一次使用時間。該紀錄不儲存 IP 位址、完整 User-Agent、位置資訊或裝置唯一識別值。
+P11 營運日誌與診斷資訊:為穩定性、安全與故障處理,我們處理包含請求結果、錯誤、內部識別碼等的日誌。為阻止過量請求,暫時處理連線的 IP 位址。日誌不記錄密碼或付款權杖。{TBC}(託管平台的存取紀錄是否保存 IP)
+P12 營運與支援紀錄:儲存營運人員的處置紀錄與檢視個人資料的紀錄(營運人員、作業類型、對象的內部編號、時間)、警告與處置通知(包括相關連結的標題、預覽網址與收藏集名稱),以及帳號內容移轉與帳號刪除申請的處理紀錄。不記錄搜尋字詞、密碼與驗證資訊。
+P13 營運人員的會員支援與帳號管理(包括確認登入電子郵件地址),以及依使用者要求移轉或刪除內容
+P14 Google(Google 登入):身分驗證。Juple 從 Google 接收帳號識別值與已驗證的電子郵件地址。
+P15 Apple(使用 Apple 登入):身分驗證以及刪除帳號時撤銷連結。Juple 從 Apple 接收帳號識別值、電子郵件地址(含私人轉寄地址)與更新權杖。
+P16 Microsoft(Microsoft Entra External ID,原有登入方式·即將停用):註冊、登入與身分驗證。處理電子郵件地址、密碼與登入識別碼。申請刪除帳號時,一併刪除該登入帳號。
+P17 Google(YouTube):確認 YouTube 連結的標題與圖片(傳送連結網址)
+P18 Google(Gmail):處理電子郵件詢問(寄件人的電子郵件地址與內容)
+P19 Microsoft(Azure):伺服器、資料庫、檔案儲存與營運日誌的託管(韓國中部區域)。資料庫備份複製到韓國境內的另一區域。
+P20 3-1. 個人資料的境外傳輸
+P21 下列業者可能在境外處理資訊。傳輸國家、傳輸依據、各業者的保存期間與拒絕方式為{TBC}。
+P22 Google LLC:Google 登入(帳號識別值·電子郵件)、Android 推播(推播權杖·通知內容)、Google Play 付款(購買資訊)、YouTube 連結確認(連結網址)、電子郵件詢問(電子郵件·內容)。使用服務時透過網路傳送。{TBC}
+P23 Apple Inc.:Apple 登入(帳號識別值·電子郵件)、iOS 推播(裝置權杖·通知內容)、App Store 付款(交易資訊)。使用服務時透過網路傳送。{TBC}
+P24 Microsoft:原有登入方式(電子郵件·密碼·識別碼)。租用戶國家設定為韓國,但登入資料的實際儲存位置為{TBC}
+P25 在使用者保留帳號期間保存上述資訊,使用者自行刪除連結、收藏集、照片或留言時刪除相應資訊。部分資訊在下列期間內保存後自動刪除。清理作業定期執行,因此實際刪除於期間屆滿後的下一次執行時進行。
+P26 資料庫備份:最長 7 天(已刪除的資訊在此期間可能仍留在備份中)
+P27 登入工作階段、權杖與登入過程資訊:到期 1 天後清理
+P28 Apple 帳號通知處理紀錄:90 天
+P29 撤銷失敗的 Apple 更新權杖:重試 30 天後刪除權杖,紀錄保存 90 天
+P30 通知傳送處理紀錄:處理後 7 天
+P31 訂閱購買紀錄:加密的購買值在訂閱結束後 180 天刪除,購買識別雜湊值、訂單或交易編號、狀態與日期等最少資訊在訂閱結束後最長 5 年內刪除。
+P32 依法保存的紀錄:會員退出後,下列紀錄與其他會員資訊分開,依以下期間保存,且不用於保存目的以外的用途。依《電子商務消費者保護法》,契約或撤回要約等紀錄 5 年,價款支付及商品等供應紀錄 5 年,消費者申訴或爭議處理紀錄 3 年,標示及廣告紀錄 6 個月。{TBC}(適用範圍)
+P33 分開保存的項目:Juple ID、同意的條款版本與時間、購買紀錄編號與商店訂單或交易編號、申訴·爭議詢問的內容、回覆與日期、因爭議而保留的檢舉內容。不移轉裝置資訊與電子郵件地址。
+P34 一般客戶詢問:回覆後 1 年 {APPROVAL}
+P35 尚未分類的詢問：刪除帳號時尚未確認是否屬於申訴或爭議的詢問，僅將其內容、回覆與日期分開保存，確認之前不會自動刪除。確認後，一般詢問立即刪除，申訴與爭議保存 3 年。 {APPROVAL}
+P36 檢舉及使用限制紀錄:處理後 3 年 {APPROVAL}
+P37 內容移轉紀錄與帳號刪除申請處理紀錄:處理後 3 年 {APPROVAL}
+P38 營運人員作業及個人資料存取紀錄:2 年 {APPROVAL}
+P39 爭議進行中或依法負有保存義務的紀錄,在該事由結束前不刪除。
+P40 以電子郵件收到的詢問:處理後 1 年,申訴與爭議 3 年 {APPROVAL}
+P41 您可以在應用程式中自行刪除帳號(參見帳號刪除指南)。刪除後,登入資訊與電子郵件地址、登入工作階段、個人檔案、連結、收藏集、照片、好友、通知、詢問、服務使用紀錄等將被刪除。法律要求保存的紀錄依下述方式另行保留。若他人回覆了您的留言,僅保留去除內容與作者資訊的空位。下列資訊可能在與帳號分離的狀態下依上述期間保留。
+P42 依法分開保存的契約·付款及申訴·爭議紀錄
+P43 營運人員作業及個人資料存取紀錄(內部編號)
+P44 刪除帳號不會刪除您的 Google 帳號或 Apple 帳號。使用 Apple 登入時,我們會要求 Apple 撤銷與 Juple 的連結。
+P45 使用原有登入方式的帳號,會一併刪除 Microsoft Entra External ID 登入帳號。刪除後無法再以該資訊登入,但可以重新註冊。
+P46 您可以透過編輯個人檔案、刪除內容、匯出資料、刪除帳號等,在應用程式與網頁中直接查看、更正與刪除資訊;其他查閱、更正、刪除或停止處理的請求可透過下述聯絡方式提出。
+P47 傳輸過程加密,鎖定與分享密碼以雜湊儲存,購買權杖與 Apple 更新權杖加密儲存。伺服器在每個請求中確認資料所有權。
+A1 最後更新 {DATE}
+A2 登入所用 Google 或 Apple 帳號的電子郵件地址(含 Apple 私人轉寄地址),或原有登入方式的電子郵件地址
+A3 登入所用的電子郵件地址
+A4 登入資訊(帳號識別值、電子郵件地址)與登入工作階段。Apple 登入會要求 Apple 撤銷連結。Google、Apple 帳號本身不會被刪除。
+A5 原有登入方式的 Microsoft Entra External ID 登入帳號:一併進行刪除。
+A6 客戶中心的詢問與回覆(確認為消費者申訴或爭議的詢問依「刪除後保留的資訊」另行保存)
+A7 訂閱購買紀錄(與個人檔案分離):刪除帳號不會自動取消 Google Play 或 Apple App Store 訂閱。為確認與恢復付款並防止權杖被重複使用,最少資訊(購買識別雜湊值、商店訂單或交易編號、狀態、日期、加密的購買值)與帳號分離後保留。加密的購買值在訂閱結束後 180 天刪除,其餘資訊在結束後最長 5 年內刪除。
+A8 防止重複免費期間的紀錄:僅保留由登入帳號識別值(原有登入方式包括電子郵件地址)產生的無法還原的值(雜湊值)與使用期間。不保留電子郵件地址本身與姓名。期間結束後保存 24 個月。
+A9 營運日誌:最長 30 天。資料庫備份:最長 7 天。
+A10 檢舉紀錄:可能在解除與帳號的連結後保留。
+A11 營運人員處置與個人資料存取紀錄(內部編號):2 年 {APPROVAL}
+A12 依法保存的紀錄:購買會員者的契約·付款紀錄保存 5 年,消費者申訴·爭議紀錄保存 3 年,與其他資訊分開。以 Juple ID 識別,不保留電子郵件地址與裝置資訊。{TBC}(適用範圍)
+A13 尚未分類的詢問：尚未確認是否屬於申訴或爭議的詢問另行保存，確認之前不會自動刪除。確認為一般詢問者立即刪除。 {APPROVAL}
+A14 營運日誌可能包含內部識別碼,但不包含密碼或付款權杖。

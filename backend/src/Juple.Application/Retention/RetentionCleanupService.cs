@@ -1,4 +1,5 @@
 using Juple.Application.Images;
+using Juple.Domain.Retention;
 
 namespace Juple.Application.Retention;
 
@@ -72,7 +73,33 @@ public sealed class RetentionCleanupService(
             return purged.Count;
         }, cancellationToken));
 
-        return new RetentionCleanupResult(results);
+        if (options.OperationalPurgeEnabled)
+        {
+            results.Add(await RunCategoryAsync("processedInquiries", batch =>
+                store.DeleteProcessedInquiriesAsync(now.AddYears(-options.GeneralInquiryYears), now.AddYears(-LegalRecord.ComplaintYears), batch, cancellationToken), cancellationToken));
+            results.Add(await RunCategoryAsync("closedReports", batch =>
+                store.DeleteClosedReportsAsync(now.AddYears(-options.ReportYears), batch, cancellationToken), cancellationToken));
+            results.Add(await RunCategoryAsync("contentTransfers", batch =>
+                store.DeleteContentTransfersAsync(now.AddYears(-options.ContentTransferYears), batch, cancellationToken), cancellationToken));
+            results.Add(await RunCategoryAsync("deletionRecords", batch =>
+                store.DeleteDeletionRequestRecordsAsync(now.AddYears(-options.DeletionRecordYears), batch, cancellationToken), cancellationToken));
+            results.Add(await RunCategoryAsync("adminAuditLogs", batch =>
+                store.DeleteAdminAuditLogsAsync(now.AddYears(-options.AdminAuditYears), batch, cancellationToken), cancellationToken));
+            results.Add(await RunCategoryAsync("legalRecords", batch =>
+                store.DeleteExpiredLegalRecordsAsync(now, batch, cancellationToken), cancellationToken));
+        }
+
+        var result = new RetentionCleanupResult(results);
+        try
+        {
+            await store.RecordRunAsync(now, options.OperationalPurgeEnabled, result.TotalPurged, result.HasFailures, cancellationToken);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            // The pass is done; a missing run record must not report it as failed.
+        }
+
+        return result;
     }
 
     private async Task<RetentionCategoryResult> RunCategoryAsync(string category, Func<int, Task<int>> purgeBatch, CancellationToken cancellationToken)

@@ -1,0 +1,124 @@
+## th
+P1 อัปเดตล่าสุด {DATE}
+P2 เข้าสู่ระบบด้วย Google หรือ Apple: Juple เก็บตัวระบุบัญชีที่ผู้ให้บริการออกให้ อีเมลที่ยืนยันแล้ว (หากผู้ให้บริการส่งมา) เวลาสมัครและเวลาเข้าสู่ระบบล่าสุดไว้บนเซิร์ฟเวอร์ เราไม่ขอชื่อหรือรูปโปรไฟล์ รหัสผ่านประมวลผลโดย Google หรือ Apple และ Juple ไม่ได้รับ อีเมลใช้แสดงในหน้าบัญชีและให้ผู้ดูแลใช้ช่วยเหลือสมาชิกและจัดการบัญชี
+P3 หากเลือก “ซ่อนอีเมลของฉัน” ของ Apple เราจะเก็บที่อยู่ส่งต่อส่วนตัวที่ Apple สร้าง หาก Apple แจ้งว่าหยุดส่งต่อ เราจะบันทึกสถานะ หากได้รับแจ้งว่าบัญชี Apple ถูกลบหรือสิทธิ์ของ Juple ถูกเพิกถอน เราจะลบบัญชี Juple และข้อมูล (ยกเว้นกรณีเพิกถอนแล้วคุณเข้าสู่ระบบอีกครั้ง)
+P4 การเข้าสู่ระบบแบบเดิม (แอปเวอร์ชันเก่า จะยุติ): เข้าสู่ระบบผ่าน Microsoft Entra External ID เซิร์ฟเวอร์ Juple เก็บตัวระบุ (ผู้เช่าและผู้ใช้) อีเมลเข้าสู่ระบบ และประเภทผู้ให้บริการ รหัสผ่านประมวลผลโดย Microsoft และ Juple ไม่เก็บ
+P5 การคงสถานะเข้าสู่ระบบ: Juple จัดการเซสชันและโทเค็นที่ออกให้บนเซิร์ฟเวอร์ (โทเค็นเข้าถึง 10 นาที โทเค็นรีเฟรช 60 วัน สูงสุด 365 วันหลังเข้าสู่ระบบ) แอปเก็บข้อมูลต่ออายุในที่เก็บที่ปลอดภัยของอุปกรณ์ เว็บเก็บในคุกกี้ที่สคริปต์อ่านไม่ได้ สำหรับ Apple จะเก็บโทเค็นรีเฟรชของ Apple แบบเข้ารหัสเพื่อเพิกถอนเมื่อลบบัญชี ไม่เก็บโทเค็นของ Google
+P6 ข้อมูลที่เก็บบนอุปกรณ์และเบราว์เซอร์: แอปเก็บข้อมูลเข้าสู่ระบบและการตั้งค่าหน้าจอ เว็บใช้คุกกี้เข้าสู่ระบบ คุกกี้ภาษา (ไม่เกินหนึ่งปี) คุกกี้ยืนยันการปลดล็อกลิงก์ที่แชร์ และการตั้งค่าธีมและหน้าจอ (ที่เก็บของเบราว์เซอร์) ไม่ใช้เครื่องมือโฆษณาหรือวิเคราะห์ภายนอก
+P7 การตรวจสอบข้อมูลลิงก์: เมื่อบันทึกลิงก์ เซิร์ฟเวอร์อาจเปิดหน้าสาธารณะเพื่อตรวจสอบชื่อและรูป ลิงก์ YouTube จะส่งที่อยู่ไปยังบริการข้อมูลสาธารณะของ YouTube ลิงก์ Instagram เซิร์ฟเวอร์หรืออุปกรณ์ของคุณจะเข้าถึง Instagram รูปตัวอย่างโหลดจากเว็บต้นทางโดยตรง เว็บนั้นจึงอาจได้รับข้อมูลการเชื่อมต่อ (เช่น IP) ข้อมูลที่ยืนยันไม่ได้จะไม่คาดเดา
+P8 การแชร์และทำงานร่วมกัน: ในคอลเลกชันที่แชร์ ผู้เข้าร่วมเห็นคอลเลกชัน ลิงก์ ชื่อ และชื่อเล่นหรือ Juple ID กับรูปของผู้เพิ่ม ผู้ที่ได้รับลิงก์ส่วนตัวขอเข้าร่วมได้ และเจ้าของจะเห็นชื่อเล่นหรือ Juple ID เมื่อเปิดคอลเลกชันสาธารณะ ผู้ที่รู้ลิงก์เห็นชื่อคอลเลกชัน ชื่อ ที่อยู่ และตัวอย่างอัตโนมัติของลิงก์ บันทึก รูปที่อัปโหลด และผู้เพิ่มจะไม่เปิดเผย ตั้งรหัสผ่านการแชร์ได้
+P9 การชำระค่าสมาชิก (Google Play และ Apple App Store): สโตร์ที่ซื้อเป็นผู้ดำเนินการชำระเงิน Juple ไม่ได้รับข้อมูลบัตร เพื่อยืนยันและกู้คืน เราประมวลผลโทเค็นซื้อหรือธุรกรรมที่ลงนาม (เข้ารหัส) สินค้า สถานะ วันหมดอายุ หมายเลขคำสั่งซื้อหรือธุรกรรมของสโตร์ ฯลฯ เพื่อกันการใช้ช่วงฟรีซ้ำ เราเก็บค่าที่สร้างจากตัวระบุบัญชี (รวมอีเมลสำหรับแบบเดิม) ด้วยคีย์ลับที่มีเฉพาะ Juple และย้อนกลับไม่ได้ (HMAC) พร้อมเวลาเริ่ม สิ้นสุด และเวลาสร้าง บันทึกนี้ไม่เก็บอีเมลโดยตรง หากผู้ดูแลมอบสมาชิกฟรี จะบันทึกการมอบ
+P10 บันทึกการใช้บริการ: เพื่อสถิติและการปรับปรุง เราบันทึกตามบัญชีถึงวันที่ใช้ (UTC และเวลาเกาหลี) แพลตฟอร์ม (Android, iOS, เว็บ) หมายเลขบิลด์ เวลาใช้ครั้งแรกและครั้งสุดท้ายของวัน ไม่เก็บ IP, User-Agent เต็ม ตำแหน่ง หรือตัวระบุเฉพาะของอุปกรณ์
+P11 บันทึกการดำเนินงานและวินิจฉัย: เพื่อเสถียรภาพ ความปลอดภัย และรับมือเหตุขัดข้อง เราประมวลผลบันทึกผลคำขอ ข้อผิดพลาด ตัวระบุภายใน IP ที่เชื่อมต่อถูกประมวลผลชั่วคราวเพื่อสกัดคำขอมากเกินไป ไม่บันทึกรหัสผ่านหรือโทเค็นชำระเงิน {TBC} (บันทึกการเข้าถึงของแพลตฟอร์มโฮสต์เก็บ IP หรือไม่)
+P12 บันทึกการดูแลและช่วยเหลือ: การดำเนินการของผู้ดูแลและการเปิดดูข้อมูลส่วนบุคคล (ผู้ดูแล ประเภท หมายเลขภายในของเจ้าของข้อมูล เวลา) คำเตือนและประกาศ (รวมชื่อและที่อยู่ตัวอย่างของลิงก์ และชื่อคอลเลกชัน) การโอนเนื้อหาและคำขอลบบัญชี ไม่บันทึกคำค้น รหัสผ่าน หรือข้อมูลยืนยันตัวตน
+P13 การช่วยเหลือสมาชิกและจัดการบัญชีโดยผู้ดูแล (รวมการตรวจสอบอีเมลเข้าสู่ระบบ) การโอนหรือลบเนื้อหาตามคำขอของผู้ใช้
+P14 Google (เข้าสู่ระบบด้วย Google): ยืนยันตัวตน Juple ได้รับตัวระบุบัญชีและอีเมลที่ยืนยันแล้วจาก Google
+P15 Apple (ลงชื่อเข้าด้วย Apple): ยืนยันตัวตนและเพิกถอนเมื่อลบบัญชี Juple ได้รับตัวระบุ อีเมล (รวมที่อยู่ส่วนตัว) และโทเค็นรีเฟรชจาก Apple
+P16 Microsoft (Microsoft Entra External ID แบบเดิม จะยุติ): สมัคร เข้าสู่ระบบ ยืนยันตัวตน ประมวลผลอีเมล รหัสผ่าน ตัวระบุ เมื่อขอลบบัญชีจะลบบัญชีเข้าสู่ระบบนั้นด้วย
+P17 Google (YouTube): ตรวจสอบชื่อและรูปของลิงก์ YouTube (ส่งที่อยู่ลิงก์)
+P18 Google (Gmail): ดำเนินการคำถามทางอีเมล (อีเมลผู้ส่งและเนื้อหา)
+P19 Microsoft (Azure): โฮสต์เซิร์ฟเวอร์ ฐานข้อมูล ที่เก็บไฟล์ และบันทึก (ภูมิภาค Korea Central) ข้อมูลสำรองถูกจำลองไปยังอีกภูมิภาคภายในเกาหลีใต้
+P20 3-1. การโอนข้อมูลส่วนบุคคลไปต่างประเทศ
+P21 บริษัทต่อไปนี้อาจประมวลผลข้อมูลนอกเกาหลี ประเทศปลายทาง ฐานทางกฎหมาย ระยะเวลาเก็บของแต่ละบริษัท และวิธีปฏิเสธ: {TBC}
+P22 Google LLC: เข้าสู่ระบบ Google (ตัวระบุ อีเมล) การแจ้งเตือน Android (โทเค็น เนื้อหา) การชำระเงิน Google Play (ข้อมูลการซื้อ) ตรวจสอบ YouTube (ที่อยู่) คำถามทางอีเมล (อีเมล เนื้อหา) ส่งผ่านเครือข่ายเมื่อใช้บริการ {TBC}
+P23 Apple Inc.: เข้าสู่ระบบ Apple (ตัวระบุ อีเมล) การแจ้งเตือน iOS (โทเค็นอุปกรณ์ เนื้อหา) การชำระเงิน App Store (ข้อมูลธุรกรรม) ส่งผ่านเครือข่ายเมื่อใช้บริการ {TBC}
+P24 Microsoft: การเข้าสู่ระบบแบบเดิม (อีเมล รหัสผ่าน ตัวระบุ) การตั้งค่าประเทศของผู้เช่าคือเกาหลีใต้ แต่ที่เก็บข้อมูลเข้าสู่ระบบจริง: {TBC}
+P25 เราเก็บข้อมูลข้างต้นตราบที่คุณมีบัญชี เมื่อคุณลบลิงก์ คอลเลกชัน รูป หรือความคิดเห็นเอง ข้อมูลนั้นจะถูกลบ บางส่วนเก็บตามระยะเวลาด้านล่างแล้วลบอัตโนมัติ การล้างข้อมูลทำเป็นรอบ การลบจึงเกิดในรอบถัดไปหลังครบกำหนด
+P26 ข้อมูลสำรองฐานข้อมูล: ไม่เกิน 7 วัน (ข้อมูลที่ลบแล้วอาจยังอยู่ในช่วงนี้)
+P27 เซสชัน โทเค็น และข้อมูลขั้นตอนเข้าสู่ระบบ: ล้างหลังหมดอายุ 1 วัน
+P28 บันทึกการประมวลผลการแจ้งบัญชี Apple: 90 วัน
+P29 โทเค็นรีเฟรช Apple ที่เพิกถอนไม่สำเร็จ: ลองใหม่ 30 วันแล้วลบโทเค็น เก็บบันทึก 90 วัน
+P30 บันทึกการส่งการแจ้งเตือน: 7 วันหลังประมวลผล
+P31 บันทึกการซื้อสมาชิก: ค่าที่เข้ารหัสลบใน 180 วันหลังสมาชิกสิ้นสุด ข้อมูลขั้นต่ำ (แฮช หมายเลขคำสั่งซื้อหรือธุรกรรม สถานะ วันที่) ลบภายในไม่เกิน 5 ปีหลังสิ้นสุด
+P32 บันทึกที่กฎหมายกำหนดให้เก็บ: แม้สมาชิกลาออก บันทึกต่อไปนี้จะเก็บแยกตามระยะเวลาและไม่ใช้เพื่อการอื่น ตามกฎหมายคุ้มครองผู้บริโภคในการพาณิชย์อิเล็กทรอนิกส์: สัญญาหรือการเพิกถอน 5 ปี การชำระเงินและการส่งมอบ 5 ปี การร้องเรียนหรือข้อพิพาท 3 ปี ฉลากและโฆษณา 6 เดือน {TBC} (ขอบเขตการใช้)
+P33 รายการที่เก็บแยก: Juple ID เวอร์ชันข้อกำหนดที่ยอมรับและเวลา หมายเลขบันทึกการซื้อและหมายเลขคำสั่งซื้อหรือธุรกรรม เนื้อหา คำตอบ วันที่ของคำร้องเรียนหรือข้อพิพาท และเนื้อหารายงานที่ถูกระงับเพราะข้อพิพาท ไม่ย้ายข้อมูลอุปกรณ์และอีเมล
+P34 คำถามทั่วไป: 1 ปีหลังตอบ {APPROVAL}
+P35 คำถามที่ยังไม่ได้จัดประเภท: หากตอนลบบัญชียังไม่ได้ตรวจว่าคำถามเป็นข้อร้องเรียนหรือข้อพิพาทหรือไม่ จะเก็บแยกเฉพาะเนื้อหา คำตอบ และวันที่ และไม่ลบโดยอัตโนมัติก่อนตรวจ เมื่อตรวจแล้ว คำถามทั่วไปจะถูกลบทันที ข้อร้องเรียนหรือข้อพิพาทเก็บ 3 ปี {APPROVAL}
+P36 รายงานและการจำกัดการใช้: 3 ปีหลังดำเนินการ {APPROVAL}
+P37 บันทึกการโอนเนื้อหาและคำขอลบบัญชี: 3 ปีหลังดำเนินการ {APPROVAL}
+P38 บันทึกงานของผู้ดูแลและการเข้าถึงข้อมูลส่วนบุคคล: 2 ปี {APPROVAL}
+P39 บันทึกที่อยู่ระหว่างข้อพิพาทหรือมีหน้าที่ตามกฎหมายต้องเก็บ จะไม่ถูกลบจนกว่าเหตุนั้นสิ้นสุด
+P40 คำถามที่ได้รับทางอีเมล: 1 ปีหลังดำเนินการ คำร้องเรียนและข้อพิพาท 3 ปี {APPROVAL}
+P41 คุณลบบัญชีในแอปได้เอง (ดูคำแนะนำการลบบัญชี) ข้อมูลเข้าสู่ระบบและอีเมล เซสชัน โปรไฟล์ ลิงก์ คอลเลกชัน รูป เพื่อน การแจ้งเตือน คำถาม บันทึกการใช้ ฯลฯ จะถูกลบ บันทึกที่กฎหมายกำหนดจะคงอยู่แยกตามด้านล่าง หากมีผู้ตอบความคิดเห็นของคุณ จะเหลือเพียงช่องว่าง ข้อมูลต่อไปนี้อาจคงอยู่โดยแยกจากบัญชีตามระยะเวลาข้างต้น
+P42 บันทึกสัญญา การชำระเงิน คำร้องเรียนและข้อพิพาทที่เก็บแยกตามกฎหมาย
+P43 บันทึกงานของผู้ดูแลและการเข้าถึงข้อมูลส่วนบุคคล (หมายเลขภายใน)
+P44 การลบบัญชีไม่ได้ลบบัญชี Google หรือ Apple สำหรับ Apple เราจะขอให้ Apple เพิกถอนการเชื่อมต่อของ Juple
+P45 บัญชีที่ใช้การเข้าสู่ระบบแบบเดิม จะลบบัญชี Microsoft Entra External ID ด้วย หลังจากนั้นเข้าสู่ระบบด้วยข้อมูลนั้นไม่ได้ แต่สมัครใหม่ได้
+P46 คุณดู แก้ไข และลบข้อมูลในแอปและเว็บได้ (แก้โปรไฟล์ ลบเนื้อหา ส่งออกข้อมูล ลบบัญชี) คำขออื่นเรื่องการเข้าถึง แก้ไข ลบ หรือระงับการประมวลผล ทำได้ตามช่องทางติดต่อด้านล่าง
+P47 เข้ารหัสข้อมูลระหว่างส่ง รหัสผ่านล็อกและแชร์เก็บเป็นแฮช โทเค็นซื้อและโทเค็นรีเฟรช Apple เก็บแบบเข้ารหัส เซิร์ฟเวอร์ตรวจสอบความเป็นเจ้าของข้อมูลทุกคำขอ
+A1 อัปเดตล่าสุด {DATE}
+A2 อีเมลของบัญชี Google หรือ Apple ที่ใช้เข้าสู่ระบบ (รวมที่อยู่ส่วนตัวของ Apple) หรืออีเมลของแบบเดิม
+A3 อีเมลที่ใช้เข้าสู่ระบบ
+A4 ข้อมูลเข้าสู่ระบบ (ตัวระบุ อีเมล) และเซสชัน สำหรับ Apple จะขอเพิกถอน ตัวบัญชี Google หรือ Apple ไม่ถูกลบ
+A5 บัญชี Microsoft Entra External ID ของแบบเดิม: ดำเนินการลบด้วย
+A6 คำถามและคำตอบของศูนย์ช่วยเหลือ (ที่ระบุว่าเป็นข้อร้องเรียนหรือข้อพิพาทผู้บริโภคจะเก็บแยกตาม “ข้อมูลที่ยังคงอยู่”)
+A7 บันทึกการซื้อสมาชิก (แยกจากโปรไฟล์): การลบบัญชีไม่ยกเลิกสมาชิกใน Google Play หรือ App Store เพื่อยืนยัน กู้คืนการชำระ และกันใช้โทเค็นซ้ำ จะเหลือข้อมูลขั้นต่ำ (แฮช หมายเลขคำสั่งซื้อหรือธุรกรรม สถานะ วันที่ ค่าเข้ารหัส) ค่าเข้ารหัสลบใน 180 วันหลังสิ้นสุด ส่วนที่เหลือภายในไม่เกิน 5 ปี
+A8 บันทึกกันการใช้ช่วงฟรีซ้ำ: เหลือเพียงค่าที่ย้อนกลับไม่ได้ (แฮช) จากตัวระบุบัญชี (แบบเดิมรวมอีเมล) และช่วงการใช้ ไม่เหลืออีเมลหรือชื่อ เก็บ 24 เดือนหลังสิ้นสุด
+A9 บันทึกการดำเนินงาน: ไม่เกิน 30 วัน ข้อมูลสำรอง: ไม่เกิน 7 วัน
+A10 บันทึกการรายงาน: อาจคงอยู่โดยไม่เชื่อมกับบัญชีของคุณ
+A11 บันทึกมาตรการและการเข้าถึงข้อมูลของผู้ดูแล (หมายเลขภายใน): 2 ปี {APPROVAL}
+A12 บันทึกตามกฎหมาย: สัญญาและการชำระเงินของผู้ซื้อ 5 ปี ข้อร้องเรียนและข้อพิพาท 3 ปี เก็บแยก ระบุด้วย Juple ID ไม่เก็บอีเมลและข้อมูลอุปกรณ์ {TBC} (ขอบเขตการใช้)
+A13 คำถามที่ยังไม่ได้จัดประเภท: คำถามที่ยังไม่ได้ตรวจจะเก็บแยกไว้และไม่ถูกลบโดยอัตโนมัติก่อนตรวจ หากเป็นคำถามทั่วไปจะลบทันที {APPROVAL}
+A14 บันทึกการดำเนินงานอาจมีตัวระบุภายใน แต่ไม่มีรหัสผ่านหรือโทเค็นชำระเงิน
+## id
+P1 Terakhir diperbarui {DATE}
+P2 Masuk dengan Google atau Apple: Juple menyimpan di server pengenal akun dari penyedia, email terverifikasi bila dikirim penyedia, waktu pendaftaran, dan waktu masuk terakhir. Kami tidak meminta nama atau foto; kata sandi diproses Google atau Apple dan tidak diterima Juple. Email ditampilkan di layar akun dan digunakan operator untuk dukungan anggota dan pengelolaan akun.
+P3 Jika memilih “Sembunyikan Email Saya” dari Apple, kami menyimpan alamat penerusan pribadi buatan Apple. Jika Apple memberi tahu penerusan berhenti, kami mencatatnya. Jika menerima pemberitahuan akun Apple dihapus atau akses Juple dicabut, kami menghapus akun Juple dan datanya (kecuali pencabutan yang diikuti masuk kembali).
+P4 Cara masuk lama (versi aplikasi lama, akan diakhiri): masuk melalui Microsoft Entra External ID. Server Juple menyimpan pengenal (tenant dan pengguna), email masuk, dan jenis penyedia. Kata sandi diproses Microsoft dan tidak disimpan Juple.
+P5 Tetap masuk: Juple mengelola di server sesi dan token yang diterbitkannya (token akses 10 menit, token penyegaran 60 hari, paling lama 365 hari sejak masuk). Aplikasi menyimpan data pembaruan di penyimpanan aman perangkat, web di cookie yang tak dapat dibaca skrip. Untuk Apple, token penyegaran Apple disimpan terenkripsi untuk mencabut sambungan saat akun dihapus. Token Google tidak disimpan.
+P6 Informasi di perangkat dan peramban: aplikasi menyimpan data masuk dan pengaturan layar. Web memakai cookie masuk, cookie bahasa (maksimal setahun), cookie konfirmasi buka kunci tautan bersama, serta pengaturan tema dan layar (penyimpanan peramban). Tidak memakai alat iklan atau analitik eksternal.
+P7 Pemeriksaan tautan: saat menyimpan tautan, server dapat membuka halaman publik untuk memeriksa judul dan gambar. Tautan YouTube dikirim ke layanan informasi publik YouTube; tautan Instagram diakses server atau perangkat Anda. Gambar pratinjau dimuat langsung dari situs asal, sehingga situs itu dapat menerima info koneksi (seperti IP). Yang tak dapat dipastikan tidak ditebak.
+P8 Berbagi dan kolaborasi: di koleksi bersama, peserta melihat koleksi, tautan, judul, serta nama panggilan atau Juple ID dan foto penambah. Penerima tautan pribadi dapat meminta bergabung dan pemilik melihat nama panggilan atau Juple ID. Jika koleksi publik aktif, siapa pun yang tahu tautan melihat nama koleksi serta judul, alamat, dan pratinjau otomatis; memo, foto unggahan, dan penambah tidak dipublikasikan. Kata sandi berbagi dapat diatur.
+P9 Pembayaran langganan (Google Play dan Apple App Store): toko tempat membeli memproses pembayaran dan Juple tidak menerima data kartu. Untuk verifikasi dan pemulihan kami memproses token pembelian atau transaksi bertanda tangan (terenkripsi), produk, status, tanggal berakhir, nomor pesanan atau transaksi toko, dan sejenisnya. Agar periode gratis tak diterapkan berulang, kami menyimpan nilai dari pengenal akun (dengan email untuk cara lama) dengan kunci rahasia milik Juple saja dan tak dapat dibalik (HMAC), beserta awal, akhir, dan waktu pembuatan. Catatan ini tidak menyimpan email. Jika operator memberi keanggotaan gratis, pemberian dicatat.
+P10 Catatan penggunaan: untuk statistik dan perbaikan kami mencatat per akun tanggal penggunaan (UTC dan waktu Korea), platform (Android, iOS, web), nomor build, waktu pertama dan terakhir hari itu. Tidak menyimpan IP, User-Agent lengkap, lokasi, atau pengenal unik perangkat.
+P11 Log operasional dan diagnostik: demi stabilitas, keamanan, dan penanganan gangguan kami memproses log hasil permintaan, galat, pengenal internal. IP koneksi diproses sementara untuk menahan permintaan berlebihan. Kata sandi dan token pembayaran tidak dicatat. {TBC} (apakah log akses platform hosting menyimpan IP)
+P12 Catatan operasional dan dukungan: tindakan operator dan penayangan data pribadi (operator, jenis, nomor internal subjek, waktu), peringatan dan pemberitahuan (termasuk judul dan alamat pratinjau tautan serta nama koleksi), transfer konten dan permintaan hapus akun. Kata pencarian, kata sandi, dan data autentikasi tidak dicatat.
+P13 Dukungan anggota dan pengelolaan akun oleh operator (termasuk memeriksa email masuk), transfer atau penghapusan konten atas permintaan pengguna
+P14 Google (masuk dengan Google): verifikasi identitas. Juple menerima dari Google pengenal akun dan email terverifikasi.
+P15 Apple (Masuk dengan Apple): verifikasi identitas dan pencabutan saat akun dihapus. Juple menerima dari Apple pengenal, email (termasuk alamat pribadi), dan token penyegaran.
+P16 Microsoft (Microsoft Entra External ID, cara lama akan diakhiri): daftar, masuk, verifikasi. Memproses email, kata sandi, pengenal. Saat meminta hapus akun, akun masuk tersebut juga dihapus.
+P17 Google (YouTube): memeriksa judul dan gambar tautan YouTube (alamat tautan dikirim)
+P18 Google (Gmail): menangani pertanyaan lewat email (alamat pengirim dan isi)
+P19 Microsoft (Azure): hosting server, basis data, berkas, dan log (wilayah Korea Central). Cadangan basis data direplikasi ke wilayah lain di Korea Selatan.
+P20 3-1. Transfer data pribadi ke luar negeri
+P21 Perusahaan berikut dapat memproses informasi di luar Korea. Negara tujuan, dasar hukum, masa simpan tiap perusahaan, dan cara menolak: {TBC}.
+P22 Google LLC: masuk Google (pengenal, email), push Android (token, isi), pembayaran Google Play (data pembelian), pemeriksaan YouTube (alamat), pertanyaan email (email, isi). Dikirim lewat jaringan saat layanan dipakai. {TBC}
+P23 Apple Inc.: masuk Apple (pengenal, email), push iOS (token perangkat, isi), pembayaran App Store (data transaksi). Dikirim lewat jaringan saat layanan dipakai. {TBC}
+P24 Microsoft: cara masuk lama (email, kata sandi, pengenal). Negara tenant diatur Korea Selatan, tetapi lokasi penyimpanan data masuk sebenarnya: {TBC}
+P25 Kami menyimpan informasi di atas selama Anda memiliki akun; bila Anda menghapus sendiri tautan, koleksi, foto, atau komentar, informasinya dihapus. Sebagian disimpan selama periode berikut lalu dihapus otomatis. Pembersihan berjalan berkala, sehingga penghapusan terjadi pada jalan berikutnya setelah periode lewat.
+P26 Cadangan basis data: maksimal 7 hari (data terhapus bisa masih ada selama itu)
+P27 Sesi, token, dan data proses masuk: dibersihkan sehari setelah kedaluwarsa
+P28 Catatan pemrosesan pemberitahuan akun Apple: 90 hari
+P29 Token penyegaran Apple yang gagal dicabut: dicoba lagi 30 hari lalu token dihapus, catatan 90 hari
+P30 Catatan pengiriman notifikasi: 7 hari setelah diproses
+P31 Catatan pembelian langganan: nilai terenkripsi dihapus 180 hari setelah langganan berakhir; informasi minimum (hash, nomor pesanan atau transaksi, status, tanggal) paling lama 5 tahun setelahnya.
+P32 Catatan yang wajib disimpan menurut hukum: meski anggota keluar, catatan berikut disimpan terpisah selama periode di bawah dan tidak dipakai untuk tujuan lain. Menurut UU Perlindungan Konsumen dalam Perdagangan Elektronik: kontrak atau penarikan 5 tahun, pembayaran dan penyediaan 5 tahun, keluhan atau sengketa 3 tahun, label dan iklan 6 bulan. {TBC} (cakupan penerapan)
+P33 Yang disimpan terpisah: Juple ID, versi Ketentuan yang disetujui dan waktunya, nomor catatan pembelian dan nomor pesanan atau transaksi, isi, jawaban, tanggal pertanyaan keluhan atau sengketa, isi laporan yang ditahan karena sengketa. Data perangkat dan email tidak dipindahkan.
+P34 Pertanyaan umum: 1 tahun setelah dijawab {APPROVAL}
+P35 Pertanyaan yang belum diklasifikasikan: jika saat akun dihapus belum diperiksa apakah suatu pertanyaan merupakan keluhan atau sengketa, hanya isi, jawaban, dan tanggalnya yang disimpan terpisah dan tidak dihapus otomatis sebelum pemeriksaan. Setelah itu, pertanyaan umum langsung dihapus dan keluhan atau sengketa disimpan 3 tahun. {APPROVAL}
+P36 Laporan dan pembatasan: 3 tahun setelah ditangani {APPROVAL}
+P37 Catatan transfer konten dan permintaan hapus akun: 3 tahun setelah ditangani {APPROVAL}
+P38 Catatan pekerjaan operator dan akses data pribadi: 2 tahun {APPROVAL}
+P39 Catatan dalam sengketa berjalan atau yang wajib disimpan menurut hukum tidak dihapus sampai alasannya berakhir.
+P40 Pertanyaan lewat email: 1 tahun setelah ditangani; keluhan dan sengketa 3 tahun {APPROVAL}
+P41 Anda dapat menghapus akun di aplikasi (lihat Panduan penghapusan akun). Data masuk dan email, sesi, profil, tautan, koleksi, foto, teman, notifikasi, pertanyaan, catatan penggunaan, dan lainnya dihapus. Catatan yang diwajibkan hukum tetap disimpan terpisah seperti di bawah. Jika orang lain membalas komentar Anda, hanya tersisa tempat kosong. Informasi berikut dapat tetap ada, terpisah dari akun, selama periode di atas.
+P42 Catatan kontrak, pembayaran, keluhan, dan sengketa yang disimpan terpisah menurut hukum
+P43 Catatan pekerjaan operator dan akses data pribadi (nomor internal)
+P44 Menghapus akun tidak menghapus akun Google atau Apple Anda. Untuk Apple, kami meminta Apple mencabut sambungan Juple.
+P45 Untuk akun cara lama, akun Microsoft Entra External ID juga dihapus. Setelah itu tidak bisa masuk dengannya, tetapi bisa mendaftar lagi.
+P46 Anda dapat melihat, memperbaiki, dan menghapus informasi di aplikasi dan web (ubah profil, hapus konten, ekspor data, hapus akun); permintaan lain terkait akses, koreksi, penghapusan, atau penghentian pemrosesan lewat kontak di bawah.
+P47 Data dienkripsi saat dikirim; kata sandi kunci dan berbagi disimpan sebagai hash; token pembelian dan penyegaran Apple disimpan terenkripsi. Server memeriksa kepemilikan data pada setiap permintaan.
+A1 Terakhir diperbarui {DATE}
+A2 Email akun Google atau Apple yang dipakai masuk (termasuk alamat pribadi Apple) atau email cara lama
+A3 Email yang dipakai untuk masuk
+A4 Data masuk (pengenal, email) dan sesi. Untuk Apple kami meminta pencabutan. Akun Google atau Apple sendiri tidak dihapus.
+A5 Akun Microsoft Entra External ID cara lama: ikut dihapus.
+A6 Pertanyaan dan jawaban Pusat Bantuan (yang dinilai keluhan atau sengketa konsumen disimpan terpisah, lihat “Informasi yang tersisa”)
+A7 Catatan pembelian langganan (terpisah dari profil): menghapus akun tidak membatalkan langganan Google Play atau App Store. Untuk verifikasi, pemulihan, dan mencegah pemakaian ulang token, tersisa informasi minimum (hash, nomor pesanan atau transaksi, status, tanggal, nilai terenkripsi). Nilai terenkripsi dihapus 180 hari setelah berakhir, sisanya paling lama 5 tahun.
+A8 Catatan pencegah periode gratis berulang: hanya nilai tak dapat dibalik (hash) dari pengenal akun (dengan email untuk cara lama) dan periodenya. Email dan nama tidak tersisa. Disimpan 24 bulan setelah periode.
+A9 Log operasional: maksimal 30 hari. Cadangan: maksimal 7 hari.
+A10 Catatan laporan: dapat tersisa tanpa kaitan dengan akun Anda.
+A11 Catatan tindakan dan akses data oleh operator (nomor internal): 2 tahun {APPROVAL}
+A12 Catatan menurut hukum: kontrak dan pembayaran pembeli 5 tahun, keluhan dan sengketa 3 tahun, terpisah. Dikenali dengan Juple ID; email dan data perangkat tidak disimpan. {TBC} (cakupan penerapan)
+A13 Pertanyaan yang belum diklasifikasikan: pertanyaan yang belum diperiksa disimpan terpisah dan tidak dihapus otomatis sebelum pemeriksaan. Jika pertanyaan umum, langsung dihapus. {APPROVAL}
+A14 Log dapat memuat pengenal internal, tetapi tidak kata sandi atau token pembayaran.

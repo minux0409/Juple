@@ -47,7 +47,8 @@ public sealed record GoogleSubscriptionSnapshot(
     string? ObfuscatedAccountId,
     string? LinkedPurchaseToken,
     GoogleCancelSource CancelSource,
-    bool IsTestPurchase);
+    bool IsTestPurchase,
+    string? OrderId = null);
 
 public interface IGooglePlayClient
 {

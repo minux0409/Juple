@@ -1,0 +1,186 @@
+## it
+P1 Ultimo aggiornamento {DATE}
+P2 Accesso con Google o Apple: Juple conserva sul proprio server l’identificativo dell’account rilasciato dal provider, l’email verificata se il provider la invia, l’ora di registrazione e dell’ultimo accesso. Non chiediamo nome né foto; la password è gestita da Google o Apple e Juple non la riceve. L’email è mostrata nella schermata dell’account e usata dagli operatori per assistenza e gestione degli account.
+P3 Se scegli “Nascondi la mia email” di Apple, conserviamo l’indirizzo privato di inoltro creato da Apple. Se Apple segnala l’interruzione dell’inoltro, lo registriamo. Se riceviamo l’avviso che l’account Apple è stato eliminato o che l’accesso di Juple è stato revocato, eliminiamo l’account Juple e i dati (salvo revoca seguita da un nuovo accesso).
+P4 Accesso precedente (versioni vecchie dell’app, da dismettere): si accede tramite Microsoft Entra External ID. Il server Juple conserva gli identificatori (tenant e utente), l’email di accesso e il tipo di provider. Le password sono trattate da Microsoft e Juple non le conserva.
+P5 Accesso mantenuto: Juple gestisce sul server le sessioni e i token che rilascia (token di accesso 10 minuti, di aggiornamento 60 giorni, massimo 365 giorni dall’accesso). L’app tiene i dati di rinnovo nell’archivio sicuro del dispositivo, il web in un cookie non leggibile dagli script. Per Apple, il token di aggiornamento Apple è conservato cifrato per revocare il collegamento all’eliminazione dell’account. I token Google non sono conservati.
+P6 Informazioni sul dispositivo e sul browser: l’app vi salva dati di accesso e impostazioni di visualizzazione. Il web usa un cookie di accesso, uno di lingua (massimo un anno), uno che conferma lo sblocco di un link condiviso e le impostazioni di tema e schermo (archivio del browser). Non si usano strumenti esterni pubblicitari o di analisi.
+P7 Verifica dei link: salvando un link, il server può aprire la pagina pubblica per controllare titolo e immagine. Per i link YouTube l’indirizzo è inviato al servizio informativo pubblico di YouTube; per Instagram accede il server o il tuo dispositivo. Le immagini di anteprima sono caricate direttamente dal sito originale, che può ricevere dati di connessione (come l’indirizzo IP). Ciò che non è confermabile non viene ipotizzato.
+P8 Condivisione e collaborazione: nelle raccolte condivise i partecipanti vedono la raccolta, i link, i titoli e il nickname o Juple ID e la foto di chi ha aggiunto ogni link. Chi riceve un link privato può chiedere di partecipare e il proprietario vede il nickname o Juple ID. Con la raccolta pubblica attiva, chiunque conosca il link vede nome della raccolta e titolo, indirizzo e anteprima automatica di ogni link; note, foto caricate e autore dell’aggiunta non sono pubblici. Puoi impostare una password di condivisione.
+P9 Pagamenti degli abbonamenti (Google Play e Apple App Store): li gestisce lo store di acquisto e Juple non riceve i dati della carta. Per verificare e ripristinare trattiamo token o transazione firmata (cifrati), prodotto, stato, scadenza, numero d’ordine o di transazione dello store e simili. Per evitare la ripetizione del periodo gratuito conserviamo un valore ricavato dall’identificativo dell’account (con l’email per l’accesso precedente) con una chiave segreta custodita solo da Juple e non reversibile (HMAC), con inizio e fine del periodo e ora di creazione. Il registro non contiene l’email. Se un operatore concede un abbonamento gratuito, la concessione è registrata.
+P10 Registri di utilizzo: per statistiche e miglioramento registriamo per account le date di utilizzo (UTC e ora coreana), la piattaforma (Android, iOS o web), il numero di build e la prima e ultima ora d’uso del giorno. Non contengono indirizzo IP, User-Agent completo, posizione o identificativi univoci del dispositivo.
+P11 Log operativi e diagnostici: per stabilità, sicurezza e incidenti trattiamo log con esiti delle richieste, errori e identificativi interni. L’indirizzo IP è trattato temporaneamente per fermare richieste eccessive. Password e token di pagamento non sono registrati. {TBC} (se i log di accesso della piattaforma di hosting conservano l’IP)
+P12 Registri di gestione e assistenza: azioni degli operatori e consultazioni di dati personali (operatore, tipo, identificativo interno dell’interessato, ora), avvertimenti e avvisi (con titolo e indirizzo di anteprima del link e nome della raccolta), trasferimenti di contenuti e richieste di eliminazione. Non si registrano termini di ricerca, password o dati di autenticazione.
+P13 Assistenza ai membri e gestione degli account da parte degli operatori (compresa la verifica dell’email di accesso), trasferimento o eliminazione di contenuti su richiesta dell’utente
+P14 Google (accesso Google): verifica dell’identità. Juple riceve da Google l’identificativo dell’account e l’email verificata.
+P15 Apple (Accedi con Apple): verifica dell’identità e revoca del collegamento all’eliminazione. Juple riceve da Apple identificativo, email (anche privata) e token di aggiornamento.
+P16 Microsoft (Microsoft Entra External ID, accesso precedente da dismettere): registrazione, accesso e verifica. Tratta email, password e identificativo. Alla richiesta di eliminazione si elimina anche quell’account di accesso.
+P17 Google (YouTube): verifica di titolo e immagine dei link YouTube (invio dell’indirizzo)
+P18 Google (Gmail): gestione delle richieste via email (indirizzo del mittente e contenuto)
+P19 Microsoft (Azure): hosting di server, database, file e log (regione Korea Central). I backup del database sono replicati in un’altra regione della Corea del Sud.
+P20 3-1. Trasferimento di dati personali all’estero
+P21 Le società seguenti possono trattare informazioni fuori dalla Corea. Paesi di destinazione, base giuridica, tempi di conservazione di ciascuna e modalità di opposizione: {TBC}.
+P22 Google LLC: accesso Google (identificativo, email), push Android (token, contenuto), pagamento Google Play (dati d’acquisto), verifica YouTube (indirizzo), richieste via email (email, contenuto). Inviati in rete durante l’uso. {TBC}
+P23 Apple Inc.: accesso Apple (identificativo, email), push iOS (token del dispositivo, contenuto), pagamento App Store (dati di transazione). Inviati in rete durante l’uso. {TBC}
+P24 Microsoft: accesso precedente (email, password, identificativi). Il paese impostato del tenant è la Corea del Sud, ma il luogo effettivo di conservazione dei dati di accesso è {TBC}
+P25 Conserviamo le informazioni finché mantieni l’account; se elimini tu stesso link, raccolte, foto o commenti, vengono eliminate. Alcune sono conservate per i periodi seguenti e poi eliminate automaticamente. La pulizia è periodica, quindi l’eliminazione avviene all’esecuzione successiva alla scadenza.
+P26 Backup del database: massimo 7 giorni (i dati eliminati possono restarvi in tale periodo)
+P27 Sessioni, token e dati della procedura di accesso: rimossi un giorno dopo la scadenza
+P28 Avvisi di account Apple elaborati: 90 giorni
+P29 Token Apple con revoca non riuscita: nuovi tentativi per 30 giorni, poi eliminazione del token; registro 90 giorni
+P30 Registri di invio delle notifiche: 7 giorni dopo l’elaborazione
+P31 Acquisti di abbonamenti: il valore cifrato è eliminato 180 giorni dopo la fine dell’abbonamento; le informazioni minime (hash identificativo, numero d’ordine o transazione, stato, date) entro 5 anni dalla fine.
+P32 Registri da conservare per legge: anche dopo l’uscita del membro, i seguenti sono conservati separatamente per i periodi indicati e non usati per altri fini. Ai sensi della legge sulla tutela dei consumatori nel commercio elettronico: contratti o recesso 5 anni, pagamenti e forniture 5 anni, reclami o controversie 3 anni, etichettatura e pubblicità 6 mesi. {TBC} (ambito di applicazione)
+P33 Dati conservati separatamente: Juple ID, versione dei Termini accettata e ora, numeri degli acquisti e numeri d’ordine o transazione dello store, contenuto, risposta e date di reclami o controversie, contenuto delle segnalazioni bloccate per controversia. Dati del dispositivo ed email non vengono trasferiti.
+P34 Richieste generali: 1 anno dalla risposta {APPROVAL}
+P35 Richieste non ancora classificate: se all’eliminazione dell’account non è ancora stato verificato che una richiesta sia un reclamo o una controversia, se ne conservano separatamente solo contenuto, risposta e date, senza eliminazione automatica prima della verifica. Dopo, la richiesta generale è eliminata subito e il reclamo o la controversia è conservato 3 anni. {APPROVAL}
+P36 Segnalazioni e limitazioni d’uso: 3 anni dalla gestione {APPROVAL}
+P37 Trasferimenti di contenuti e richieste di eliminazione: 3 anni dalla gestione {APPROVAL}
+P38 Registri del lavoro degli operatori e degli accessi ai dati personali: 2 anni {APPROVAL}
+P39 I registri di controversie in corso o soggetti a obbligo legale di conservazione non sono eliminati finché il motivo non cessa.
+P40 Richieste ricevute via email: 1 anno dalla gestione; reclami e controversie 3 anni {APPROVAL}
+P41 Puoi eliminare l’account nell’app (vedi la Guida all’eliminazione). Vengono eliminati dati di accesso ed email, sessioni, profilo, link, raccolte, foto, amici, notifiche, richieste, registri di utilizzo ecc. I registri da conservare per legge restano separatamente come indicato sotto. Se altri hanno risposto a un tuo commento, resta solo un segnaposto vuoto. Le informazioni seguenti possono restare, separate dall’account, per i periodi indicati.
+P42 Registri di contratto, pagamento, reclami e controversie conservati separatamente per legge
+P43 Registri del lavoro degli operatori e degli accessi ai dati personali (identificativi interni)
+P44 L’eliminazione dell’account non elimina il tuo account Google o Apple. Per Apple chiediamo ad Apple di revocare il collegamento di Juple.
+P45 Per gli account con accesso precedente si elimina anche l’account Microsoft Entra External ID. Dopo non potrai accedervi, ma potrai registrarti di nuovo.
+P46 Puoi consultare, correggere ed eliminare i dati in app e sul web (modifica profilo, eliminazione contenuti, esportazione, eliminazione account); altre richieste di accesso, rettifica, cancellazione o sospensione del trattamento si fanno con i contatti indicati sotto.
+P47 I dati sono cifrati in transito; le password di blocco e condivisione sono salvate come hash; i token di acquisto e di aggiornamento Apple cifrati. Il server verifica la proprietà dei dati a ogni richiesta.
+A1 Ultimo aggiornamento {DATE}
+A2 L’email dell’account Google o Apple usato (anche indirizzo privato Apple) o quella dell’accesso precedente
+A3 L’email con cui hai effettuato l’accesso
+A4 Dati di accesso (identificativo, email) e sessioni. Per Apple chiediamo la revoca. L’account Google o Apple in sé non è eliminato.
+A5 L’account Microsoft Entra External ID dell’accesso precedente: viene eliminato anch’esso.
+A6 Richieste e risposte del Centro assistenza (quelle identificate come reclamo o controversia del consumatore sono conservate separatamente, vedi “Informazioni che restano”)
+A7 Acquisti di abbonamenti (separati dal profilo): eliminare l’account non annulla l’abbonamento Google Play o App Store. Per verificare e ripristinare i pagamenti e impedire il riuso dei token restano informazioni minime (hash identificativo, numero d’ordine o transazione, stato, date, valore cifrato). Il valore cifrato è eliminato 180 giorni dopo la fine, il resto entro 5 anni.
+A8 Registro contro periodi gratuiti ripetuti: restano solo un valore non reversibile (hash) ricavato dall’identificativo (con l’email per l’accesso precedente) e il periodo. Né email né nome. Conservato 24 mesi dalla fine del periodo.
+A9 Log operativi: massimo 30 giorni. Backup: massimo 7 giorni.
+A10 Segnalazioni: possono restare senza collegamento al tuo account.
+A11 Registri di azioni e accessi ai dati degli operatori (identificativi interni): 2 anni {APPROVAL}
+A12 Registri da conservare per legge: contratti e pagamenti di chi ha acquistato 5 anni, reclami e controversie 3 anni, separatamente. Identificazione tramite Juple ID; niente email né dati del dispositivo. {TBC} (ambito di applicazione)
+A13 Richieste non ancora classificate: una richiesta non ancora verificata è conservata separatamente e non è eliminata automaticamente prima della verifica. Se è generale viene eliminata subito. {APPROVAL}
+A14 I log possono contenere identificativi interni, ma non password né token di pagamento.
+## pt-BR
+P1 Última atualização {DATE}
+P2 Login com Google ou Apple: o Juple guarda no servidor o identificador de conta emitido pelo provedor, o e-mail verificado se o provedor o enviar, a hora do cadastro e do último acesso. Não pedimos nome nem foto; a senha é tratada pelo Google ou pela Apple e o Juple não a recebe. O e-mail aparece na tela da conta e é usado por operadores para suporte e gestão de contas.
+P3 Se você escolher “Ocultar meu e-mail” da Apple, guardamos o endereço privado de encaminhamento criado pela Apple. Se a Apple avisar que o encaminhamento parou, registramos esse estado. Se recebermos o aviso de que a conta Apple foi excluída ou o acesso do Juple revogado, excluímos a conta Juple e os dados (salvo revogação seguida de novo login).
+P4 Login anterior (versões antigas do app, a ser encerrado): o acesso é feito pelo Microsoft Entra External ID. O servidor do Juple guarda os identificadores (locatário e usuário), o e-mail de login e o tipo de provedor. As senhas são tratadas pela Microsoft e não são guardadas pelo Juple.
+P5 Permanecer conectado: o Juple gerencia no servidor as sessões e os tokens que emite (token de acesso 10 minutos, de atualização 60 dias, no máximo 365 dias após o login). O app guarda os dados de renovação no armazenamento seguro do aparelho e a web em um cookie que scripts não leem. Com a Apple, o token de atualização é guardado criptografado para revogar a conexão na exclusão da conta. Tokens do Google não são guardados.
+P6 Informações no aparelho e no navegador: o app salva ali dados de login e ajustes de tela. A web usa um cookie de login, um de idioma (até um ano), um que confirma o desbloqueio de um link compartilhado e ajustes de tema e tela (armazenamento do navegador). Não são usadas ferramentas externas de publicidade ou análise.
+P7 Verificação de links: ao salvar um link, o servidor pode acessar a página pública para conferir título e imagem. Em links do YouTube o endereço é enviado ao serviço público de informações do YouTube; no Instagram, o servidor ou seu aparelho acessa o site. As imagens de prévia são carregadas direto do site original, que pode receber dados de conexão (como o IP). O que não pode ser confirmado não é presumido.
+P8 Compartilhamento e colaboração: em coleções compartilhadas os participantes veem a coleção, os links, os títulos e o apelido ou Juple ID e a foto de quem adicionou cada link. Quem recebe um link privado pode pedir para participar e o proprietário vê o apelido ou Juple ID. Com a coleção pública ativada, quem tiver o link vê o nome da coleção e o título, endereço e prévia automática de cada link; notas, fotos enviadas e quem adicionou não são públicos. É possível definir senha de compartilhamento.
+P9 Pagamentos de assinatura (Google Play e Apple App Store): a loja da compra processa o pagamento e o Juple não recebe dados de cartão. Para verificar e restaurar, tratamos o token de compra ou a transação assinada (criptografados), produto, situação, validade, número do pedido ou da transação da loja etc. Para impedir a repetição do período gratuito, guardamos um valor gerado do identificador da conta (com o e-mail no login anterior) com uma chave secreta só do Juple, irreversível (HMAC), com início e fim do período e hora de criação. O registro não guarda o e-mail. Se um operador conceder assinatura gratuita, a concessão é registrada.
+P10 Registros de uso: para estatísticas e melhoria registramos por conta as datas de uso (UTC e horário da Coreia), a plataforma (Android, iOS ou web), o número do build e o primeiro e último horário de uso do dia. Não guardam IP, User-Agent completo, localização nem identificadores únicos do aparelho.
+P11 Logs operacionais e de diagnóstico: por estabilidade, segurança e incidentes tratamos logs com resultados de solicitações, erros e identificadores internos. O IP de conexão é tratado temporariamente para barrar excesso de solicitações. Senhas e tokens de pagamento não são registrados. {TBC} (se os logs de acesso da plataforma de hospedagem guardam o IP)
+P12 Registros de operação e suporte: ações dos operadores e consultas a dados pessoais (operador, tipo, identificador interno da pessoa, horário), advertências e avisos (com título e endereço de prévia do link e nome da coleção), transferências de conteúdo e pedidos de exclusão. Termos de busca, senhas e dados de autenticação não são registrados.
+P13 Suporte a membros e gestão de contas por operadores (incluindo conferir o e-mail de login), transferência ou exclusão de conteúdo a pedido do usuário
+P14 Google (login do Google): verificação de identidade. O Juple recebe do Google o identificador da conta e o e-mail verificado.
+P15 Apple (Iniciar sessão com a Apple): verificação de identidade e revogação na exclusão. O Juple recebe da Apple identificador, e-mail (inclusive privado) e token de atualização.
+P16 Microsoft (Microsoft Entra External ID, login anterior a ser encerrado): cadastro, login e verificação. Trata e-mail, senha e identificador. No pedido de exclusão, essa conta de login também é excluída.
+P17 Google (YouTube): conferência de título e imagem de links do YouTube (envio do endereço)
+P18 Google (Gmail): atendimento de consultas por e-mail (endereço do remetente e conteúdo)
+P19 Microsoft (Azure): hospedagem de servidores, bancos de dados, arquivos e logs (região Korea Central). Os backups do banco são replicados em outra região da Coreia do Sul.
+P20 3-1. Transferência internacional de dados pessoais
+P21 As empresas abaixo podem tratar informações fora da Coreia. Países de destino, base legal, prazos de cada empresa e como recusar: {TBC}.
+P22 Google LLC: login do Google (identificador, e-mail), push do Android (token, conteúdo), pagamento no Google Play (dados da compra), verificação do YouTube (endereço), consultas por e-mail (e-mail, conteúdo). Enviados pela rede no uso do serviço. {TBC}
+P23 Apple Inc.: login da Apple (identificador, e-mail), push do iOS (token do aparelho, conteúdo), pagamento na App Store (dados da transação). Enviados pela rede no uso do serviço. {TBC}
+P24 Microsoft: login anterior (e-mail, senha, identificadores). O país configurado do locatário é a Coreia do Sul, mas o local real de armazenamento dos dados de login é {TBC}
+P25 Guardamos as informações enquanto você mantiver a conta; se você mesmo excluir links, coleções, fotos ou comentários, elas são excluídas. Algumas são guardadas pelos prazos abaixo e depois excluídas automaticamente. A limpeza é periódica, então a exclusão ocorre na execução seguinte ao fim do prazo.
+P26 Backups do banco de dados: até 7 dias (dados excluídos podem permanecer neles nesse período)
+P27 Sessões, tokens e dados do processo de login: limpos um dia após expirarem
+P28 Avisos de conta Apple processados: 90 dias
+P29 Tokens da Apple com revogação falha: novas tentativas por 30 dias, depois o token é excluído; registro por 90 dias
+P30 Registros de envio de notificações: 7 dias após o processamento
+P31 Compras de assinatura: o valor criptografado é excluído 180 dias após o fim da assinatura; as informações mínimas (hash de identificação, número do pedido ou transação, situação, datas), em até 5 anos após o fim.
+P32 Registros guardados por exigência legal: mesmo após a saída do membro, os seguintes ficam separados pelos prazos abaixo e não são usados para outro fim. Pela lei de proteção do consumidor no comércio eletrônico: contratos ou arrependimento 5 anos, pagamentos e fornecimento 5 anos, reclamações ou disputas 3 anos, rotulagem e publicidade 6 meses. {TBC} (âmbito de aplicação)
+P33 Itens guardados à parte: Juple ID, versão dos Termos aceita e horário, números das compras e do pedido ou transação da loja, conteúdo, resposta e datas de reclamações ou disputas, conteúdo de denúncias retidas por disputa. Dados do aparelho e e-mail não são transferidos.
+P34 Consultas gerais: 1 ano após a resposta {APPROVAL}
+P35 Consultas ainda não classificadas: se na exclusão da conta ainda não se verificou se uma consulta é reclamação ou disputa, apenas conteúdo, resposta e datas são guardados à parte, sem exclusão automática antes da verificação. Depois, a consulta geral é excluída de imediato e a reclamação ou disputa é guardada por 3 anos. {APPROVAL}
+P36 Denúncias e restrições de uso: 3 anos após o tratamento {APPROVAL}
+P37 Transferências de conteúdo e pedidos de exclusão: 3 anos após o tratamento {APPROVAL}
+P38 Registros do trabalho de operadores e de acesso a dados pessoais: 2 anos {APPROVAL}
+P39 Registros de disputa em andamento ou com dever legal de guarda não são excluídos até que o motivo termine.
+P40 Consultas recebidas por e-mail: 1 ano após o tratamento; reclamações e disputas 3 anos {APPROVAL}
+P41 Você pode excluir a conta no app (veja o Guia de exclusão). São excluídos dados de login e e-mail, sessões, perfil, links, coleções, fotos, amigos, notificações, consultas, registros de uso etc. Os registros que a lei exige permanecem à parte, como abaixo. Se outros responderam a um comentário seu, fica apenas um espaço vazio. As informações a seguir podem permanecer, separadas da conta, pelos prazos indicados.
+P42 Registros de contrato, pagamento, reclamação e disputa guardados à parte por exigência legal
+P43 Registros do trabalho de operadores e de acesso a dados pessoais (identificadores internos)
+P44 Excluir a conta não exclui sua conta Google ou Apple. Com a Apple, pedimos que a Apple revogue a conexão do Juple.
+P45 Nas contas com login anterior, a conta do Microsoft Entra External ID também é excluída. Depois não será possível entrar com ela, mas é possível se cadastrar de novo.
+P46 Você pode ver, corrigir e excluir seus dados no app e na web (editar perfil, excluir conteúdo, exportar, excluir a conta); outros pedidos de acesso, correção, exclusão ou suspensão do tratamento são feitos pelos contatos abaixo.
+P47 Os dados são criptografados em trânsito; senhas de bloqueio e compartilhamento são guardadas como hash; tokens de compra e de atualização da Apple, criptografados. O servidor confere a propriedade dos dados em cada solicitação.
+A1 Última atualização {DATE}
+A2 O e-mail da conta Google ou Apple usada (inclusive endereço privado da Apple) ou o do login anterior
+A3 O e-mail usado no login
+A4 Dados de login (identificador, e-mail) e sessões. Com a Apple pedimos a revogação. A conta Google ou Apple em si não é excluída.
+A5 A conta do Microsoft Entra External ID do login anterior: também é excluída.
+A6 Consultas e respostas da Central de ajuda (as identificadas como reclamação ou disputa de consumo ficam à parte, ver “Informações que permanecem”)
+A7 Compras de assinatura (separadas do perfil): excluir a conta não cancela a assinatura do Google Play ou da App Store. Para verificar e restaurar pagamentos e impedir reuso de token, ficam informações mínimas (hash de identificação, número do pedido ou transação, situação, datas, valor criptografado). O valor criptografado é excluído 180 dias após o fim e o restante em até 5 anos.
+A8 Registro contra períodos gratuitos repetidos: ficam apenas um valor irreversível (hash) do identificador (com o e-mail no login anterior) e o período. Nem e-mail nem nome. Guardado por 24 meses após o período.
+A9 Logs operacionais: até 30 dias. Backups: até 7 dias.
+A10 Denúncias: podem permanecer sem vínculo com sua conta.
+A11 Registros de ações e acessos a dados pelos operadores (identificadores internos): 2 anos {APPROVAL}
+A12 Registros exigidos por lei: contratos e pagamentos de quem comprou 5 anos, reclamações e disputas 3 anos, à parte. Identificados pelo Juple ID; sem e-mail nem dados do aparelho. {TBC} (âmbito de aplicação)
+A13 Consultas ainda não classificadas: a consulta ainda não verificada é guardada à parte e não é excluída automaticamente antes da verificação. Se for geral, é excluída de imediato. {APPROVAL}
+A14 Os logs podem conter identificadores internos, mas não senhas nem tokens de pagamento.
+## vi
+P1 Cập nhật lần cuối {DATE}
+P2 Đăng nhập bằng Google hoặc Apple: Juple lưu trên máy chủ mã định danh tài khoản do nhà cung cấp cấp, email đã xác minh nếu nhà cung cấp gửi, thời điểm đăng ký và lần đăng nhập cuối. Chúng tôi không yêu cầu tên hay ảnh; mật khẩu do Google hoặc Apple xử lý, Juple không nhận. Email hiển thị ở màn hình tài khoản và được người vận hành dùng để hỗ trợ thành viên và quản lý tài khoản.
+P3 Nếu chọn “Ẩn email của tôi” của Apple, chúng tôi lưu địa chỉ chuyển tiếp riêng do Apple tạo. Khi Apple báo ngừng chuyển tiếp, chúng tôi ghi nhận. Khi nhận thông báo tài khoản Apple đã bị xóa hoặc quyền của Juple bị thu hồi, chúng tôi xóa tài khoản Juple và dữ liệu (trừ trường hợp bạn đăng nhập lại sau khi thu hồi).
+P4 Cách đăng nhập cũ (phiên bản ứng dụng cũ, sẽ ngừng): đăng nhập qua Microsoft Entra External ID. Máy chủ Juple lưu mã định danh (tenant và người dùng), email đăng nhập và loại nhà cung cấp. Mật khẩu do Microsoft xử lý, Juple không lưu.
+P5 Duy trì đăng nhập: Juple quản lý trên máy chủ các phiên và mã thông báo do mình cấp (mã truy cập 10 phút, mã làm mới 60 ngày, tối đa 365 ngày sau đăng nhập). Ứng dụng giữ thông tin gia hạn trong bộ nhớ bảo mật của thiết bị, web giữ trong cookie mà tập lệnh không đọc được. Với Apple, mã làm mới của Apple được lưu mã hóa để thu hồi kết nối khi xóa tài khoản. Không lưu mã của Google.
+P6 Thông tin lưu trên thiết bị và trình duyệt: ứng dụng lưu thông tin đăng nhập và cài đặt màn hình. Web dùng cookie đăng nhập, cookie ngôn ngữ (tối đa một năm), cookie xác nhận đã mở khóa liên kết chia sẻ và cài đặt giao diện (bộ nhớ trình duyệt). Không dùng công cụ quảng cáo hay phân tích bên ngoài.
+P7 Kiểm tra thông tin liên kết: khi lưu liên kết, máy chủ có thể truy cập trang công khai để kiểm tra tiêu đề và ảnh. Với liên kết YouTube, địa chỉ được gửi tới dịch vụ thông tin công khai của YouTube; với Instagram, máy chủ hoặc thiết bị của bạn truy cập. Ảnh xem trước tải trực tiếp từ trang gốc nên trang đó có thể nhận thông tin kết nối (như địa chỉ IP). Thông tin không xác nhận được thì không suy đoán.
+P8 Chia sẻ và cộng tác: trong bộ sưu tập chia sẻ, người tham gia thấy bộ sưu tập, liên kết, tiêu đề, biệt danh hoặc Juple ID và ảnh của người thêm. Người nhận liên kết riêng tư có thể yêu cầu tham gia và chủ sở hữu thấy biệt danh hoặc Juple ID. Khi bật bộ sưu tập công khai, ai biết liên kết đều thấy tên bộ sưu tập và tiêu đề, địa chỉ, bản xem trước tự động; ghi chú, ảnh tải lên và người thêm không công khai. Có thể đặt mật khẩu chia sẻ.
+P9 Thanh toán gói đăng ký (Google Play và Apple App Store): cửa hàng nơi mua xử lý thanh toán, Juple không nhận thông tin thẻ. Để xác nhận và khôi phục, chúng tôi xử lý mã mua hàng hoặc giao dịch đã ký (mã hóa), sản phẩm, trạng thái, ngày hết hạn, số đơn hàng hoặc giao dịch của cửa hàng, v.v. Để tránh áp dụng lặp thời gian miễn phí, lưu giá trị tạo từ mã định danh tài khoản (kèm email với cách đăng nhập cũ) bằng khóa bí mật chỉ Juple giữ, không thể đảo ngược (HMAC), cùng thời điểm bắt đầu, kết thúc và thời điểm tạo. Bản ghi không lưu chính email. Nếu người vận hành cấp gói miễn phí, việc cấp được lưu lại.
+P10 Bản ghi sử dụng: để thống kê và cải thiện, ghi theo tài khoản ngày sử dụng (UTC và giờ Hàn Quốc), nền tảng (Android, iOS, web), số bản dựng, giờ dùng đầu và cuối trong ngày. Không lưu IP, User-Agent đầy đủ, vị trí hay mã định danh duy nhất của thiết bị.
+P11 Nhật ký vận hành và chẩn đoán: vì ổn định, an toàn và xử lý sự cố, chúng tôi xử lý nhật ký gồm kết quả yêu cầu, lỗi, mã nội bộ. IP kết nối được xử lý tạm thời để chặn yêu cầu quá mức. Không ghi mật khẩu hay mã thanh toán. {TBC} (nhật ký truy cập của nền tảng lưu trữ có giữ IP hay không)
+P12 Bản ghi vận hành và hỗ trợ: biện pháp của người vận hành và việc xem dữ liệu cá nhân (người vận hành, loại thao tác, mã nội bộ của đối tượng, thời điểm), cảnh báo và thông báo (kèm tiêu đề, địa chỉ xem trước của liên kết và tên bộ sưu tập), chuyển nội dung và yêu cầu xóa tài khoản. Không ghi từ khóa tìm kiếm, mật khẩu hay thông tin xác thực.
+P13 Hỗ trợ thành viên và quản lý tài khoản của người vận hành (gồm kiểm tra email đăng nhập), chuyển hoặc xóa nội dung theo yêu cầu người dùng
+P14 Google (đăng nhập Google): xác minh danh tính. Juple nhận từ Google mã định danh và email đã xác minh.
+P15 Apple (Đăng nhập bằng Apple): xác minh danh tính và thu hồi kết nối khi xóa tài khoản. Juple nhận từ Apple mã định danh, email (kể cả địa chỉ riêng tư) và mã làm mới.
+P16 Microsoft (Microsoft Entra External ID, cách cũ sẽ ngừng): đăng ký, đăng nhập, xác minh. Xử lý email, mật khẩu, mã định danh. Khi yêu cầu xóa tài khoản, tài khoản đăng nhập đó cũng bị xóa.
+P17 Google (YouTube): kiểm tra tiêu đề và ảnh của liên kết YouTube (gửi địa chỉ)
+P18 Google (Gmail): xử lý yêu cầu qua email (địa chỉ người gửi và nội dung)
+P19 Microsoft (Azure): lưu trữ máy chủ, cơ sở dữ liệu, tệp và nhật ký (khu vực Korea Central). Bản sao lưu được sao chép sang khu vực khác trong Hàn Quốc.
+P20 3-1. Chuyển dữ liệu cá nhân ra nước ngoài
+P21 Các công ty dưới đây có thể xử lý thông tin ngoài Hàn Quốc. Quốc gia đến, căn cứ pháp lý, thời hạn lưu của từng công ty và cách từ chối: {TBC}.
+P22 Google LLC: đăng nhập Google (mã, email), thông báo đẩy Android (mã, nội dung), thanh toán Google Play (thông tin mua), kiểm tra YouTube (địa chỉ), yêu cầu qua email (email, nội dung). Gửi qua mạng khi dùng dịch vụ. {TBC}
+P23 Apple Inc.: đăng nhập Apple (mã, email), thông báo đẩy iOS (mã thiết bị, nội dung), thanh toán App Store (thông tin giao dịch). Gửi qua mạng khi dùng dịch vụ. {TBC}
+P24 Microsoft: cách đăng nhập cũ (email, mật khẩu, mã định danh). Quốc gia cấu hình của tenant là Hàn Quốc, nhưng nơi lưu thực tế dữ liệu đăng nhập: {TBC}
+P25 Chúng tôi lưu thông tin trên khi bạn còn tài khoản; khi bạn tự xóa liên kết, bộ sưu tập, ảnh, bình luận thì thông tin tương ứng bị xóa. Một số được lưu theo thời hạn dưới đây rồi tự động xóa. Việc dọn dẹp chạy định kỳ nên việc xóa diễn ra ở lần chạy sau khi hết hạn.
+P26 Bản sao lưu cơ sở dữ liệu: tối đa 7 ngày (dữ liệu đã xóa có thể còn trong thời gian này)
+P27 Phiên, mã thông báo và dữ liệu quá trình đăng nhập: dọn sau khi hết hạn 1 ngày
+P28 Bản ghi xử lý thông báo tài khoản Apple: 90 ngày
+P29 Mã làm mới Apple thu hồi thất bại: thử lại 30 ngày rồi xóa mã, bản ghi giữ 90 ngày
+P30 Bản ghi gửi thông báo: 7 ngày sau xử lý
+P31 Bản ghi mua gói: giá trị mã hóa bị xóa 180 ngày sau khi gói kết thúc; thông tin tối thiểu (mã băm, số đơn hàng hoặc giao dịch, trạng thái, ngày) bị xóa trong tối đa 5 năm sau đó.
+P32 Bản ghi lưu theo yêu cầu pháp luật: dù thành viên rời đi, các bản ghi sau được lưu tách riêng theo thời hạn và không dùng cho mục đích khác. Theo Luật bảo vệ người tiêu dùng trong thương mại điện tử: hợp đồng hoặc rút lại giao dịch 5 năm, thanh toán và cung cấp 5 năm, khiếu nại hoặc tranh chấp 3 năm, nhãn và quảng cáo 6 tháng. {TBC} (phạm vi áp dụng)
+P33 Mục lưu riêng: Juple ID, phiên bản Điều khoản đã đồng ý và thời điểm, số bản ghi mua và số đơn hàng hoặc giao dịch, nội dung, trả lời, ngày của yêu cầu khiếu nại hoặc tranh chấp, nội dung báo cáo bị giữ do tranh chấp. Không chuyển thông tin thiết bị và email.
+P34 Yêu cầu hỗ trợ thông thường: 1 năm sau khi trả lời {APPROVAL}
+P35 Yêu cầu chưa phân loại: nếu khi xóa tài khoản chưa xác định yêu cầu có phải khiếu nại, tranh chấp hay không, chỉ nội dung, trả lời và ngày được giữ riêng và không bị tự động xóa trước khi xác định. Sau đó, yêu cầu thông thường bị xóa ngay, khiếu nại hoặc tranh chấp được giữ 3 năm. {APPROVAL}
+P36 Báo cáo và hạn chế sử dụng: 3 năm sau xử lý {APPROVAL}
+P37 Bản ghi chuyển nội dung và yêu cầu xóa tài khoản: 3 năm sau xử lý {APPROVAL}
+P38 Bản ghi công việc của người vận hành và truy cập dữ liệu cá nhân: 2 năm {APPROVAL}
+P39 Bản ghi đang tranh chấp hoặc có nghĩa vụ pháp lý phải giữ sẽ không bị xóa cho đến khi lý do đó chấm dứt.
+P40 Yêu cầu nhận qua email: 1 năm sau xử lý; khiếu nại, tranh chấp 3 năm {APPROVAL}
+P41 Bạn có thể tự xóa tài khoản trong ứng dụng (xem Hướng dẫn xóa tài khoản). Khi đó thông tin đăng nhập và email, phiên, hồ sơ, liên kết, bộ sưu tập, ảnh, bạn bè, thông báo, yêu cầu, bản ghi sử dụng… bị xóa. Bản ghi pháp luật yêu cầu được giữ riêng như dưới đây. Nếu người khác đã trả lời bình luận của bạn, chỉ còn chỗ trống. Thông tin sau có thể còn lại, tách khỏi tài khoản, theo thời hạn trên.
+P42 Bản ghi hợp đồng, thanh toán, khiếu nại, tranh chấp được lưu riêng theo pháp luật
+P43 Bản ghi công việc của người vận hành và truy cập dữ liệu (mã nội bộ)
+P44 Xóa tài khoản không xóa tài khoản Google hay Apple. Với Apple, chúng tôi yêu cầu Apple thu hồi kết nối của Juple.
+P45 Với tài khoản dùng cách cũ, tài khoản Microsoft Entra External ID cũng bị xóa. Sau đó không đăng nhập lại được bằng nó nhưng có thể đăng ký mới.
+P46 Bạn có thể xem, sửa, xóa thông tin trên ứng dụng và web (sửa hồ sơ, xóa nội dung, xuất dữ liệu, xóa tài khoản); các yêu cầu khác về truy cập, đính chính, xóa, ngừng xử lý gửi qua cách liên hệ dưới đây.
+P47 Dữ liệu được mã hóa khi truyền; mật khẩu khóa và chia sẻ lưu dạng băm; mã mua hàng và mã làm mới Apple lưu mã hóa. Máy chủ kiểm tra quyền sở hữu dữ liệu ở mọi yêu cầu.
+A1 Cập nhật lần cuối {DATE}
+A2 Email của tài khoản Google hoặc Apple đã dùng (kể cả địa chỉ riêng tư của Apple) hoặc email cách đăng nhập cũ
+A3 Email bạn đã dùng để đăng nhập
+A4 Thông tin đăng nhập (mã định danh, email) và phiên. Với Apple, chúng tôi yêu cầu thu hồi. Tài khoản Google, Apple không bị xóa.
+A5 Tài khoản Microsoft Entra External ID của cách cũ: cũng được xóa.
+A6 Yêu cầu và trả lời của Trung tâm hỗ trợ (yêu cầu được xác định là khiếu nại, tranh chấp tiêu dùng được giữ riêng, xem “Thông tin còn lại”)
+A7 Bản ghi mua gói (tách khỏi hồ sơ): xóa tài khoản không tự hủy gói trên Google Play hay App Store. Để xác nhận, khôi phục thanh toán và ngăn dùng lại mã, giữ thông tin tối thiểu (mã băm, số đơn hàng hoặc giao dịch, trạng thái, ngày, giá trị mã hóa). Giá trị mã hóa bị xóa 180 ngày sau khi gói kết thúc, phần còn lại tối đa 5 năm.
+A8 Bản ghi chống lặp thời gian miễn phí: chỉ còn giá trị không đảo ngược (mã băm) từ mã định danh (kèm email với cách cũ) và thời gian. Không còn email hay tên. Giữ 24 tháng sau khi hết thời gian.
+A9 Nhật ký vận hành: tối đa 30 ngày. Bản sao lưu: tối đa 7 ngày.
+A10 Bản ghi báo cáo: có thể còn lại nhưng không gắn với tài khoản.
+A11 Bản ghi biện pháp và truy cập dữ liệu của người vận hành (mã nội bộ): 2 năm {APPROVAL}
+A12 Bản ghi theo pháp luật: hợp đồng, thanh toán của người mua 5 năm, khiếu nại, tranh chấp 3 năm, lưu riêng. Nhận diện bằng Juple ID; không giữ email và thông tin thiết bị. {TBC} (phạm vi áp dụng)
+A13 Yêu cầu chưa phân loại: yêu cầu chưa được xác định được giữ riêng và không bị tự động xóa trước khi xác định. Nếu là yêu cầu thông thường sẽ xóa ngay. {APPROVAL}
+A14 Nhật ký có thể chứa mã nội bộ nhưng không có mật khẩu hay mã thanh toán.

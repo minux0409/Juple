@@ -303,7 +303,7 @@ public sealed class CollectionCollaborationRollingDeployIntegrationTests : IAsyn
             """));
 
         // 12. No bridge object was ever created (and so none is left behind).
-        Assert.Equal(0, await ScalarAsync<int>("SELECT COUNT(*) AS [Value] FROM sys.triggers"));
+        Assert.Equal(0, await ScalarAsync<int>("SELECT COUNT(*) AS [Value] FROM sys.triggers WHERE [name] <> 'TR_AdminAuditLogs_AppendOnly'"));
 
         // 13. Every effective state is exactly what the users last chose.
         Assert.True(await IsFavoriteForAsync(owner, starredLater));

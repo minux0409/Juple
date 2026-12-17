@@ -398,7 +398,8 @@
     "nickname": "Biệt danh",
     "nicknameNotSet": "Chưa đặt",
     "webBannerTitle": "Juple cũng có phiên bản web",
-    "webBannerBody": "Dễ dàng quản lý liên kết và bộ sưu tập đã lưu trên PC."
+    "webBannerBody": "Dễ dàng quản lý liên kết và bộ sưu tập đã lưu trên PC.",
+    "businessInfo": "Thông tin doanh nghiệp"
   },
   "profile": {
     "edit": "Chỉnh sửa hồ sơ",
@@ -433,12 +434,12 @@
     "passwordResetGuideBody": "Ở màn hình tiếp theo, hãy xác nhận email rồi chọn \"Quên mật khẩu?\" bên dưới ô mật khẩu. Sau khi xác minh email, bạn có thể đặt mật khẩu mới và sẽ được đăng nhập tự động.",
     "passwordResetContinue": "Tiếp tục",
     "deleteTitle": "Xóa tài khoản",
-    "deleteSummary": "Tài khoản và mọi dữ liệu bạn đã lưu sẽ bị xóa vĩnh viễn và không thể khôi phục.",
+    "deleteSummary": "Tài khoản và mọi dữ liệu bạn đã lưu sẽ bị xóa vĩnh viễn và không thể khôi phục. Các bản ghi pháp luật yêu cầu lưu giữ được lưu riêng theo Chính sách quyền riêng tư.",
     "deleteAction": "Xóa tài khoản"
   },
   "deleteAccount": {
     "warningTitle": "Không thể hoàn tác việc xóa tài khoản",
-    "warningIntro": "Gỡ ứng dụng hoặc xóa tài khoản Juple không hủy gói Google Play hay Apple App Store. Hãy hủy trước trong phần quản lý gói đăng ký của cửa hàng đã mua.\n\nTất cả dữ liệu sau sẽ bị xóa vĩnh viễn:",
+    "warningIntro": "Gỡ ứng dụng hoặc xóa tài khoản Juple không hủy gói Google Play hay Apple App Store. Hãy hủy trước trong phần quản lý gói đăng ký của cửa hàng đã mua.\n\nCác bản ghi pháp luật yêu cầu lưu giữ được lưu riêng theo Chính sách quyền riêng tư.\n\nTất cả dữ liệu sau sẽ bị xóa vĩnh viễn:",
     "dataLinks": "Liên kết đã lưu và ghi chú",
     "dataPhotos": "Ảnh đã tải lên (ảnh liên kết, ảnh bộ sưu tập và ảnh hồ sơ)",
     "dataCollections": "Bộ sưu tập của bạn và liên kết chia sẻ công khai",
@@ -1396,11 +1397,11 @@
     },
     "privacy": {
       "itemsTitle": "Thông tin thu thập",
-      "itemsBody": "• Mã định danh đăng nhập (do Microsoft Entra External ID cấp; email và mật khẩu do Microsoft xử lý và không được lưu trên máy chủ của Juple)\n• ID Juple, biệt danh và ảnh đại diện (tùy chọn), ngôn ngữ và múi giờ\n• Liên kết, ghi chú, ảnh, bộ sưu tập, bạn bè, lời mời, bình luận, phản ứng và yêu cầu hỗ trợ bạn nhập\n• Bản ghi đồng ý điều khoản, báo cáo và chặn\n• Nếu bật thông báo đẩy: ID cài đặt ứng dụng và mã thông báo đẩy\n• Nhật ký vận hành dịch vụ\n• Để xác minh, gia hạn và khôi phục gói, chúng tôi xử lý mã mua hàng hoặc giao dịch đã ký được mã hóa, sản phẩm, trạng thái và thời gian. Để ngăn dùng thử lặp lại, lưu hàm băm có khóa của định danh và email đăng nhập đã chuẩn hóa, tách thời gian thử cũ và chính thức.",
+      "itemsBody": "• Mã định danh tài khoản Google hoặc Apple và địa chỉ email đăng nhập (kể cả địa chỉ chuyển tiếp riêng tư của Apple). Chúng tôi không nhận mật khẩu của bạn\n• Nếu dùng cách đăng nhập cũ: mã định danh Microsoft Entra External ID, email đăng nhập và loại nhà cung cấp\n• ID Juple, biệt danh và ảnh đại diện (tùy chọn), ngôn ngữ và múi giờ\n• Liên kết, ghi chú, ảnh, bộ sưu tập, bạn bè, lời mời, bình luận, phản ứng và yêu cầu hỗ trợ bạn nhập\n• Bản ghi đồng ý điều khoản, báo cáo và chặn\n• Nếu bật thông báo đẩy: ID cài đặt ứng dụng và mã thông báo đẩy\n• Nhật ký vận hành và bản ghi sử dụng (ngày giờ sử dụng, nền tảng, số bản dựng ứng dụng)\n• Để xác minh, gia hạn và khôi phục gói, chúng tôi xử lý mã mua hàng hoặc giao dịch đã ký được mã hóa, sản phẩm, trạng thái và thời gian. Số đơn hàng hoặc số giao dịch của cửa hàng cũng được lưu.\n• Hàm băm có khóa của mã định danh đăng nhập (kèm email với cách đăng nhập cũ) và thời gian dùng thử, để ngăn dùng thử lặp lại (tách riêng dùng thử cũ và chính thức)",
       "purposeTitle": "Mục đích sử dụng",
       "purposeBody": "Cung cấp dịch vụ (lưu, sắp xếp, chia sẻ, cộng tác, thông báo), xác minh và bảo mật tài khoản, xử lý báo cáo và giữ an toàn cho dịch vụ, phản hồi yêu cầu và đảm bảo dịch vụ ổn định.",
       "retentionTitle": "Thời gian lưu giữ",
-      "retentionBody": "Được lưu trong thời gian bạn giữ tài khoản; xóa tài khoản sẽ xóa hồ sơ, liên kết, bộ sưu tập, v.v. Một số bản ghi (nhật ký vận hành tối đa 30 ngày, lịch sử thông báo 90 ngày, v.v.) chỉ được lưu trong thời hạn nêu trong Chính sách quyền riêng tư rồi bị xóa.",
+      "retentionBody": "Được lưu khi bạn còn tài khoản. Khi xóa tài khoản, thông tin đăng nhập, hồ sơ, liên kết, bộ sưu tập… sẽ bị xóa. Hồ sơ hợp đồng, thanh toán và tranh chấp mà pháp luật yêu cầu được lưu riêng 3 đến 5 năm, và một số bản ghi (mã băm dùng thử, giao dịch mua, báo cáo, nhật ký 30 ngày, bản sao lưu 7 ngày) còn lại theo thời hạn trong Chính sách quyền riêng tư.",
       "refusalTitle": "Quyền từ chối",
       "refusalBody": "Bạn có thể từ chối. Tuy nhiên mục này cần thiết để cung cấp dịch vụ, nên nếu không đồng ý bạn không thể dùng Juple."
     },
@@ -1569,7 +1570,7 @@
   "dataExport": {
     "title": "Export data",
     "entryTitle": "Export my data",
-    "entryBody": "Download your links, Collections, comments, purchase records, and uploaded photos.",
+    "entryBody": "Tải xuống liên kết, bộ sưu tập, bình luận và ảnh bạn đã tải lên.",
     "entryAction": "Open export",
     "loading": "Loading export details...",
     "rateLimited": "You have requested too many exports today. Try again later.",

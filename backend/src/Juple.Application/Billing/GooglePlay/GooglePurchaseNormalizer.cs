@@ -32,7 +32,11 @@ public static class GooglePurchaseNormalizer
 
     private static readonly TimeSpan MinReconcileInterval = TimeSpan.FromMinutes(5);
 
-    public static NormalizedPurchase Normalize(GoogleSubscriptionSnapshot snapshot, DateTimeOffset nowUtc)
+    /// <summary>The state, plus the store's order / transaction number (what a buyer's receipt names).</summary>
+    public static NormalizedPurchase Normalize(GoogleSubscriptionSnapshot snapshot, DateTimeOffset nowUtc) =>
+        NormalizeState(snapshot, nowUtc) with { OrderReference = snapshot.OrderId };
+
+    private static NormalizedPurchase NormalizeState(GoogleSubscriptionSnapshot snapshot, DateTimeOffset nowUtc)
     {
         if (snapshot.PlanType != GooglePlanType.AutoRenewing)
         {

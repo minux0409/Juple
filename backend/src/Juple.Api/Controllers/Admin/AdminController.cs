@@ -40,6 +40,7 @@ public sealed class AdminController(
         AdminResults.RunAsync(this, async () => Ok(await adminService.GetDashboardSummaryAsync(todayStartUtc, cancellationToken)));
 
     /// <summary>Read-only user directory: newest first, keyset cursor; jupleId is an exact Juple ID (no partial search).</summary>
+    [AdminDataAccessAudit("pii.users.viewed", "User")]
     [HttpGet("users")]
     public Task<IActionResult> ListUsersAsync([FromQuery] string? jupleId, [FromQuery] long? cursor, [FromQuery] int? limit, CancellationToken cancellationToken) =>
         AdminResults.RunAsync(this, async () =>
@@ -102,6 +103,7 @@ public sealed class AdminController(
     /// Verified Apple notifications that need a person to look: the authorization was reported gone but could not be confirmed, or
     /// the account is an operator's. Listing and marking checked change nothing about any account. Owner only.
     /// </summary>
+    [AdminDataAccessAudit("pii.apple_reviews.viewed", "ProviderEvent")]
     [HttpGet("apple-reviews")]
     public Task<IActionResult> ListAppleReviewsAsync([FromServices] IAppleReviewStore reviews, CancellationToken cancellationToken) =>
         AdminResults.RunAsync(this, async () => AdminRequestContext.GetRequired(HttpContext).Role != AdminRole.Owner
@@ -121,6 +123,7 @@ public sealed class AdminController(
             return await reviews.ResolveAsync(id, admin.UserId, timeProvider.GetUtcNow(), cancellationToken) ? NoContent() : NotFound();
         });
 
+    [AdminDataAccessAudit("pii.user.link_stats_viewed", "User", TargetRouteKey = "userId")]
     [HttpGet("users/{userId:long}/link-stats")]
     public Task<IActionResult> GetUserLinkStatsAsync(long userId, [FromQuery] string? range, [FromServices] IAdminAnalyticsService analytics, CancellationToken cancellationToken) =>
         AdminResults.RunAsync(this, async () => Ok(await analytics.GetUserLinkStatsAsync(userId, range, cancellationToken)));

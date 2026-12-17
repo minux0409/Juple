@@ -1,3 +1,4 @@
+using Juple.IntegrationTests.TestSupport;
 using Juple.Application.Admin;
 using Juple.Application.Notifications;
 using Juple.Application.Notifications.Inbox;
@@ -46,7 +47,7 @@ public sealed class AdminReportActionsIntegrationTests : IAsyncLifetime
         await _db.ShareRestrictions.Where(restriction => _collectionIds.Contains(restriction.CollectionId)).ExecuteDeleteAsync();
         await _db.ContentReports.Where(report => (report.ReporterUserId != null && _userIds.Contains(report.ReporterUserId.Value))
             || (report.TargetUserId != null && _userIds.Contains(report.TargetUserId.Value))).ExecuteDeleteAsync();
-        await _db.AdminAuditLogs.Where(log => _userIds.Contains(log.AdminUserId)).ExecuteDeleteAsync();
+        await _db.AdminAuditLogs.Where(log => _userIds.Contains(log.AdminUserId)).PurgeAsync(_db);
         await _db.AdminUsers.Where(admin => _userIds.Contains(admin.UserId)).ExecuteDeleteAsync();
         foreach (var userId in _userIds)
         {

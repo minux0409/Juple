@@ -1,3 +1,4 @@
+using Juple.IntegrationTests.TestSupport;
 using Juple.Application.Notices;
 using Juple.Domain.Admin;
 using Juple.Domain.Notices;
@@ -18,7 +19,7 @@ public sealed class NoticeIntegrationTests : IAsyncLifetime {
         admin=users[0];alice=users[1];bob=users[2];db.AdminUsers.Add(new AdminUser(admin,AdminRole.Admin,null,Now));await db.SaveChangesAsync();
     }
     public async Task DisposeAsync(){await using var db=Db();
-        foreach(var id in notices){var target=id.ToString(System.Globalization.CultureInfo.InvariantCulture);await db.AdminAuditLogs.Where(x=>x.TargetType=="Notice"&&x.TargetId==target&&x.AdminUserId==admin).ExecuteDeleteAsync();}
+        foreach(var id in notices){var target=id.ToString(System.Globalization.CultureInfo.InvariantCulture);await db.AdminAuditLogs.Where(x=>x.TargetType=="Notice"&&x.TargetId==target&&x.AdminUserId==admin).PurgeAsync(db);}
         await db.Notices.Where(x=>notices.Contains(x.Id)).ExecuteDeleteAsync();
         await db.NoticeReads.Where(x=>users.Contains(x.UserId)).ExecuteDeleteAsync();await db.AdminUsers.Where(x=>users.Contains(x.UserId)).ExecuteDeleteAsync();await db.Users.Where(x=>users.Contains(x.Id)).ExecuteDeleteAsync();
     }

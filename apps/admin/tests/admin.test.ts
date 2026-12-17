@@ -423,10 +423,10 @@ describe('admin pages and model', () => {
   });
 
   it('every sidebar entry and every older tool is a real page', () => {
-    assert.deepEqual(NAVIGATION.map(entry => entry.label), ['대시보드', '사용자', '멤버십 관리', '공지사항', '문의 관리', '비용 및 수익', '앱 버전 관리']);
+    assert.deepEqual(NAVIGATION.map(entry => entry.label), ['대시보드', '사용자', '멤버십 관리', '공지사항', '문의 관리', '비용 및 수익', '앱 버전 관리', '기록 보존']);
     assert.deepEqual(FOOTER_NAVIGATION.map(entry => entry.label), ['관리자 계정', '시스템 상태']);
     const enabled = [...NAVIGATION, ...FOOTER_NAVIGATION].map(entry => entry.href);
-    assert.deepEqual(enabled, ['/', '/users', '/membership', '/notices', '/inquiries', '/costs', '/app-version', '/settings', '/operations/system']);
+    assert.deepEqual(enabled, ['/', '/users', '/membership', '/notices', '/inquiries', '/costs', '/app-version', '/retention', '/settings', '/operations/system']);
     // The older screens are no longer in the sidebar but keep working (bookmarks), each highlighting the section it belongs to.
     const legacy = LEGACY_TOOLS.map(tool => tool.href);
     assert.deepEqual(legacy, ['/workspace', '/workspace/users', '/links', '/analytics', '/operations', '/expenses', '/revenue']);
@@ -453,6 +453,8 @@ describe('admin pages and model', () => {
       'app/(admin)/inquiries/reports/[reportId]/page.tsx',
       'app/(admin)/membership/page.tsx',
       'app/(admin)/operations/app-version/page.tsx',
+      'app/(admin)/retention/InquiryRetentionPanel.tsx',
+      'app/(admin)/retention/page.tsx',
     ]);
   });
 });

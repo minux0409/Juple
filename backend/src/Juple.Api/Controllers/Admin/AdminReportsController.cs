@@ -18,6 +18,7 @@ namespace Juple.Api.Controllers.Admin;
 public sealed class AdminReportsController(AdminReportService reports) : ControllerBase
 {
     /// <summary>status = Open (default: unhandled first of all) | Handled | Pending | InReview | Dismissed | Actioned; newest first; keyset cursor.</summary>
+    [AdminDataAccessAudit("pii.reports.viewed", "ContentReport")]
     [HttpGet]
     public Task<IActionResult> ListAsync([FromQuery] string? status, [FromQuery] long? cursor, [FromQuery] int? limit, CancellationToken cancellationToken) =>
         Run(async () =>
@@ -26,6 +27,7 @@ public sealed class AdminReportsController(AdminReportService reports) : Control
             return Ok(new AdminPageResponse<AdminReportListItem>(page.Items, AdminResults.Cursor(page.NextCursor)));
         });
 
+    [AdminDataAccessAudit("pii.report.viewed", "ContentReport", TargetRouteKey = "reportId")]
     [HttpGet("{reportId:long}")]
     public Task<IActionResult> GetAsync(long reportId, CancellationToken cancellationToken) =>
         Run(async () => Ok(await reports.GetAsync(reportId, cancellationToken)));

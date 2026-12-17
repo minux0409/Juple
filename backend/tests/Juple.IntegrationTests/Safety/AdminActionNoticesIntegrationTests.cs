@@ -1,3 +1,4 @@
+using Juple.IntegrationTests.TestSupport;
 using Juple.Application.Admin;
 using Juple.Application.Images;
 using Juple.Application.Items.GetItemHistory;
@@ -54,7 +55,7 @@ public sealed class AdminActionNoticesIntegrationTests : IAsyncLifetime
         await _db.ShareRestrictions.Where(restriction => _collectionIds.Contains(restriction.CollectionId)).ExecuteDeleteAsync();
         await _db.ContentReports.Where(report => (report.ReporterUserId != null && _userIds.Contains(report.ReporterUserId.Value))
             || (report.TargetUserId != null && _userIds.Contains(report.TargetUserId.Value))).ExecuteDeleteAsync();
-        await _db.AdminAuditLogs.Where(log => _userIds.Contains(log.AdminUserId)).ExecuteDeleteAsync();
+        await _db.AdminAuditLogs.Where(log => _userIds.Contains(log.AdminUserId)).PurgeAsync(_db);
         foreach (var userId in _userIds)
         {
             await new AccountDeletionStore(_db).DeleteAllDataAsync(userId, $"test/actionnotice/{userId}/", DateTimeOffset.UtcNow);

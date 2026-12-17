@@ -1,5 +1,8 @@
 using Juple.Application.Retention;
 using Juple.Domain.Billing;
+using Juple.Domain.Retention;
+using Juple.Domain.Safety;
+using Juple.Domain.Support;
 using Juple.Infrastructure.Identity;
 using Juple.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -96,7 +99,8 @@ public sealed class RetentionStore(JupleDbContext dbContext) : IRetentionStore
         var ids = await dbContext.StorePurchases.AsNoTracking()
             .Where(purchase => purchase.VerificationHandleEncrypted != null
                 && (purchase.State == StorePurchaseState.Expired || purchase.State == StorePurchaseState.Revoked)
-                && (purchase.AccessEndsAtUtc ?? purchase.LatestVerifiedAtUtc) < accessEndedBeforeUtc)
+                && (purchase.AccessEndsAtUtc ?? purchase.LatestVerifiedAtUtc) < accessEndedBeforeUtc
+                && !dbContext.LegalHolds.Any(hold => hold.RecordType == LegalHold.StorePurchase && hold.RecordId == purchase.Id && hold.ReleasedAtUtc == null))
             .OrderBy(purchase => purchase.Id)
             .Select(purchase => purchase.Id).Take(batchSize).ToListAsync(cancellationToken);
         if (ids.Count == 0)
@@ -121,7 +125,8 @@ public sealed class RetentionStore(JupleDbContext dbContext) : IRetentionStore
     {
         var ids = await dbContext.StorePurchases.AsNoTracking()
             .Where(purchase => (purchase.State == StorePurchaseState.Expired || purchase.State == StorePurchaseState.Revoked)
-                && (purchase.AccessEndsAtUtc ?? purchase.LatestVerifiedAtUtc) < accessEndedBeforeUtc)
+                && (purchase.AccessEndsAtUtc ?? purchase.LatestVerifiedAtUtc) < accessEndedBeforeUtc
+                && !dbContext.LegalHolds.Any(hold => hold.RecordType == LegalHold.StorePurchase && hold.RecordId == purchase.Id && hold.ReleasedAtUtc == null))
             .OrderBy(purchase => purchase.Id)
             .Select(purchase => purchase.Id).Take(batchSize).ToListAsync(cancellationToken);
         return ids.Count == 0
@@ -226,5 +231,127 @@ public sealed class RetentionStore(JupleDbContext dbContext) : IRetentionStore
         {
             dbContext.ChangeTracker.Clear();
         }
+    }
+
+    // ---- Operational records (only run when Retention:OperationalPurgeEnabled) -------------------------------------------------
+    // Each category has ONE query for what is eligible, used both to delete and to show what would be deleted. Every query
+    // excludes rows under an open legal hold.
+
+    private IQueryable<SupportInquiry> EligibleInquiries(DateTimeOffset generalBeforeUtc, DateTimeOffset disputeBeforeUtc) =>
+        // Only answered inquiries: an unanswered one has not been processed yet.
+        // Not classified (null) is never purged: an Owner decides first, general (false) 1 year, dispute (true) 3.
+        dbContext.SupportInquiries.AsNoTracking().Where(inquiry => inquiry.AnsweredAtUtc != null && inquiry.IsConsumerDispute != null
+            && inquiry.AnsweredAtUtc < (inquiry.IsConsumerDispute == true ? disputeBeforeUtc : generalBeforeUtc)
+            && !dbContext.LegalHolds.Any(hold => hold.RecordType == LegalHold.SupportInquiry && hold.RecordId == inquiry.Id && hold.ReleasedAtUtc == null));
+
+    private IQueryable<ContentReport> EligibleReports(DateTimeOffset closedBeforeUtc) =>
+        dbContext.ContentReports.AsNoTracking().Where(report =>
+            (report.Status == ReportStatus.Reviewed || report.Status == ReportStatus.Dismissed || report.Status == ReportStatus.Actioned)
+            && report.ReviewedAtUtc != null && report.ReviewedAtUtc < closedBeforeUtc
+            && !dbContext.LegalHolds.Any(hold => hold.RecordType == LegalHold.ContentReport && hold.RecordId == report.Id && hold.ReleasedAtUtc == null));
+
+    private IQueryable<Juple.Domain.Users.AccountContentTransfer> EligibleTransfers(DateTimeOffset completedBeforeUtc) =>
+        dbContext.AccountContentTransfers.AsNoTracking().Where(transfer => transfer.CompletedAtUtc != null && transfer.CompletedAtUtc < completedBeforeUtc
+            && !dbContext.LegalHolds.Any(hold => hold.RecordType == LegalHold.ContentTransfer && hold.RecordId == transfer.Id && hold.ReleasedAtUtc == null));
+
+    private IQueryable<Juple.Domain.Admin.MemberDeletionRequest> EligibleDeletionRecords(DateTimeOffset closedBeforeUtc) =>
+        dbContext.MemberDeletionRequests.AsNoTracking().Where(request => (request.CompletedAtUtc ?? request.ExpiresAtUtc) < closedBeforeUtc
+            && !dbContext.LegalHolds.Any(hold => hold.RecordType == LegalHold.MemberDeletion && hold.RecordId == request.Id && hold.ReleasedAtUtc == null));
+
+    private IQueryable<Juple.Domain.Admin.AdminAuditLog> EligibleAuditLogs(DateTimeOffset createdBeforeUtc) =>
+        dbContext.AdminAuditLogs.AsNoTracking().Where(log => log.CreatedAtUtc < createdBeforeUtc
+            && !dbContext.LegalHolds.Any(hold => hold.RecordType == LegalHold.AdminAuditLog && hold.RecordId == log.Id && hold.ReleasedAtUtc == null));
+
+    private IQueryable<LegalRecord> EligibleLegalRecords(DateTimeOffset nowUtc) =>
+        dbContext.LegalRecords.AsNoTracking().Where(record => record.RetainUntilUtc < nowUtc && record.Category != LegalRecordCategory.UnclassifiedInquiry
+            && !dbContext.LegalHolds.Any(hold => hold.RecordType == LegalHold.LegalRecordType && hold.RecordId == record.Id && hold.ReleasedAtUtc == null));
+
+    public async Task<IReadOnlyList<PurgeEligibility>> CountOperationalEligibleAsync(OperationalPurgeCutoffs cutoffs, CancellationToken cancellationToken = default) =>
+    [
+        new("processedInquiries", await EligibleInquiries(cutoffs.GeneralInquiryBeforeUtc, cutoffs.DisputeInquiryBeforeUtc).CountAsync(cancellationToken)),
+        new("closedReports", await EligibleReports(cutoffs.ReportBeforeUtc).CountAsync(cancellationToken)),
+        new("contentTransfers", await EligibleTransfers(cutoffs.TransferBeforeUtc).CountAsync(cancellationToken)),
+        new("deletionRecords", await EligibleDeletionRecords(cutoffs.DeletionRecordBeforeUtc).CountAsync(cancellationToken)),
+        new("adminAuditLogs", await EligibleAuditLogs(cutoffs.AuditBeforeUtc).CountAsync(cancellationToken)),
+        new("legalRecords", await EligibleLegalRecords(cutoffs.NowUtc).CountAsync(cancellationToken)),
+    ];
+
+    public async Task RecordRunAsync(DateTimeOffset nowUtc, bool operationalPurgeEnabled, int purged, bool hasFailures, CancellationToken cancellationToken = default)
+    {
+        // What the Job itself was configured to do, so the Admin shows that and not the API's own settings.
+        dbContext.AdminAuditLogs.Add(new Juple.Domain.Admin.AdminAuditLog(RetentionRun.SystemActor, RetentionRun.Action, RetentionRun.TargetType, "job",
+            RetentionRun.Detail(operationalPurgeEnabled, purged, hasFailures), nowUtc));
+        await dbContext.SaveChangesAsync(cancellationToken);
+    }
+
+    public async Task<int> DeleteProcessedInquiriesAsync(DateTimeOffset generalBeforeUtc, DateTimeOffset disputeBeforeUtc, int batchSize, CancellationToken cancellationToken = default)
+    {
+        var ids = await EligibleInquiries(generalBeforeUtc, disputeBeforeUtc).OrderBy(inquiry => inquiry.Id).Select(inquiry => inquiry.Id).Take(batchSize).ToListAsync(cancellationToken);
+        return ids.Count == 0 ? 0 : await dbContext.SupportInquiries.Where(inquiry => ids.Contains(inquiry.Id)).ExecuteDeleteAsync(cancellationToken);
+    }
+
+    public async Task<int> DeleteClosedReportsAsync(DateTimeOffset closedBeforeUtc, int batchSize, CancellationToken cancellationToken = default)
+    {
+        var ids = await EligibleReports(closedBeforeUtc).OrderBy(report => report.Id).Select(report => report.Id).Take(batchSize).ToListAsync(cancellationToken);
+        if (ids.Count == 0)
+        {
+            return 0;
+        }
+
+        // The warnings and results of those reports are the sanction record: they go with their report.
+        await dbContext.ModerationNotices.Where(notice => notice.ReportId != null && ids.Contains(notice.ReportId.Value))
+            .ExecuteDeleteAsync(cancellationToken);
+        return await dbContext.ContentReports.Where(report => ids.Contains(report.Id)).ExecuteDeleteAsync(cancellationToken);
+    }
+
+    public async Task<int> DeleteContentTransfersAsync(DateTimeOffset completedBeforeUtc, int batchSize, CancellationToken cancellationToken = default)
+    {
+        var ids = await EligibleTransfers(completedBeforeUtc).OrderBy(transfer => transfer.Id).Select(transfer => transfer.Id).Take(batchSize).ToListAsync(cancellationToken);
+        if (ids.Count == 0)
+        {
+            return 0;
+        }
+
+        await dbContext.AccountContentTransferChanges.Where(change => ids.Contains(change.TransferId)).ExecuteDeleteAsync(cancellationToken);
+        return await dbContext.AccountContentTransfers.Where(transfer => ids.Contains(transfer.Id)).ExecuteDeleteAsync(cancellationToken);
+    }
+
+    public async Task<int> DeleteDeletionRequestRecordsAsync(DateTimeOffset closedBeforeUtc, int batchSize, CancellationToken cancellationToken = default)
+    {
+        var ids = await EligibleDeletionRecords(closedBeforeUtc).OrderBy(request => request.Id).Select(request => request.Id).Take(batchSize).ToListAsync(cancellationToken);
+        return ids.Count == 0 ? 0 : await dbContext.MemberDeletionRequests.Where(request => ids.Contains(request.Id)).ExecuteDeleteAsync(cancellationToken);
+    }
+
+    public async Task<int> DeleteAdminAuditLogsAsync(DateTimeOffset createdBeforeUtc, int batchSize, CancellationToken cancellationToken = default)
+    {
+        var ids = await EligibleAuditLogs(createdBeforeUtc).OrderBy(log => log.Id).Select(log => log.Id).Take(batchSize).ToListAsync(cancellationToken);
+        if (ids.Count == 0)
+        {
+            return 0;
+        }
+
+        // The table is append-only (trigger): the purge says who it is, on this connection, inside this transaction, and takes it back.
+        var strategy = dbContext.Database.CreateExecutionStrategy();
+        return await strategy.ExecuteAsync(async () =>
+        {
+            await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
+            await dbContext.Database.ExecuteSqlRawAsync("EXEC sys.sp_set_session_context @key = N'juple.audit_purge', @value = 1;", cancellationToken);
+            try
+            {
+                var removed = await dbContext.AdminAuditLogs.Where(log => ids.Contains(log.Id)).ExecuteDeleteAsync(cancellationToken);
+                await transaction.CommitAsync(cancellationToken);
+                return removed;
+            }
+            finally
+            {
+                await dbContext.Database.ExecuteSqlRawAsync("EXEC sys.sp_set_session_context @key = N'juple.audit_purge', @value = NULL;", CancellationToken.None);
+            }
+        });
+    }
+
+    public async Task<int> DeleteExpiredLegalRecordsAsync(DateTimeOffset nowUtc, int batchSize, CancellationToken cancellationToken = default)
+    {
+        var ids = await EligibleLegalRecords(nowUtc).OrderBy(record => record.Id).Select(record => record.Id).Take(batchSize).ToListAsync(cancellationToken);
+        return ids.Count == 0 ? 0 : await dbContext.LegalRecords.Where(record => ids.Contains(record.Id)).ExecuteDeleteAsync(cancellationToken);
     }
 }

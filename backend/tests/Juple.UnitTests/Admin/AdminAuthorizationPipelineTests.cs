@@ -44,6 +44,7 @@ public sealed class AdminAuthorizationPipelineTests : IAsyncLifetime
     private readonly MembershipDirectory _memberships = new();
     private readonly CannedAnalyticsStore _analyticsStore = new();
     private readonly Juple.UnitTests.Users.FakeMobileVersionPolicyStore _versionStore = new();
+    private readonly RecordingAccessLog _accessLog = new();
     private WebApplication _app = null!;
     private HttpClient _client = null!;
 
@@ -80,6 +81,9 @@ public sealed class AdminAuthorizationPipelineTests : IAsyncLifetime
         builder.Services.AddScoped<AdminInquiryWorkflowService>();
         builder.Services.AddScoped<Juple.Application.Notices.NoticeTranslationService>();
         builder.Services.AddSingleton<IAdminService>(_service);
+        builder.Services.AddSingleton<IAdminAccessLog>(_accessLog);
+        builder.Services.AddSingleton<IAdminRecordRetentionStore>(new AcceptingRetentionStore());
+        builder.Services.AddSingleton<IAdminRetentionReadStore>(new CannedRetentionReads());
         builder.Services.AddSingleton<IAdminMembershipStore>(_memberships);
         builder.Services.AddSingleton<IEntitlementStore>(_memberships);
         builder.Services.AddSingleton<IMembershipGrantReader>(_memberships);
@@ -373,6 +377,87 @@ public sealed class AdminAuthorizationPipelineTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.Forbidden, (await SendAsync("GET", "/api/v1/admin/me", AdminOid, scope: "openid")).StatusCode);
     }
 
+    [Fact]
+    public async Task ReadingMemberData_IsRecorded_WithoutSearchValues_AndARefusedRequestIsNot()
+    {
+        Assert.Equal(HttpStatusCode.OK, (await SendAsync("GET", "/api/v1/admin/users/5/link-stats?range=30d", AdminOid)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await SendAsync("GET", "/api/v1/admin/users/directory?search=K7&sort=linksDesc", AdminOid)).StatusCode);
+        Assert.NotEqual(HttpStatusCode.OK, (await SendAsync("GET", "/api/v1/admin/users", identity: null)).StatusCode);
+
+        Assert.Equal(
+            [(1L, "pii.user.link_stats_viewed", "5", "range"), (1L, "pii.users.directory_viewed", "list", "search,sort")],
+            _accessLog.Entries);
+    }
+
+    [Fact]
+    public async Task RetentionViews_AreOwnerOnly_AndKeptWordsNeedAStatedPurpose()
+    {
+        Assert.Equal(HttpStatusCode.Forbidden, (await SendAsync("GET", "/api/v1/admin/retention/records", NonOwnerAdminOid)).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await SendAsync("GET", "/api/v1/admin/retention/audit-logs", NonOwnerAdminOid)).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await SendAsync("GET", "/api/v1/admin/retention/records/9?purpose=dispute", NonOwnerAdminOid)).StatusCode);
+        Assert.Empty(_accessLog.Entries);
+
+        Assert.Equal(HttpStatusCode.BadRequest, (await SendAsync("GET", "/api/v1/admin/retention/records/9", AdminOid)).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await SendAsync("GET", "/api/v1/admin/retention/records/9?purpose=curiosity", AdminOid)).StatusCode);
+        Assert.Empty(_accessLog.Entries);
+        Assert.Equal(HttpStatusCode.OK, (await SendAsync("GET", "/api/v1/admin/retention/records/9?purpose=dispute", AdminOid)).StatusCode);
+        Assert.Equal([(1L, "pii.legal_record.viewed", "9", "purpose=dispute")], _accessLog.Entries);
+    }
+
+    private sealed class CannedRetentionReads : IAdminRetentionReadStore
+    {
+        private static readonly AdminLegalRecordItem Item = new(9, "complaint", "supportInquiry", "ABCD1234", DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch, null);
+
+        public Task<IReadOnlyList<AdminLegalRecordItem>> ListRecordsAsync(string? category, string? jupleId, long? beforeId, int limit, CancellationToken cancellationToken = default) =>
+            Task.FromResult<IReadOnlyList<AdminLegalRecordItem>>([Item]);
+
+        public Task<IReadOnlyList<AdminLegalRecordItem>> ListPendingReviewsAsync(int limit, CancellationToken cancellationToken = default) =>
+            Task.FromResult<IReadOnlyList<AdminLegalRecordItem>>([]);
+
+        public Task<IReadOnlyList<AdminPurchaseLookupItem>> LookupPurchasesAsync(string orderNumber, int limit, CancellationToken cancellationToken = default) =>
+            Task.FromResult<IReadOnlyList<AdminPurchaseLookupItem>>([]);
+
+        public Task<AdminLegalRecordDetail?> GetRecordAsync(long id, CancellationToken cancellationToken = default) =>
+            Task.FromResult<AdminLegalRecordDetail?>(new(Item, "{}"));
+
+        public Task<IReadOnlyList<AdminLegalHoldItem>> ListHoldsAsync(bool openOnly, string? recordType, long? recordId, long? beforeId, int limit, CancellationToken cancellationToken = default) =>
+            Task.FromResult<IReadOnlyList<AdminLegalHoldItem>>([]);
+
+        public Task<IReadOnlyList<AdminAuditLogItem>> ListAuditLogsAsync(string? actionPrefix, string? targetType, long? beforeId, int limit, CancellationToken cancellationToken = default) =>
+            Task.FromResult<IReadOnlyList<AdminAuditLogItem>>([]);
+
+        public Task<AdminInquiryRetention?> GetInquiryRetentionAsync(long inquiryId, CancellationToken cancellationToken = default) =>
+            Task.FromResult<AdminInquiryRetention?>(null);
+
+        public Task<IReadOnlyList<AdminUnclassifiedInquiry>> ListUnclassifiedSubscriptionInquiriesAsync(int limit, CancellationToken cancellationToken = default) =>
+            Task.FromResult<IReadOnlyList<AdminUnclassifiedInquiry>>([]);
+
+        public Task<AdminRetentionRunRecord?> GetLastRunAsync(CancellationToken cancellationToken = default) => Task.FromResult<AdminRetentionRunRecord?>(null);
+    }
+
+    private sealed class RecordingAccessLog : IAdminAccessLog
+    {
+        public List<(long Admin, string Action, string Target, string? Detail)> Entries { get; } = [];
+
+        public Task RecordAsync(long adminUserId, string action, string targetType, string targetId, string? detail, CancellationToken cancellationToken = default)
+        {
+            Entries.Add((adminUserId, action, targetId, detail));
+            return Task.CompletedTask;
+        }
+    }
+
+    private sealed class AcceptingRetentionStore : IAdminRecordRetentionStore
+    {
+        public Task<bool> ClassifyInquiryAsync(long adminUserId, long inquiryId, bool? isConsumerDispute, DateTimeOffset nowUtc, CancellationToken cancellationToken = default) => Task.FromResult(true);
+
+        public Task<AdminRecordClassification> ClassifyRecordAsync(long adminUserId, long recordId, bool isConsumerDispute, DateTimeOffset nowUtc, CancellationToken cancellationToken = default) =>
+            Task.FromResult(AdminRecordClassification.Done);
+
+        public Task<long> PlaceHoldAsync(long adminUserId, string recordType, long recordId, string reason, DateTimeOffset nowUtc, CancellationToken cancellationToken = default) => Task.FromResult(1L);
+
+        public Task<bool> ReleaseHoldAsync(long adminUserId, long holdId, DateTimeOffset nowUtc, CancellationToken cancellationToken = default) => Task.FromResult(true);
+    }
+
     [Theory]
     [MemberData(nameof(AdminRoutes))]
     public async Task AnActiveAdmin_Is200(string method, string path)
@@ -601,7 +686,7 @@ public sealed class AdminAuthorizationPipelineTests : IAsyncLifetime
             }
         }
 
-        Assert.Equal(["AdminAzureCostsController", "AdminController", "AdminCostsController", "AdminExpensesController", "AdminInsightsController", "AdminMembershipController", "AdminNoticesController", "AdminReportsController", "AdminSupportInquiriesController", "AdminWorkspaceController"], controllers.Where(type => type.Namespace == typeof(AdminController).Namespace).Select(type => type.Name).Order().ToArray());
+        Assert.Equal(["AdminAzureCostsController", "AdminController", "AdminCostsController", "AdminExpensesController", "AdminInsightsController", "AdminMembershipController", "AdminNoticesController", "AdminReportsController", "AdminRetentionController", "AdminSupportInquiriesController", "AdminWorkspaceController"], controllers.Where(type => type.Namespace == typeof(AdminController).Namespace).Select(type => type.Name).Order().ToArray());
     }
 
     private Task<HttpResponseMessage> SendAsync(string method, string path, Guid? identity, string scope = Scope, object? body = null)

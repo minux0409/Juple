@@ -27,6 +27,7 @@ public sealed class AdminMembershipController(
     private const int SearchLimit = 20;
     private const int MinimumFragmentLength = 4;
 
+    [AdminDataAccessAudit("pii.membership.users_viewed", "MembershipUser")]
     [HttpGet("users")]
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public async Task<IActionResult> SearchAsync([FromQuery] string? jupleId, CancellationToken cancellationToken)
@@ -47,6 +48,7 @@ public sealed class AdminMembershipController(
         return Ok(new { users = matches.Take(SearchLimit), hasMore = matches.Count > SearchLimit });
     }
 
+    [AdminDataAccessAudit("pii.membership.user_viewed", "MembershipUser")]
     [HttpGet("user")]
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public async Task<IActionResult> FindAsync([FromQuery] long? userId, [FromQuery] string? jupleId, CancellationToken cancellationToken)

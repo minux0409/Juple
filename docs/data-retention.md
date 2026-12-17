@@ -112,3 +112,27 @@ The official `billing.MembershipTrialLedger` is independent of historical `billi
 - No email, name or raw subject is in the ledger. A keyed hash is not claimed to be anonymous; the legal basis and the privacy-policy wording are **[REVIEW REQUIRED]**, like the existing ledger entry.
 - Limits, stated plainly: another Google or Apple account gets its own trial, and after the 24 months the same account does too.
 - Existing Entra members who sign up again with Google / Apple get a new trial once (decision for this transition): the old and new ledger keys are deliberately unrelated, and nothing matches them by email.
+
+## Legal records, operational periods and access records (1.0.10, source only - not deployed)
+
+**On account deletion** (`AccountDeletionStore`, same transaction) the minimum the law asks for is copied to `retention.LegalRecords` (no foreign keys, no internal user id, no email, no device data):
+
+| Kind | What | Until |
+| --- | --- | --- |
+| Complaint / dispute | type, words, answer, dates of an inquiry an Owner classified as a consumer complaint or dispute, or a held one (the inquiry type alone never decides it); a held report with its notices | 3 years after the answer (or deletion) |
+| Not classified yet | the same words and dates of an inquiry no Owner had classified, whatever its type | decided by an Owner (review due 30 days after deletion, priority after 90); never purged automatically. Dispute: 3 years; general: removed at once |
+| Contract | Juple ID, accepted Terms version and time, ids and store order / transaction numbers of the `billing.StorePurchases` rows (members who bought) | 5 years after access ends |
+
+Payment facts are **not** copied: the detached `billing.StorePurchases` row keeps them (5 years). Display / advertising records (6 months) are not personal data of a member; published notices are not purged. Whether and how far 전자상거래법 applies to a store-billed subscription is **[REVIEW REQUIRED]**. Contract records of members who only used the free plan are not kept.
+
+**Unclassified inquiries:** the account deletion never waits for the decision. Nothing purges an unclassified inquiry, deleted account or not; past 90 days it is shown first in Admin. Once classified, the confirmed period applies (general 1 year after the answer, dispute 3 years), and held records are never purged.
+
+**Looking up a deleted member:** `GET /api/v1/admin/retention/records?jupleId=`, or `.../purchases?orderNumber=` (Google Play order id - any renewal suffix; App Store original transaction id). The order number on an App Store receipt and purchases verified before this release have no stored number. No email hash is kept.
+
+**Operational periods** run only when `Retention:OperationalPurgeEnabled=true` (default **false**; do not set it before the operator approves the periods): answered general inquiries 1 year, classified complaint inquiries 3; closed reports and their warnings 3; content transfers 3 (rollback ends with the record); manual deletion requests 3; admin audit 2; expired legal records. Server logs stay 30 days and database backups 7.
+
+**Holds:** `retention.LegalHolds`; an open hold excludes the record from every purge above (and from the purchase purge), and follows an inquiry into its legal record. Owner only: `POST /api/v1/admin/retention/holds`, `.../holds/{id}/release`, `PUT .../inquiries/{id}/classification`. Admin Web: the 기록 보존 screen (status, records, holds, audit records) and the panels on inquiry and report detail; Owner only, not yet deployed.
+
+**Access records:** every admin read or processing of member data writes `admin.AdminAuditLogs` (`pii.*`: operator, action, target id, names of the query filters - never searched values, bodies or tokens); the request fails if the record cannot be written. The table is append-only by trigger: no updates, deletes only by the purge. This stops application bugs and ad-hoc statements, **not** a database administrator. Only the Owner reads it, through `GET /api/v1/admin/retention/audit-logs`, and that read is itself recorded.
+
+**Rollout order:** (1) apply `AddLegalRetention` (additive); (2) deploy the API, then the retention Job image; (3) apply `AddAdminAuditLogAppendOnly`. The trigger refuses only UPDATE and DELETE, so an earlier API revision keeps inserting audit records (verified on SQL Server with both `INSERT … OUTPUT` and `MERGE … OUTPUT`) and can be rolled back to with the schema in place. Never run the `Down` of `AddLegalRetention` in PROD after an account deletion: it drops the kept records.

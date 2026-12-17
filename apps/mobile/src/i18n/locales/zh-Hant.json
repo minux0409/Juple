@@ -398,7 +398,8 @@
     "nickname": "暱稱",
     "nicknameNotSet": "未設定",
     "webBannerTitle": "Juple 也可在網頁上使用",
-    "webBannerBody": "也可在電腦上輕鬆管理已儲存的連結和收藏集。"
+    "webBannerBody": "也可在電腦上輕鬆管理已儲存的連結和收藏集。",
+    "businessInfo": "業者資訊"
   },
   "profile": {
     "edit": "編輯個人檔案",
@@ -433,12 +434,12 @@
     "passwordResetGuideBody": "在下一個頁面確認電子郵件後,請選擇密碼輸入欄下方的「忘記密碼?」。通過電子郵件驗證並設定新密碼後,將自動登入。",
     "passwordResetContinue": "繼續",
     "deleteTitle": "刪除帳號",
-    "deleteSummary": "你的帳號和儲存的所有資料將被永久刪除，且無法復原。",
+    "deleteSummary": "你的帳號和儲存的所有資料將被永久刪除，且無法復原。法律要求保存的紀錄會依隱私權政策另行保存。",
     "deleteAction": "刪除帳號"
   },
   "deleteAccount": {
     "warningTitle": "刪除帳號後將無法復原",
-    "warningIntro": "移除應用程式或刪除Juple帳戶不會取消Google Play或Apple App Store訂閱。請先在購買商店的訂閱設定中取消。\n\n以下資料將全部被永久刪除：",
+    "warningIntro": "移除應用程式或刪除Juple帳戶不會取消Google Play或Apple App Store訂閱。請先在購買商店的訂閱設定中取消。\n\n法律要求保存的紀錄會依隱私權政策另行保存。\n\n以下資料將全部被永久刪除：",
     "dataLinks": "儲存的連結和備忘錄",
     "dataPhotos": "上傳的相片（連結相片、合集相片和大頭貼）",
     "dataCollections": "你的合集及其公開分享連結",
@@ -1396,11 +1397,11 @@
     },
     "privacy": {
       "itemsTitle": "蒐集的項目",
-      "itemsBody": "• 登入識別碼(由 Microsoft Entra External ID 提供。電子郵件地址和密碼由 Microsoft 處理,不會儲存在 Juple 伺服器上)\n• Juple ID、暱稱和大頭貼(選填)、語言和時區\n• 您輸入或儲存的連結、備註、相片、收藏集、好友、邀請、留言、回應和客服諮詢\n• 條款同意紀錄、檢舉和封鎖紀錄\n• 開啟推播通知時的應用程式安裝 ID 和推播權杖\n• 服務運作記錄\n• 為驗證、續訂及回復訂閱，我們處理加密的購買權杖或已簽署交易資訊、商品、狀態與起迄時間。為防止重複體驗，我們記錄登入識別資料及正規化登入電子郵件的金鑰雜湊，並分別保存歷史與正式體驗期間。",
+      "itemsBody": "• Google 或 Apple 帳號識別資料與登入電子郵件地址(包括 Apple 私人轉寄地址)。我們不會取得您的密碼\n• 使用原有登入方式時:Microsoft Entra External ID 識別資料、登入電子郵件地址與登入提供者類型\n• Juple ID、暱稱和大頭貼(選填)、語言和時區\n• 您輸入或儲存的連結、備註、相片、收藏集、好友、邀請、留言、回應和客服諮詢\n• 條款同意紀錄、檢舉和封鎖紀錄\n• 開啟推播通知時的應用程式安裝 ID 和推播權杖\n• 服務運作記錄與使用紀錄(使用日期與時間、平台、應用程式組建編號)\n• 為驗證、續訂及回復訂閱，我們處理加密的購買權杖或已簽署交易資訊、商品、狀態與起迄時間。 同時保存商店訂單或交易編號。\n• 為防止重複體驗,保存登入識別資料(原有登入方式包含電子郵件地址)的金鑰雜湊與體驗期間(歷史體驗與正式體驗分開)",
       "purposeTitle": "使用目的",
       "purposeBody": "提供儲存、整理、分享、協作和通知等服務;帳號驗證與安全;處理檢舉等服務安全;回覆諮詢;確認服務穩定性。",
       "retentionTitle": "保存期限",
-      "retentionBody": "在您保留帳號期間保存;刪除帳號後,個人資料、連結、收藏集等將被刪除。部分紀錄(運作記錄最長 30 天、通知紀錄 90 天等)僅在隱私權政策所述期限內保存,之後刪除。",
+      "retentionBody": "帳號存續期間保存;刪除帳號後,登入資訊、個人檔案、連結、收藏集等將被刪除。法律要求保存的合約、付款與爭議紀錄會分開保存 3 至 5 年,部分紀錄(體驗雜湊、購買紀錄、檢舉紀錄、運作記錄 30 天、備份 7 天等)依隱私權政策規定的期間保留。",
       "refusalTitle": "拒絕同意的權利",
       "refusalBody": "您可以拒絕同意。但此項為提供服務所必需的必選項目,不同意將無法使用 Juple。"
     },
@@ -1569,7 +1570,7 @@
   "dataExport": {
     "title": "Export data",
     "entryTitle": "Export my data",
-    "entryBody": "Download your links, Collections, comments, purchase records, and uploaded photos.",
+    "entryBody": "下載您的連結、收藏集、留言和上傳的照片。",
     "entryAction": "Open export",
     "loading": "Loading export details...",
     "rateLimited": "You have requested too many exports today. Try again later.",

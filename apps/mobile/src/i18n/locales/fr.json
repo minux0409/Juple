@@ -398,7 +398,8 @@
     "nickname": "Surnom",
     "nicknameNotSet": "Non défini",
     "webBannerTitle": "Juple est aussi disponible sur le Web",
-    "webBannerBody": "Gérez facilement vos liens et collections enregistrés sur votre PC aussi."
+    "webBannerBody": "Gérez facilement vos liens et collections enregistrés sur votre PC aussi.",
+    "businessInfo": "Informations sur l’entreprise"
   },
   "profile": {
     "edit": "Modifier le profil",
@@ -433,12 +434,12 @@
     "passwordResetGuideBody": "Sur l'écran suivant, confirmez votre e-mail puis choisissez « Mot de passe oublié ? » sous le champ du mot de passe. Après vérification de l'e-mail, vous pourrez définir un nouveau mot de passe et vous serez connecté automatiquement.",
     "passwordResetContinue": "Continuer",
     "deleteTitle": "Supprimer le compte",
-    "deleteSummary": "Votre compte et tout ce que vous avez enregistré seront définitivement supprimés. Cette action est irréversible.",
+    "deleteSummary": "Votre compte et tout ce que vous avez enregistré seront définitivement supprimés. Cette action est irréversible. Les enregistrements que la loi impose de conserver sont gardés à part, conformément à la Politique de confidentialité.",
     "deleteAction": "Supprimer le compte"
   },
   "deleteAccount": {
     "warningTitle": "La suppression de votre compte est irréversible",
-    "warningIntro": "Désinstaller l’application ou supprimer le compte Juple ne résilie pas les abonnements Google Play ou Apple App Store. Résiliez-les d’abord dans les réglages d’abonnement de la boutique d’achat.\n\nTous les éléments suivants seront définitivement supprimés :",
+    "warningIntro": "Désinstaller l’application ou supprimer le compte Juple ne résilie pas les abonnements Google Play ou Apple App Store. Résiliez-les d’abord dans les réglages d’abonnement de la boutique d’achat.\n\nLes enregistrements que la loi impose de conserver sont gardés à part, conformément à la Politique de confidentialité.\n\nTous les éléments suivants seront définitivement supprimés :",
     "dataLinks": "Liens enregistrés et notes",
     "dataPhotos": "Photos importées (photos de liens, photos de collections et photo de profil)",
     "dataCollections": "Vos collections et leurs liens publics",
@@ -1396,11 +1397,11 @@
     },
     "privacy": {
       "itemsTitle": "Données collectées",
-      "itemsBody": "• Un identifiant de connexion (attribué par Microsoft Entra External ID ; votre adresse e-mail et votre mot de passe sont gérés par Microsoft et ne sont pas stockés sur les serveurs de Juple)\n• ID Juple, pseudo et photo de profil (facultatifs), langue et fuseau horaire\n• Liens, notes, photos, collections, amis, invitations, commentaires, réactions et demandes d'assistance que vous saisissez\n• Trace de l'acceptation des conditions, signalements et blocages\n• Si vous activez les notifications push : ID d'installation de l'application et jeton push\n• Journaux de fonctionnement du service\n• Pour vérifier, renouveler et restaurer les abonnements, nous traitons les jetons d’achat ou transactions signées chiffrés, le produit, l’état et les dates. Pour empêcher les essais répétés, nous conservons des hachages avec clé des identifiants et e-mails de connexion normalisés, avec des périodes historiques et officielles distinctes.",
+      "itemsBody": "• L’identifiant de votre compte Google ou Apple et votre adresse e-mail de connexion (y compris une adresse relais privée Apple). Nous ne recevons pas votre mot de passe\n• Avec l’ancienne connexion : l’identifiant Microsoft Entra External ID, l’adresse e-mail de connexion et le type de fournisseur\n• ID Juple, pseudo et photo de profil (facultatifs), langue et fuseau horaire\n• Liens, notes, photos, collections, amis, invitations, commentaires, réactions et demandes d'assistance que vous saisissez\n• Trace de l'acceptation des conditions, signalements et blocages\n• Si vous activez les notifications push : ID d'installation de l'application et jeton push\n• Journaux de fonctionnement et d’utilisation (dates et heures d’utilisation, plateforme, numéro de build de l’application)\n• Pour vérifier, renouveler et restaurer les abonnements, nous traitons les jetons d’achat ou transactions signées chiffrés, le produit, l’état et les dates. Le numéro de commande ou de transaction de la boutique est également conservé.\n• Un hachage avec clé de l’identifiant de connexion (avec l’adresse e-mail pour l’ancienne connexion) et la période d’essai, pour empêcher les essais répétés (essais historiques et officiels distincts)",
       "purposeTitle": "Finalité de l'utilisation",
       "purposeBody": "Fournir le service (enregistrement, organisation, partage, collaboration, notifications), vérifier les comptes et les sécuriser, traiter les signalements et préserver la sécurité du service, répondre aux demandes et assurer la stabilité du service.",
       "retentionTitle": "Durée de conservation",
-      "retentionBody": "Conservées tant que vous gardez votre compte ; la suppression du compte efface votre profil, vos liens, vos collections, etc. Certains enregistrements (journaux de fonctionnement jusqu'à 30 jours, historique des notifications 90 jours, etc.) ne sont conservés que pendant les durées indiquées dans la Politique de confidentialité, puis supprimés.",
+      "retentionBody": "Conservées tant que vous avez un compte. Sa suppression efface les données de connexion, le profil, les liens, les collections, etc. Les enregistrements de contrat, de paiement et de litige exigés par la loi sont conservés à part pendant 3 à 5 ans, et certains (hachage d’essai, achats, signalements, journaux 30 jours, sauvegardes 7 jours) subsistent pendant les durées de la Politique de confidentialité.",
       "refusalTitle": "Droit de refus",
       "refusalBody": "Vous pouvez refuser. Toutefois, cet élément est nécessaire à la fourniture du service : sans votre accord, vous ne pouvez pas utiliser Juple."
     },
@@ -1569,7 +1570,7 @@
   "dataExport": {
     "title": "Export data",
     "entryTitle": "Export my data",
-    "entryBody": "Download your links, Collections, comments, purchase records, and uploaded photos.",
+    "entryBody": "Téléchargez vos liens, collections, commentaires et photos envoyées.",
     "entryAction": "Open export",
     "loading": "Loading export details...",
     "rateLimited": "You have requested too many exports today. Try again later.",

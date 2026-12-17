@@ -42,6 +42,27 @@ public sealed class RetentionOptions
     /// <summary>A link in the trash (삭제 이력) is deleted for good this many days after it was deleted - in addition to the per-user cap (ItemTrashLimits).</summary>
     public int TrashDays { get; set; } = 30;
 
+    /// <summary>
+    /// The master switch for the operational purges below and the expiry of legal records. OFF by default: the periods are a plan
+    /// awaiting the operator's final approval (docs/data-retention.md), and nothing is deleted by them until this is set.
+    /// </summary>
+    public bool OperationalPurgeEnabled { get; set; }
+
+    /// <summary>A general (not complaint / dispute) inquiry is deleted this many years after it was answered.</summary>
+    public int GeneralInquiryYears { get; set; } = 1;
+
+    /// <summary>A closed report, and the warnings and results sent for it, this many years after it was closed.</summary>
+    public int ReportYears { get; set; } = 3;
+
+    /// <summary>A content-transfer record this many years after it completed (its rollback is gone with it).</summary>
+    public int ContentTransferYears { get; set; } = 3;
+
+    /// <summary>A manual account-deletion request record this many years after it was completed or expired.</summary>
+    public int DeletionRecordYears { get; set; } = 3;
+
+    /// <summary>Admin audit and personal-data access records.</summary>
+    public int AdminAuditYears { get; set; } = 2;
+
     /// <summary>Rows handled per statement; each batch is its own short transaction.</summary>
     public int BatchSize { get; set; } = 500;
 
@@ -62,6 +83,11 @@ public static class RetentionOptionsValidator
         Require(options.NotificationDays, nameof(options.NotificationDays));
         Require(options.StalePushTokenDays, nameof(options.StalePushTokenDays));
         Require(options.TrashDays, nameof(options.TrashDays));
+        Require(options.GeneralInquiryYears, nameof(options.GeneralInquiryYears));
+        Require(options.ReportYears, nameof(options.ReportYears));
+        Require(options.ContentTransferYears, nameof(options.ContentTransferYears));
+        Require(options.DeletionRecordYears, nameof(options.DeletionRecordYears));
+        Require(options.AdminAuditYears, nameof(options.AdminAuditYears));
         Require(options.BatchSize, nameof(options.BatchSize));
         Require(options.MaxBatchesPerCategory, nameof(options.MaxBatchesPerCategory));
 

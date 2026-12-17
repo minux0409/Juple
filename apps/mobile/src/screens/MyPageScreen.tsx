@@ -6,7 +6,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useCallback, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useMobileAttention, useAttentionSnapshot } from '../attention/attentionContext';
-import { ScrollView, Text, View } from 'react-native';
+import { Linking, ScrollView, Text, View } from 'react-native';
 import { Pressable } from '../components/Pressable';
 import { DarkModeSwitchRow } from '../components/DarkModeSwitchRow';
 import { ThemedSwitch } from '../components/ThemedSwitch';
@@ -34,6 +34,8 @@ import {
 import { cardShadow, colors, ltrTextStyle, minTouchTarget, radii, spacing, themedStyles } from '../theme/tokens';
 import { TOUR_TARGETS } from '../tour/tourGuides';
 import { useTourTarget } from '../tour/tourTargets';
+import { legalLinks } from '../config/legalLinks';
+import { legalDocumentLink } from '../i18n/legalDocumentPolicy';
 
 /**
  * 내 페이지: a compact profile header (photo, nickname, @Juple ID, 프로필 편집) → one card of rows (언어,
@@ -42,7 +44,7 @@ import { useTourTarget } from '../tour/tourTargets';
  * on this page - it lives under 계정 관리, behind its own multi-step flow. Sign-out asks first.
  */
 export function MyPageScreen() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const languageTarget = useTourTarget(TOUR_TARGETS.myLanguage, { radius: 0 });
   const appearanceTarget = useTourTarget(TOUR_TARGETS.myAppearance, { radius: 0 });
   const friendsTarget = useTourTarget(TOUR_TARGETS.myFriends, { radius: 0 });
@@ -288,6 +290,19 @@ export function MyPageScreen() {
           <View style={styles.settingsRowDivider} />
           <NoticeMenuRow />
           <View style={styles.settingsRowDivider} />
+          {legalLinks.businessInfoUrl ? (
+            <>
+              <SettingsMenuRow
+                onPress={() => {
+                  Linking.openURL(legalDocumentLink(legalLinks.businessInfoUrl, i18n.resolvedLanguage ?? i18n.language)!).catch(() => undefined);
+                }}
+                testID="my-business-info"
+                icon={<screenIcons.customerCenter color={colors.textSecondary} size={18} />}
+                title={t('myPage.businessInfo')}
+              />
+              <View style={styles.settingsRowDivider} />
+            </>
+          ) : null}
           {isMembershipEntryShown ? (
             <>
               <Pressable

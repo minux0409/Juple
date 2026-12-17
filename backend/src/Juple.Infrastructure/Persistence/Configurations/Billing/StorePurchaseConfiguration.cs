@@ -22,6 +22,7 @@ public sealed class StorePurchaseConfiguration : IEntityTypeConfiguration<StoreP
         builder.Property(purchase => purchase.Source).HasConversion<string>().HasColumnType("varchar(32)").IsRequired();
         builder.Property(purchase => purchase.ProductId).HasColumnType("varchar(200)").IsRequired();
         builder.Property(purchase => purchase.BasePlanId).HasColumnType("varchar(200)");
+        builder.Property(purchase => purchase.StoreOrderReference).HasColumnType("varchar(128)").HasMaxLength(Juple.Domain.Billing.StorePurchase.MaxOrderReferenceLength);
 
         // SHA-256 of the purchase token: the identity. The token itself exists ONLY sealed (AES-256-GCM, dedicated billing key).
         builder.Property(purchase => purchase.ExternalKeyHash).HasColumnType("binary(32)").IsRequired();

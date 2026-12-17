@@ -1,3 +1,4 @@
+using Juple.IntegrationTests.TestSupport;
 using Juple.Application.Admin;
 using Juple.Application.Notices;
 using Juple.Application.Notifications.Inbox;
@@ -48,7 +49,7 @@ public sealed class AdminV2IntegrationTests : IAsyncLifetime
 
         foreach (var userId in _userIds)
         {
-            await db.AdminAuditLogs.Where(log => log.AdminUserId == userId).ExecuteDeleteAsync();
+            await db.AdminAuditLogs.Where(log => log.AdminUserId == userId).PurgeAsync(db);
             await db.NotificationEvents.Where(entry => entry.RecipientUserId == userId).ExecuteDeleteAsync();
             await new AccountDeletionStore(db).DeleteAllDataAsync(userId, $"test/admin-v2/{userId}/", DateTimeOffset.UtcNow);
         }

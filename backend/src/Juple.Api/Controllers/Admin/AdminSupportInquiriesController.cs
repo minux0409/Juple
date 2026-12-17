@@ -21,6 +21,7 @@ namespace Juple.Api.Controllers.Admin;
 public sealed class AdminSupportInquiriesController(IAdminService adminService, AdminInquiryWorkflowService workflow) : ControllerBase
 {
     /// <summary>Newest first; status = Open (접수 + 처리중) | Pending | InProgress | Answered (omitted = all); keyset cursor.</summary>
+    [AdminDataAccessAudit("pii.inquiries.viewed", "SupportInquiry")]
     [HttpGet]
     public Task<IActionResult> ListAsync([FromQuery] string? status, [FromQuery] long? cursor, [FromQuery] int? limit, CancellationToken cancellationToken) =>
         AdminResults.RunAsync(this, async () =>
@@ -29,6 +30,7 @@ public sealed class AdminSupportInquiriesController(IAdminService adminService, 
             return Ok(new AdminPageResponse<AdminInquiryListItem>(page.Items, AdminResults.Cursor(page.NextCursor)));
         });
 
+    [AdminDataAccessAudit("pii.inquiry.viewed", "SupportInquiry", TargetRouteKey = "inquiryId")]
     [HttpGet("{inquiryId:long}")]
     public Task<IActionResult> GetAsync(long inquiryId, CancellationToken cancellationToken) =>
         Run(async () => Ok(WithState(await adminService.GetInquiryAsync(inquiryId, cancellationToken))));
@@ -57,16 +59,19 @@ public sealed class AdminSupportInquiriesController(IAdminService adminService, 
         });
 
     /// <summary>Machine-translates what the person wrote into Korean and keeps it beside the original (the original is untouched).</summary>
+    [AdminDataAccessAudit("pii.inquiry.content_translated", "SupportInquiry", TargetRouteKey = "inquiryId")]
     [HttpPost("{inquiryId:long}/content-translation")]
     public Task<IActionResult> TranslateContentAsync(long inquiryId, CancellationToken cancellationToken) =>
         Run(async () => Ok(WithState(await workflow.TranslateContentAsync(inquiryId, cancellationToken))));
 
     /// <summary>임시 저장: the Korean answer, its translation and language - never visible to the person.</summary>
+    [AdminDataAccessAudit("pii.inquiry.draft_saved", "SupportInquiry", TargetRouteKey = "inquiryId")]
     [HttpPut("{inquiryId:long}/answer-draft")]
     public Task<IActionResult> SaveDraftAsync(long inquiryId, [FromBody] AdminInquiryDraftRequest request, CancellationToken cancellationToken) =>
         Run(async () => Ok(WithState(await workflow.SaveDraftAsync(inquiryId, request, cancellationToken))));
 
     /// <summary>번역하기: the Korean answer in the person's language. Nothing is saved or sent.</summary>
+    [AdminDataAccessAudit("pii.inquiry.answer_translated", "SupportInquiry", TargetRouteKey = "inquiryId")]
     [HttpPost("{inquiryId:long}/answer-translation")]
     public Task<IActionResult> TranslateAnswerAsync(long inquiryId, [FromBody] AdminInquiryAnswerTranslationRequest request, CancellationToken cancellationToken) =>
         Run(async () => Ok(await workflow.TranslateAnswerAsync(inquiryId, request, cancellationToken)));

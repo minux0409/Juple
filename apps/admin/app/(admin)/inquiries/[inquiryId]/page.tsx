@@ -19,6 +19,7 @@ import {
 } from '../../../../lib/adminV2';
 import { strings } from '../../../../lib/strings';
 import { useAdmin, useAdminQuery } from '../../AdminRoot';
+import { InquiryRetentionPanel } from '../../retention/InquiryRetentionPanel';
 import { TranslateIcon } from '../../v2/Icons';
 import { LoadState, PageTitle, Panel } from '../../v2/ui';
 
@@ -45,6 +46,7 @@ export default function InquiryDetailPage() {
       <PageTitle actions={<Link href="/inquiries">← 문의 목록</Link>} eyebrow="문의 관리" title={`문의 #${id}`} />
       <LoadState error={query.error} loading={query.loading && !detail} lines={6} onRetry={query.reload} />
       {detail ? <InquiryWorkspace detail={detail} key={`${detail.inquiryId}:${detail.changeToken}`} onChanged={setUpdated} onReload={() => { setUpdated(null); query.reload(); }} /> : null}
+      {detail ? <InquiryRetentionPanel inquiryId={id} key={id} /> : null}
     </>
   );
 }

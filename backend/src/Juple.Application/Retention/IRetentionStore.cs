@@ -52,6 +52,64 @@ public interface IRetentionStore
 
     /// <summary>Deletes trashed links deleted before the cutoff and returns who owned them, so their Blobs can be removed.</summary>
     Task<IReadOnlyList<PurgedItem>> DeleteExpiredTrashItemsAsync(DateTimeOffset deletedBeforeUtc, int batchSize, CancellationToken cancellationToken = default);
+
+    // Operational records, only when RetentionOptions.OperationalPurgeEnabled. None of these touches a record under a legal hold.
+
+    /// <summary>Deletes answered inquiries: general ones answered before the first cutoff, complaints and disputes before the second.</summary>
+    Task<int> DeleteProcessedInquiriesAsync(DateTimeOffset generalBeforeUtc, DateTimeOffset disputeBeforeUtc, int batchSize, CancellationToken cancellationToken = default) => Task.FromResult(0);
+
+    /// <summary>Deletes closed reports, with the warnings and results sent for them.</summary>
+    Task<int> DeleteClosedReportsAsync(DateTimeOffset closedBeforeUtc, int batchSize, CancellationToken cancellationToken = default) => Task.FromResult(0);
+
+    Task<int> DeleteContentTransfersAsync(DateTimeOffset completedBeforeUtc, int batchSize, CancellationToken cancellationToken = default) => Task.FromResult(0);
+
+    Task<int> DeleteDeletionRequestRecordsAsync(DateTimeOffset closedBeforeUtc, int batchSize, CancellationToken cancellationToken = default) => Task.FromResult(0);
+
+    Task<int> DeleteAdminAuditLogsAsync(DateTimeOffset createdBeforeUtc, int batchSize, CancellationToken cancellationToken = default) => Task.FromResult(0);
+
+    /// <summary>Deletes legal records whose retention period has passed.</summary>
+    Task<int> DeleteExpiredLegalRecordsAsync(DateTimeOffset nowUtc, int batchSize, CancellationToken cancellationToken = default) => Task.FromResult(0);
+
+    /// <summary>How many rows each operational purge would delete now (whether or not purging is enabled).</summary>
+    Task<IReadOnlyList<PurgeEligibility>> CountOperationalEligibleAsync(OperationalPurgeCutoffs cutoffs, CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlyList<PurgeEligibility>>([]);
+
+    /// <summary>Records one Job run (counts only).</summary>
+    Task RecordRunAsync(DateTimeOffset nowUtc, bool operationalPurgeEnabled, int purged, bool hasFailures, CancellationToken cancellationToken = default) => Task.CompletedTask;
+}
+
+public sealed record PurgeEligibility(string Category, int Eligible);
+
+/// <summary>The instant before which each operational record is past its period.</summary>
+public sealed record OperationalPurgeCutoffs(
+    DateTimeOffset NowUtc,
+    DateTimeOffset GeneralInquiryBeforeUtc,
+    DateTimeOffset DisputeInquiryBeforeUtc,
+    DateTimeOffset ReportBeforeUtc,
+    DateTimeOffset TransferBeforeUtc,
+    DateTimeOffset DeletionRecordBeforeUtc,
+    DateTimeOffset AuditBeforeUtc)
+{
+    public static OperationalPurgeCutoffs From(RetentionOptions options, DateTimeOffset nowUtc) => new(
+        nowUtc,
+        nowUtc.AddYears(-options.GeneralInquiryYears),
+        nowUtc.AddYears(-Juple.Domain.Retention.LegalRecord.ComplaintYears),
+        nowUtc.AddYears(-options.ReportYears),
+        nowUtc.AddYears(-options.ContentTransferYears),
+        nowUtc.AddYears(-options.DeletionRecordYears),
+        nowUtc.AddYears(-options.AdminAuditYears));
+}
+
+/// <summary>The shape of the Job's own run record in the audit log.</summary>
+public static class RetentionRun
+{
+    /// <summary>Not an administrator: the scheduled Job.</summary>
+    public const long SystemActor = 0;
+    public const string Action = "retention.job.run";
+    public const string TargetType = "Retention";
+
+    public static string Detail(bool operationalPurgeEnabled, int purged, bool hasFailures) =>
+        $"operationalPurge={(operationalPurgeEnabled ? "on" : "off")};purged={purged};failures={(hasFailures ? "yes" : "no")}";
 }
 
 public sealed record PurgedItem(long UserId, long ItemId);

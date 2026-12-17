@@ -1,3 +1,4 @@
+using Juple.IntegrationTests.TestSupport;
 using Juple.Application.Admin;
 using Juple.Application.Collections;
 using Juple.Application.Collections.ListCollections;
@@ -43,7 +44,7 @@ public sealed class SharedContentModerationIntegrationTests : IAsyncLifetime
         _db.ChangeTracker.Clear();
         await _db.ShareRestrictions.Where(restriction => _collectionIds.Contains(restriction.CollectionId)).ExecuteDeleteAsync();
         await _db.ContentReports.Where(report => report.CollectionId != null && _collectionIds.Contains(report.CollectionId.Value)).ExecuteDeleteAsync();
-        await _db.AdminAuditLogs.Where(log => _userIds.Contains(log.AdminUserId)).ExecuteDeleteAsync();
+        await _db.AdminAuditLogs.Where(log => _userIds.Contains(log.AdminUserId)).PurgeAsync(_db);
         foreach (var userId in _userIds)
         {
             await new AccountDeletionStore(_db).DeleteAllDataAsync(userId, $"test/moderation/{userId}/", DateTimeOffset.UtcNow);

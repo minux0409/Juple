@@ -1,3 +1,4 @@
+using Juple.IntegrationTests.TestSupport;
 using System.Data.Common;
 using Juple.Application.Admin;
 using Juple.Application.Support;
@@ -38,7 +39,7 @@ public sealed class AdminIntegrationTests : IAsyncLifetime
         foreach (var id in _inquiryIds)
         {
             var targetId = id.ToString(System.Globalization.CultureInfo.InvariantCulture);
-            await db.AdminAuditLogs.Where(log => log.TargetType == AdminAuditTargets.SupportInquiry && log.TargetId == targetId).ExecuteDeleteAsync();
+            await db.AdminAuditLogs.Where(log => log.TargetType == AdminAuditTargets.SupportInquiry && log.TargetId == targetId).PurgeAsync(db);
         }
 
         foreach (var userId in _userIds)

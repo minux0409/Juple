@@ -398,7 +398,8 @@
     "nickname": "昵称",
     "nicknameNotSet": "未设置",
     "webBannerTitle": "Juple 也可在网页上使用",
-    "webBannerBody": "也可在电脑上轻松管理已保存的链接和收藏集。"
+    "webBannerBody": "也可在电脑上轻松管理已保存的链接和收藏集。",
+    "businessInfo": "经营者信息"
   },
   "profile": {
     "edit": "编辑个人资料",
@@ -433,12 +434,12 @@
     "passwordResetGuideBody": "在下一个页面确认邮箱后,请选择密码输入框下方的“忘记密码?”。通过邮箱验证并设置新密码后,将自动登录。",
     "passwordResetContinue": "继续",
     "deleteTitle": "删除账户",
-    "deleteSummary": "你的账户和保存的所有数据将被永久删除，且无法恢复。",
+    "deleteSummary": "你的账户和保存的所有数据将被永久删除，且无法恢复。法律要求保存的记录会按照隐私政策另行保存。",
     "deleteAction": "删除账户"
   },
   "deleteAccount": {
     "warningTitle": "删除账户后无法恢复",
-    "warningIntro": "卸载应用或注销Juple账户不会取消Google Play或Apple App Store订阅。请先在购买商店的订阅设置中取消。\n\n以下数据将全部被永久删除：",
+    "warningIntro": "卸载应用或注销Juple账户不会取消Google Play或Apple App Store订阅。请先在购买商店的订阅设置中取消。\n\n法律要求保存的记录会按照隐私政策另行保存。\n\n以下数据将全部被永久删除：",
     "dataLinks": "保存的链接和备注",
     "dataPhotos": "上传的照片（链接照片、合集照片和头像）",
     "dataCollections": "你的合集及其公开分享链接",
@@ -1396,11 +1397,11 @@
     },
     "privacy": {
       "itemsTitle": "收集的项目",
-      "itemsBody": "• 登录标识(由 Microsoft Entra External ID 提供。电子邮件地址和密码由 Microsoft 处理,不会存储在 Juple 服务器上)\n• Juple ID、昵称和头像(可选)、语言和时区\n• 您输入或保存的链接、备注、照片、合集、好友、邀请、评论、回应和客服咨询\n• 条款同意记录、举报和屏蔽记录\n• 开启推送通知时的应用安装 ID 和推送令牌\n• 服务运行日志\n• 为验证、续订和恢复订阅，我们处理加密的购买令牌或已签名交易信息、商品、状态及起止时间。为防止重复体验，我们记录登录标识和规范化登录邮箱的密钥哈希，并分别保存历史与正式体验期间。",
+      "itemsBody": "• Google 或 Apple 账户标识和登录邮箱地址(包括 Apple 私密中继地址)。我们不会获取您的密码\n• 使用原有登录方式时:Microsoft Entra External ID 标识、登录邮箱地址和登录提供方类型\n• Juple ID、昵称和头像(可选)、语言和时区\n• 您输入或保存的链接、备注、照片、合集、好友、邀请、评论、回应和客服咨询\n• 条款同意记录、举报和屏蔽记录\n• 开启推送通知时的应用安装 ID 和推送令牌\n• 服务运行日志和使用记录(使用日期和时间、平台、应用构建号)\n• 为验证、续订和恢复订阅，我们处理加密的购买令牌或已签名交易信息、商品、状态及起止时间。 同时保存商店订单号或交易号。\n• 为防止重复体验,保存登录标识(原有登录方式包含邮箱地址)的密钥哈希和体验期间(历史体验与正式体验分开)",
       "purposeTitle": "使用目的",
       "purposeBody": "提供保存、整理、分享、协作和通知等服务;账号验证与安全;处理举报等服务安全;回复咨询;确认服务稳定性。",
       "retentionTitle": "保存期限",
-      "retentionBody": "在您保留账号期间保存;删除账号后,个人资料、链接、合集等将被删除。部分记录(运行日志最长 30 天、通知记录 90 天等)仅在隐私政策所述期限内保存,之后删除。",
+      "retentionBody": "账户存续期间保存;删除账户后,登录信息、个人资料、链接、合集等将被删除。法律要求保存的合同、支付和纠纷记录会单独保存 3 至 5 年,部分记录(体验哈希、购买记录、举报记录、运行日志 30 天、备份 7 天等)按隐私政策规定的期限保留。",
       "refusalTitle": "拒绝同意的权利",
       "refusalBody": "您可以拒绝同意。但此项为提供服务所必需的必选项目,不同意将无法使用 Juple。"
     },
@@ -1569,7 +1570,7 @@
   "dataExport": {
     "title": "Export data",
     "entryTitle": "Export my data",
-    "entryBody": "Download your links, Collections, comments, purchase records, and uploaded photos.",
+    "entryBody": "下载您的链接、合集、评论和上传的照片。",
     "entryAction": "Open export",
     "loading": "Loading export details...",
     "rateLimited": "You have requested too many exports today. Try again later.",
