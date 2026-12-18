@@ -67,6 +67,8 @@ public static class AdminAuditActions
     public const string MemberDeletionCompleted = "account.member_deletion.completed";
     public const string MemberDeletionCodeRejected = "account.member_deletion.code_rejected";
     public const string AppleReviewResolved = "account.apple_review.resolved";
+    public const string OperatorDeletionStarted = "account.operator_deletion.started";
+    public const string OperatorDeletionCompleted = "account.operator_deletion.completed";
 }
 
 public static class AdminAuditTargets
@@ -77,4 +79,5 @@ public static class AdminAuditTargets
     public const string ContentReport = "ContentReport";
     public const string MemberDeletionRequest = "MemberDeletionRequest";
     public const string ProviderEvent = "ProviderEvent";
+    public const string Account = "Account";
 }

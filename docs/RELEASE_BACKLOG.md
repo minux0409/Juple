@@ -8,6 +8,15 @@
 
 `6e98a3d` is live in Production: API `ca-juple-api-prod--0000013`, Web `ca-juple-web-prod--0000010`, notification worker `--0000003`, billing worker `--0000003`, and the push-dispatch, billing-reconcile, blob-cleanup and retention Jobs - all backend workloads on one image (`juple-api@sha256:3f59e3378ce7...`, OCI revision label = the commit). Only the image changed, plus the API's EF command log level (`Warning`); billing program (unset = off), MobileVersionPolicy (Android 25/24), Terms enforcement (off), Production Entra and scale were unchanged. PRE-08 and PERF-10 (server side and Web) are therefore in Production; the Mobile half of PERF-10 ships with the final v26 build (built from `6e98a3d`, installed on the test device, not uploaded to Play).
 
+## Pending account cleanup (after the 1.0.10 Backend deploy)
+
+2026-12-18: 14 operator-confirmed abandoned accounts were deleted in PROD. Three were held back because they carry purchase or inquiry records and PROD does not yet run legal retention (`AddLegalRetention`, `AddAdminAuditLogAppendOnly` are not applied; PROD API is built from `31fa6f9a`).
+
+| ID | Status | Priority | Work / reason | Cost class | Dependency | Verification |
+|---|---|---:|---|---|---|---|
+| ACC-01 | BLOCKED | P1 | After 1.0.10 Backend is in PROD, confirm legal retention works there: both migrations applied, API image built from `841225ec` or later, retention Job healthy. | FREE | 1.0.10 Backend deploy (separate approval) | Migration history; dry run of ACC-02 passes the `databaseBehindBuild` check |
+| ACC-02 | BLOCKED | P1 | Delete `BFFZDU5Z` (expired Google Play purchase, 17 links, 6 Collections, sign-in of the retired tenant), `RUG9C7SX` (revoked App Store purchase, 1 inquiry, complimentary grant; source of content transfer 5) and `58RWU2TC` (2 inquiries, complimentary grant; source of content transfer 1) with `--delete-accounts-by-operator` (`docs/admin.md`). The Owner approved removing the grants and losing those transfers' rollback. No other ID. | FREE | ACC-01 | Accounts gone; legal records exist for the inquiries and both purchases (purchases detached, not deleted); unclassified inquiries classified by the Owner in Admin; other accounts unchanged |
+
 ## How to use this document
 
 - Status: `OPEN`, `BLOCKED`, `DEFERRED`, `PARTIAL`, or `DONE`.
