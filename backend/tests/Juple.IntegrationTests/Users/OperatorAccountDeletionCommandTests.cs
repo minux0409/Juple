@@ -174,9 +174,21 @@ public sealed class OperatorAccountDeletionCommandTests : IAsyncLifetime
         var refused = await RunAsync(owner.Code, [subscriber.Code]);
         Assert.Contains($"delete.stop {subscriber.Code} activePaidSubscription", refused.Output);
 
-        var dry = await RunAsync(owner.Code, [former.Code]);
-        var done = await RunAsync(owner.Code, [former.Code], "--execute", "--confirm-hash", HashOf(dry.Output));
+        const string reason = "operator test account; deletion approved";
+        var dry = await RunAsync(owner.Code, [former.Code], "--reason", reason);
+        // The reason is part of the confirmed plan: it cannot be swapped between the dry run and the execution.
+        var swapped = await RunAsync(owner.Code, [former.Code], "--reason", "other", "--execute", "--confirm-hash", HashOf(dry.Output));
+        Assert.Equal(2, swapped.Exit);
+        var done = await RunAsync(owner.Code, [former.Code], "--reason", reason, "--execute", "--confirm-hash", HashOf(dry.Output));
         Assert.True(done.Exit == 0, done.Output);
+        var details = await _db.AdminAuditLogs.AsNoTracking()
+            .Where(log => log.AdminUserId == owner.Id && log.TargetId == former.Id.ToString()).Select(log => log.Detail).ToListAsync();
+        Assert.Equal(2, details.Count);
+        Assert.All(details, detail =>
+        {
+            Assert.Contains(reason, detail);
+            Assert.Contains($"juple={former.Code} storePurchases={ended.Id}", detail);
+        });
         var records = await _db.LegalRecords.AsNoTracking().Where(record => record.SubjectPublicCode == former.Code).ToListAsync();
         Assert.Contains(records, record => record.Category == LegalRecordCategory.ComplaintOrDispute && record.PayloadJson.Contains("charged twice"));
         Assert.Contains(records, record => record.Category == LegalRecordCategory.ContractAndPayment);

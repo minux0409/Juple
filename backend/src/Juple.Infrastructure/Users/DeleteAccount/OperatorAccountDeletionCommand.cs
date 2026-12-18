@@ -25,8 +25,12 @@ namespace Juple.Infrastructure.Users.DeleteAccount;
 public static class OperatorAccountDeletionCommand
 {
     private const int MaxTargets = 50;
+    private const int MaxReasonLength = 200;
 
-    private sealed record Target(string Code, long UserId, bool HasIdentity, string Line, IReadOnlyList<string> Blockers, IReadOnlyList<string> Warnings);
+    /// <param name="KeptRecords">What stays behind for a paid account, for the audit record: ids, terms version and date only.</param>
+    private sealed record Target(
+        string Code, long UserId, bool HasIdentity, string Line, IReadOnlyList<string> Blockers, IReadOnlyList<string> Warnings,
+        string? KeptRecords = null);
 
     public static async Task<int> RunAsync(string[] args, IServiceProvider services, TextWriter output, CancellationToken cancellationToken = default)
     {
@@ -46,6 +50,14 @@ public static class OperatorAccountDeletionCommand
         if (codes.Count is 0 or > MaxTargets)
         {
             output.WriteLine("delete.stop idsRequired");
+            return 2;
+        }
+
+        // Why these accounts go and on whose approval, in the operator's words; kept with every audit record and part of the plan.
+        var reason = (Value("--reason") ?? string.Empty).Trim();
+        if (reason.Length > MaxReasonLength || reason.Any(char.IsControl))
+        {
+            output.WriteLine("delete.stop reasonTooLong");
             return 2;
         }
 
@@ -82,7 +94,7 @@ public static class OperatorAccountDeletionCommand
         }
 
         var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(
-            $"operator={operatorId}\n" + string.Join('\n', targets.Select(target => target.Line))))).ToLowerInvariant();
+            $"operator={operatorId}\nreason={reason}\n" + string.Join('\n', targets.Select(target => target.Line))))).ToLowerInvariant();
         foreach (var target in targets)
         {
             output.WriteLine($"delete.account {target.Line}");
@@ -138,7 +150,7 @@ public static class OperatorAccountDeletionCommand
                 return 2;
             }
 
-            await AuditAsync(db, operatorId, AdminAuditActions.OperatorDeletionStarted, target, clock, cancellationToken);
+            await AuditAsync(db, operatorId, AdminAuditActions.OperatorDeletionStarted, target, reason, clock, cancellationToken);
             try
             {
                 await provider.GetRequiredService<IDeleteAccountService>().DeleteAsync(target.UserId, cancellationToken);
@@ -151,7 +163,7 @@ public static class OperatorAccountDeletionCommand
             }
 
             db.ChangeTracker.Clear();
-            await AuditAsync(db, operatorId, AdminAuditActions.OperatorDeletionCompleted, target, clock, cancellationToken);
+            await AuditAsync(db, operatorId, AdminAuditActions.OperatorDeletionCompleted, target, reason, clock, cancellationToken);
             deleted++;
             output.WriteLine($"delete.done {target.Code} id={target.UserId}");
         }
@@ -160,11 +172,13 @@ public static class OperatorAccountDeletionCommand
         return 0;
     }
 
-    private static async Task AuditAsync(JupleDbContext db, long operatorId, string action, Target target, TimeProvider clock, CancellationToken cancellationToken)
+    private static async Task AuditAsync(JupleDbContext db, long operatorId, string action, Target target, string reason, TimeProvider clock, CancellationToken cancellationToken)
     {
+        var detail = string.Join("; ", new[] { $"User {target.UserId} operator cleanup", target.KeptRecords, reason }
+            .Where(part => !string.IsNullOrEmpty(part)));
         db.AdminAuditLogs.Add(new AdminAuditLog(
             operatorId, action, AdminAuditTargets.Account, target.UserId.ToString(System.Globalization.CultureInfo.InvariantCulture),
-            $"User {target.UserId} operator cleanup", clock.GetUtcNow()));
+            detail.Length > AdminAuditLog.MaxDetailLength ? detail[..AdminAuditLog.MaxDetailLength] : detail, clock.GetUtcNow()));
         await db.SaveChangesAsync(cancellationToken);
     }
 
@@ -176,6 +190,8 @@ public static class OperatorAccountDeletionCommand
             .Select(candidate => new
             {
                 candidate.Id,
+                candidate.AcceptedTermsVersion,
+                candidate.TermsAcceptedAtUtc,
                 HasTrialWindow = candidate.MembershipTrialStartedAtUtc != null || candidate.TrialStartedAtUtc != null,
             })
             .SingleOrDefaultAsync(cancellationToken);
@@ -218,7 +234,7 @@ public static class OperatorAccountDeletionCommand
         }
 
         var purchases = await db.StorePurchases.AsNoTracking().Where(purchase => purchase.UserId == id)
-            .Select(purchase => new { purchase.State, purchase.AccessEndsAtUtc, purchase.AutoRenews })
+            .Select(purchase => new { purchase.Id, purchase.State, purchase.AccessEndsAtUtc, purchase.AutoRenews })
             .ToListAsync(cancellationToken);
         if (purchases.Any(purchase => purchase.State is StorePurchaseState.Pending or StorePurchaseState.Active
                     or StorePurchaseState.GracePeriod or StorePurchaseState.OnHold or StorePurchaseState.Paused
@@ -309,6 +325,11 @@ public static class OperatorAccountDeletionCommand
         var inquiries = await db.SupportInquiries.CountAsync(inquiry => inquiry.UserId == id, cancellationToken);
         var line = $"{code} id={id} identities={identities.Count} links={links} collections={collections} comments={comments} inquiries={inquiries} "
             + $"friends={friends} purchases={purchases.Count} grants={grants}";
-        return new Target(code, id, identity is not null, line, blockers, warnings);
+        // The payment rows stay (detached); this keeps whose contract they were, under which terms.
+        var keptRecords = purchases.Count == 0
+            ? null
+            : $"juple={code} storePurchases={string.Join(',', purchases.Select(purchase => purchase.Id).Order())} "
+                + $"terms={user.AcceptedTermsVersion}@{user.TermsAcceptedAtUtc:O}";
+        return new Target(code, id, identity is not null, line, blockers, warnings, keptRecords);
     }
 }
