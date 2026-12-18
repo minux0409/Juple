@@ -146,6 +146,8 @@ public static class DependencyInjection
         // 대시보드 / 사용자: the three dashboard numbers with their charts, the user table and one person's saving history.
         services.AddScoped<Juple.Application.Admin.IAdminInsightsStore, Juple.Infrastructure.Analytics.AdminInsightsStore>();
         services.AddScoped<Juple.Application.Admin.AdminInsightsService>();
+        services.AddScoped<Juple.Application.Admin.IAdminUserLinkStore, Juple.Infrastructure.Admin.AdminUserLinkStore>();
+        services.AddScoped<Juple.Application.Admin.AdminUserLinkService>();
         services.AddScoped<Juple.Application.Admin.IAdminAnalyticsStore, Juple.Infrastructure.Analytics.AdminAnalyticsStore>();
         services.AddSingleton(configuration.GetSection("AdminWorkspace").Get<Juple.Application.Admin.AdminWorkspaceOptions>() ?? new());
         services.AddScoped<Juple.Application.Admin.IAdminWorkspaceStore, Juple.Infrastructure.Analytics.AdminWorkspaceStore>();

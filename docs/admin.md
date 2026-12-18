@@ -126,7 +126,7 @@ Never delete the old account before steps 2 to 5 are verified.
 | Sidebar | State | Source |
 | --- | --- | --- |
 | 대시보드 | live | `GET dashboard/summary`: SQL `COUNT` aggregates (users total / today / 7 days, links not in trash, links saved today, Collections, shared Collections, open inquiries). "Today" starts at the admin browser's local midnight (validated: at most 36 h before now). |
-| 사용자 | read-only | `GET users`: newest first, keyset paging, exact Juple ID search; link and Collection counts. |
+| 사용자 | read-only | (Owner: 저장 링크, see "Saved links of a member") `GET users`: newest first, keyset paging, exact Juple ID search; link and Collection counts. |
 | 콘텐츠 (링크/컬렉션) | disabled (준비중) | No moderation scope decided. |
 | 문의 | live | `GET support/inquiries` (전체/접수/처리중/답변완료), `GET {id}`, `PUT {id}/status` (접수 <-> 처리중 only; an answered inquiry cannot go back), `PUT {id}/answer` (1..8000 chars; replaces the answer). The answer is written to the **same row** the person reads in 고객센터 > 문의내역. |
 | 분석 (개요 / 사용자 / 저장 활동 / 국가 / 플랫폼) | live (Round 4) | `GET analytics/overview?range=7d\|30d\|90d`. It covers DAU/WAU/MAU from `analytics.UserDailyActivities`, signups, saved links, Collections and platforms; country is "not collected yet". All definitions are in `docs/analytics.md`. |
@@ -140,6 +140,18 @@ Never delete the old account before steps 2 to 5 are verified.
 - **Serving.** `GET /api/v1/app-update/{platform}` and the bootstrap's `mobileVersionPolicy` read `MobileVersionPolicySource`: a per-replica cache of 30 s (the replica that saved drops it at once), then the public 60 s HTTP cache - a save reaches every app within about 90 s. If the table cannot be read, the configuration is served and a warning is logged. A contradictory row is served as "no policy", never as a block. Response shapes are unchanged.
 - **Editing.** Any active admin can read; only the **Owner** can save (403 `ownerRequired` otherwise; the page shows the editor only when the API says `canEdit`). The server checks every value: whole numbers 1..2100000000, minimum <= latest, the `version` the operator loaded (409 `appVersionChanged` when someone saved in between - the page reloads instead of overwriting), and explicit confirmations: `confirmMinimumIncrease` for raising the minimum (forced update for older builds) and `confirmLatestDecrease` for lowering the latest. Values equal to the current ones write nothing. Each save writes the audit record `operations.app_version.updated` (target `MobileVersionPolicy`, id = platform, detail `latest 33->34; minimum 24->24; from configuration`) in the same transaction.
 - **Operations rule (unchanged).** Enter only builds the store can actually deliver, and raise the minimum only after the new build is confirmed downloadable (`docs/architecture.md`, "Rolling out an update").
+
+### Saved links of a member (사용자 > 저장 링크, `/users/{id}/links`)
+
+Read only, Owner only. The 사용자 table's link count opens it, and the member detail page (`/users/{id}`) embeds the same list. It shows the totals (전체 / 정상 보관 / 휴지통), then one page of links: photo, saved title, address, site, saved time, edit time, Collections and state; a click opens one link with the member's memo.
+
+- **API.** `GET /api/v1/admin/users/{userId}/links` (`search`, `searchField` all | title | url | site, `status` all | active | trash, `sort` savedDesc | savedAsc, `page`, `pageSize` 20 | 50 | 100) and `GET .../links/{linkId}[?reveal=true]`. The Owner check runs on the server for every request (403 `ownerRequired` for another operator; 401/403 for a member token or no token); an unknown or deleted member, or a link that is not that member's, is 404. Every query starts from `Items.UserId = member` in SQL, paging/filter/sort happen in SQL, so one page is loaded at a time and another member's link cannot be returned.
+- **Audit.** Every look is written before the answer leaves (the request fails if the record cannot be written): `pii.user.links_viewed` (target `UserLink`, id = member id), `pii.user.link_viewed` and `pii.user.link_address_revealed` (id = `member/link`). Only ids and the NAMES of the query filters are kept, never a searched word.
+- **Masking.** The stored address is masked by default: credentials before the host, the value of parameters that look like secrets (token, key, signature, code, session ...), 40+ character opaque query values and opaque path segments are replaced by `•••`; addresses inside the memo too. The original is returned only by `reveal=true` (a button in the detail), recorded separately. Searching the URL still matches the stored address.
+- **No outside access.** The Admin never opens an address, fetches a page or preview, or collects metadata; addresses are plain text, not links. The thumbnail is the member's OWN uploaded photo through the same signed, short-lived, per-owner read URL the apps use (`IItemImageStorage`, only blobs under `items/{member}/`). A web preview address (`PreviewImageUrl`) is only reported as "stored", never loaded. For that the CSP allows `img-src https://*.blob.core.windows.net` besides `'self' data:`.
+- **Collections.** The member's own Collections are named; a Collection of another member the link was added to is shown only as "다른 회원의 컬렉션" (no name, no id). Deleted (trashed) Collections are not listed.
+- **What Juple does not store.** There is no edit time, site name or description column on a link, so 수정 일시 always reads "기록 없음" (the API field `updatedAtUtc` is null; a time is never guessed), the site is the address's host, and the only free text is the memo. Adding them needs a migration and would not cover existing links.
+- **Not offered.** Editing, deleting, restoring or moving a link; export. A member's links behind a Collection lock are shown to the Owner like any other (the lock protects against other people in the apps, not against the operator audit trail).
 
 ### Still not available
 
@@ -210,7 +222,7 @@ authenticatedWebAllowedOrigins = ['https://juple.co.kr', 'https://admin.juple.co
 
 ```
 frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self';
-connect-src 'self' https://api.juple.co.kr https://juple.ciamlogin.com https://9cc10dba-a023-436b-a90b-181829718f38.ciamlogin.com; img-src 'self' data:
+connect-src 'self' https://api.juple.co.kr https://juple.ciamlogin.com https://9cc10dba-a023-436b-a90b-181829718f38.ciamlogin.com; img-src 'self' data: https://*.blob.core.windows.net
 ```
 
 - `script-src` is not restricted, because Next's inline bootstrap needs nonces. There is no `*`.

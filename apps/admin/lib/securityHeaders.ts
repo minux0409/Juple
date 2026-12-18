@@ -60,6 +60,8 @@ export function contentSecurityPolicy(config: AdminConfig | null, isAuthCallback
     "object-src 'none'",
     "form-action 'self'",
     `connect-src ${[...connect].join(' ')}`,
-    "img-src 'self' data:",
+    // A member's own uploaded photo is shown through a short-lived signed address of the Juple Blob Storage (Azure blob hosts only);
+    // an address found on the web is never loaded here.
+    "img-src 'self' data: https://*.blob.core.windows.net",
   ].join('; ');
 }

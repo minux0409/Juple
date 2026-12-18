@@ -6,6 +6,8 @@ import { useEffect, useMemo } from 'react';
 import { AdminContextProvider, AdminShell, type AdminContextValue } from '../../(admin)/AdminRoot';
 import Dashboard from '../../(admin)/page';
 import Users from '../../(admin)/users/page';
+import { UserLinksView } from '../../(admin)/users/UserLinks';
+import { PageTitle } from '../../(admin)/v2/ui';
 import Notices from '../../(admin)/notices/page';
 import { NoticeEditor } from '../../(admin)/notices/NoticeEditor';
 import Inquiries from '../../(admin)/inquiries/page';
@@ -28,6 +30,43 @@ const inquiry = {
   translation: { provider: 'AzureAITranslator', configured: true, allowed: true }, changeToken: '2026-10-27T09:12:00+00:00',
 };
 
+const photo = (hue: number) => `data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96"><rect width="96" height="96" fill="hsl(${hue},55%,45%)"/></svg>`)}`;
+const sites = ['www.youtube.com', 'www.instagram.com', 'shop.example.com', 'blog.example.org', 'm.coupang.com'];
+// 130 links of one member: every 7th in the trash, secrets in some addresses, own / another member's Collections, a few photos.
+const memberLinks = Array.from({ length: 130 }, (_, i) => {
+  const secret = i % 9 === 0;
+  const site = sites[i % sites.length];
+  return {
+    id: 1000 + i, title: i % 11 === 0 ? null : `저장한 링크 ${130 - i}: ${i % 2 ? '요리 레시피 모음' : '여행 계획 메모'}`,
+    url: secret ? `https://${site}/reset/${'a'.repeat(8)}?token=•••&page=${i}` : `https://${site}/watch/${i}?v=abc${i}`,
+    urlMasked: secret, domain: site, savedAtUtc: new Date(Date.UTC(2026, 9, 28, 3, 0) - i * 3_600_000 * 5).toISOString(),
+    updatedAtUtc: null, inTrash: i % 7 === 0, trashedAtUtc: i % 7 === 0 ? new Date(Date.UTC(2026, 9, 28, 5, 0) - i * 3_600_000).toISOString() : null,
+    collections: i % 3 === 0 ? [{ collectionId: 5, name: '레시피', ownedByMember: true }, { collectionId: 6, name: '여행', ownedByMember: true }]
+      : i % 3 === 1 ? [{ collectionId: 5, name: '레시피', ownedByMember: true }, { collectionId: null, name: null, ownedByMember: false }] : [],
+    thumbnailUrl: i % 4 === 0 ? photo(i * 11 % 360) : null, hasExternalPreview: i % 4 === 1,
+    memo: i % 5 === 0 ? `직접 쓴 메모입니다.\n참고: https://${site}/ref?token=•••` : null,
+  };
+});
+
+function linksFixture(url: URL, p: string): unknown {
+  const detail = /\/links\/(\d+)$/.exec(p);
+  if (detail) {
+    const link = memberLinks.find(candidate => candidate.id === Number(detail[1]));
+    if (!link) throw new Error('not found');
+    return url.searchParams.get('reveal') === 'true' ? { ...link, url: link.url.replace('•••', 'secret-original-token'), urlMasked: false } : link;
+  }
+  const status = url.searchParams.get('status') ?? 'all';
+  const search = (url.searchParams.get('search') ?? '').toLowerCase();
+  const field = url.searchParams.get('searchField') ?? 'all';
+  let rows = memberLinks.filter(link => status === 'all' || (status === 'trash') === link.inTrash);
+  if (search) rows = rows.filter(link => field === 'site' ? link.domain.includes(search) : field === 'url' ? link.url.toLowerCase().includes(search) : field === 'title' ? (link.title ?? '').toLowerCase().includes(search) : (link.title ?? '').toLowerCase().includes(search) || link.url.toLowerCase().includes(search));
+  if (url.searchParams.get('sort') === 'savedAsc') rows = [...rows].reverse();
+  const size = Number(url.searchParams.get('pageSize') ?? 20);
+  const page = Number(url.searchParams.get('page') ?? 1);
+  const trash = memberLinks.filter(link => link.inTrash).length;
+  return { userId: 1, jupleId: 'K7MP4000', displayName: '사용자 1', counts: { total: memberLinks.length, active: memberLinks.length - trash, trash }, total: rows.length, page, pageSize: size, items: rows.slice((page - 1) * size, page * size).map(link => ({ ...link, memo: null })) };
+}
+
 function fixture(path: string, method = 'GET', body?: unknown): unknown {
   const url = new URL(path, 'https://fixture.invalid');
   const p = url.pathname;
@@ -40,6 +79,7 @@ function fixture(path: string, method = 'GET', body?: unknown): unknown {
     const points = metric === 'signups' ? days(count, i => (i === count - 1 ? 17 : [3, 0, 5, 12, 2, 8][i % 6])) : metric === 'links' ? days(count, i => 48210 - (count - 1 - i) * 74) : days(count, i => 1284 - (count - 1 - i) * 6);
     return { metric, from: points[0].date, through: points[points.length - 1].date, timeZone: 'Asia/Seoul', generatedAtUtc: now, points, definition: '정의 문장 (fixture)' };
   }
+  if (/\/users\/\d+\/links(\/\d+)?$/.test(p)) return linksFixture(url, p);
   if (p.endsWith('/users/directory')) {
     // Sign-in records as the API reports them: Google / Apple (private relay) / long address / earlier email sign-in (no address stored) / none at all.
     const logins = (i: number) => i % 5 === 0 ? [{ method: 'google', email: `member${i}@gmail.com` }]
@@ -99,7 +139,7 @@ export default function Harness() {
   }
   const screens: Record<string, React.ReactNode> = {
     dashboard: <Dashboard />, users: <Users />, notices: <Notices />, notice: <NoticeEditor id={9} />, inquiries: <Inquiries />,
-    inquiry: <Inquiry />, costs: <Costs />, 'app-version': <AppVersion />, settings: <Settings />,
+    inquiry: <Inquiry />, links: <><PageTitle eyebrow="사용자" title="저장 링크" /><UserLinksView userId={1} /></>, costs: <Costs />, 'app-version': <AppVersion />, settings: <Settings />,
   };
   return (
     <AdminContextProvider value={value}>

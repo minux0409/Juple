@@ -23,6 +23,7 @@ import {
   type UserLogin,
   type UserSearchField,
 } from '../../../lib/adminV2';
+import { userLinksRoute } from '../../../lib/userLinks';
 import { useAdmin } from '../AdminRoot';
 import { Chart } from '../v2/Chart';
 import { LoadState, PageTitle, Panel, Segmented } from '../v2/ui';
@@ -151,7 +152,18 @@ function Users() {
                   <td className="v2-login-cell">
                     {user.logins.length === 0 ? <span className="v2-muted">확인 불가</span> : user.logins.map((login, index) => <span className="v2-badge" key={`${login.method}-${index}`}>{loginMethodLabel(login)}</span>)}
                   </td>
-                  <td className="num">{formatNumber(user.linkCount)}</td>
+                  <td className="num">
+                    {me.role === 'Owner' ? (
+                      <Link
+                        aria-label={`${atJupleId(user.jupleId)} 저장 링크 ${formatNumber(user.linkCount)}개 보기`}
+                        href={userLinksRoute(user.userId)}
+                        onClick={event => event.stopPropagation()}
+                        onKeyDown={event => event.stopPropagation()}
+                      >
+                        {formatNumber(user.linkCount)}
+                      </Link>
+                    ) : formatNumber(user.linkCount)}
+                  </td>
                   <td title={user.preferredLocale}>{languageName(user.language)}</td>
                   <td>{formatSeoulInstant(user.createdAtUtc)}</td>
                 </tr>
@@ -221,6 +233,7 @@ function EmailCell({ logins }: { readonly logins: readonly UserLogin[] }) {
 
 /** The bottom half: the selected person's links saved per day (or month) since sign-up; a running total as the second mode. */
 function UserHistory({ userId }: { readonly userId: number | null }) {
+  const { me } = useAdmin();
   const [granularity, setGranularity] = useState<'day' | 'month'>('day');
   const [mode, setMode] = useState<'daily' | 'cumulative'>('daily');
   const history = useAdminResource<UserLinkHistory>(userId ? v2Paths.userHistory(userId, granularity) : null, 60_000);
@@ -259,7 +272,7 @@ function UserHistory({ userId }: { readonly userId: number | null }) {
             <div><dt>가입일</dt><dd>{formatDay(data.signupDate, true)}</dd></div>
             <div><dt>현재 저장 링크</dt><dd>{formatNumber(data.liveLinks)}개</dd></div>
             <div><dt>가입 후 저장</dt><dd>{formatNumber(data.savedSinceSignup)}개</dd></div>
-            <div><dt>상세</dt><dd><Link href={`/users/${data.userId}`}>사용자 상세</Link></dd></div>
+            <div><dt>상세</dt><dd><Link href={`/users/${data.userId}`}>사용자 상세</Link>{me.role === 'Owner' ? <> · <Link href={userLinksRoute(data.userId)}>저장 링크</Link></> : null}</dd></div>
           </dl>
           {granularity === 'day' && monthly ? <p className="v2-footnote">가입 후 기간이 길어 월별로 표시합니다.</p> : null}
           <Chart

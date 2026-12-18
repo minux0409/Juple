@@ -193,6 +193,77 @@ it('users: email and sign-in method are shown in full, copyable, and the email s
   }
 });
 
+for (const [label, width, height] of viewports) {
+  it(`links renders without sideways scroll or errors (${label} ${width}px)`, async () => {
+    const opened = await screen('links', { width, height });
+    try {
+      await opened.tab.until(`document.querySelectorAll('.v2-link-table tbody tr').length === 20`);
+      await check(opened, `links-${label}`);
+    } finally {
+      await opened.tab.close();
+    }
+  });
+}
+
+it('links: counts, server paging, filters, search, masked addresses, memo only in the detail, original address only on request', async () => {
+  const opened = await screen('links', { width: 1440, height: 900 });
+  const { tab } = opened;
+  const setValue = (selector, value, proto = 'HTMLInputElement') =>
+    tab.evaluate(`(() => { const el = document.querySelector(${JSON.stringify(selector)}); const set = Object.getOwnPropertyDescriptor(${proto}.prototype, 'value').set; set.call(el, ${JSON.stringify(value)}); el.dispatchEvent(new Event(${proto === 'HTMLInputElement' ? "'input'" : "'change'"}, { bubbles: true })); })()`);
+  try {
+    await tab.until(`document.querySelectorAll('.v2-link-table tbody tr').length === 20`);
+    assert.deepEqual(await tab.evaluate(`[...document.querySelectorAll('.v2-link-counts dd')].map(d => d.textContent)`), ['130개', '111개', '19개']);
+    assert.deepEqual(await tab.evaluate(`[...document.querySelectorAll('.v2-link-table thead th')].map(th => th.textContent)`),
+      ['썸네일', '저장된 제목', '원본 URL', '사이트', '저장 일시', '수정 일시', '소속 컬렉션', '상태']);
+    // Only the member's own Collections are named; another person's is not.
+    const first = await tab.evaluate(`document.querySelector('.v2-link-table tbody tr').innerText`);
+    assert.match(first, /기록 없음/);
+    assert.match(await tab.evaluate(`document.querySelector('.v2-link-table').innerText`), /다른 회원의 컬렉션/);
+    assert.match(await tab.evaluate(`document.querySelector('.v2-pager').textContent`), /전체 130개 · 1 \/ 7 페이지/);
+    // The whole library is never requested at once.
+    assert.ok(await tab.evaluate(`window.calls.every(call => /pageSize=(20|50|100)/.test(call.path))`));
+    // Addresses are never links a browser could open.
+    assert.equal(await tab.evaluate(`document.querySelectorAll('.v2-link-table a').length`), 0);
+    await check(opened, 'links-desktop-list');
+
+    await tab.evaluate(`[...document.querySelectorAll('.v2-toolbar [role=radio]')].find(b => b.textContent === '휴지통').click()`);
+    await tab.until(`/검색 결과 19개|전체 19개/.test(document.querySelector('.v2-pager')?.textContent ?? '')`);
+    assert.equal(await tab.evaluate(`[...document.querySelectorAll('.v2-link-table tbody tr')].every(r => r.innerText.includes('휴지통'))`), true);
+    assert.deepEqual(await tab.evaluate(`[...document.querySelectorAll('.v2-link-counts dd')].map(d => d.textContent)`), ['130개', '111개', '19개']);
+
+    await tab.evaluate(`[...document.querySelectorAll('.v2-toolbar [role=radio]')].find(b => b.textContent === '전체').click()`);
+    await setValue('select[aria-label="페이지당 개수"]', '100', 'HTMLSelectElement');
+    await tab.until(`document.querySelectorAll('.v2-link-table tbody tr').length === 100`);
+    await setValue('select[aria-label="정렬"]', 'savedAsc', 'HTMLSelectElement');
+    await tab.until(`document.querySelector('.v2-link-table tbody tr td:nth-child(2)')?.textContent.includes('저장한 링크 1:') || document.querySelector('.v2-link-table tbody tr td:nth-child(2)')?.textContent.includes('(제목 없음)')`);
+    await setValue('select[aria-label="검색 항목"]', 'site', 'HTMLSelectElement');
+    await setValue('input[aria-label="검색어"]', 'youtube');
+    await tab.evaluate(`document.querySelector('.v2-toolbar button.primary').click()`);
+    await tab.until(`/검색 결과 26개/.test(document.querySelector('.v2-pager')?.textContent ?? '')`);
+
+    await tab.evaluate(`document.querySelector('.v2-link-table tbody tr').click()`);
+    await tab.until(`!!document.querySelector('.v2-link-detail dl')`);
+    const detail = await tab.evaluate(`document.querySelector('.v2-link-detail').innerText`);
+    assert.match(detail, /수정 일시\s*기록 없음/);
+    assert.match(detail, /조회 전용입니다/);
+    assert.ok(!detail.includes('secret-original-token'));
+    assert.deepEqual(await tab.evaluate(`window.calls.filter(call => call.path.includes('reveal')).length`), 0);
+    await check(opened, 'links-desktop-detail');
+    await setValue('input[aria-label="검색어"]', '');
+    await tab.evaluate(`document.querySelector('.v2-toolbar button.primary').click()`);
+    await tab.until(`/전체 130개/.test(document.querySelector('.v2-pager')?.textContent ?? '')`);
+    // A masked address offers the original only on an explicit click, and that request is its own.
+    await tab.evaluate(`[...document.querySelectorAll('.v2-link-table tbody tr')].find(r => r.innerText.includes('일부 가림')).click()`);
+    await tab.until(`[...document.querySelectorAll('.v2-link-detail button')].some(b => b.textContent === '원본 주소 보기')`);
+    await tab.evaluate(`[...document.querySelectorAll('.v2-link-detail button')].find(b => b.textContent === '원본 주소 보기').click()`);
+    await tab.until(`document.querySelector('.v2-link-address')?.textContent.includes('secret-original-token')`);
+    assert.equal(await tab.evaluate(`window.calls.filter(call => call.path.includes('reveal=true')).length`), 1);
+    await check(opened, 'links-desktop-revealed');
+  } finally {
+    await tab.close();
+  }
+});
+
 it('users without a selection explain what the bottom half will show', async () => {
   const opened = await screen('users', { width: 1440, height: 900 });
   try {

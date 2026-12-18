@@ -73,6 +73,9 @@ public sealed class AdminAuthorizationPipelineTests : IAsyncLifetime
         builder.Services.AddScoped<MobileVersionPolicyAdminService>();
         builder.Services.AddScoped<MobileVersionPolicySource>();
         builder.Services.AddSingleton<IAdminInsightsStore>(new CannedInsightsStore());
+        builder.Services.AddSingleton<IAdminUserLinkStore>(new CannedUserLinks());
+        builder.Services.AddSingleton<Juple.Application.Images.IItemImageStorage>(new NoStorage());
+        builder.Services.AddScoped<AdminUserLinkService>();
         builder.Services.AddScoped<AdminInsightsService>();
         builder.Services.AddSingleton(new Juple.Application.Translation.TranslationOptions());
         builder.Services.AddSingleton<Juple.Application.Translation.ITextTranslator, Juple.Application.Translation.DisabledTextTranslator>();
@@ -142,6 +145,8 @@ public sealed class AdminAuthorizationPipelineTests : IAsyncLifetime
         { "GET", "/api/v1/admin/workspace/revenue" },
         { "POST", "/api/v1/admin/expenses/azure-report" },
         { "GET", "/api/v1/admin/users/5/link-stats?range=30d" },
+        { "GET", "/api/v1/admin/users/5/links" },
+        { "GET", "/api/v1/admin/users/5/links/9" },
         { "GET", "/api/v1/admin/operations/system" },
         { "GET", "/api/v1/admin/support/inquiries" },
         { "GET", "/api/v1/admin/support/inquiries/7" },
@@ -373,6 +378,82 @@ public sealed class AdminAuthorizationPipelineTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.Forbidden, (await SendAsync("GET", "/api/v1/admin/me", AdminOid, scope: "openid")).StatusCode);
     }
 
+    [Fact]
+    public async Task SavedLinks_AreOwnerOnly_MaskedByDefault_AndEveryLookIsRecordedWithoutSearchValues()
+    {
+        // A signed-in member, an inactive operator, an operator who is not the Owner and an anonymous caller: nothing, and nothing recorded.
+        foreach (var identity in new Guid?[] { MemberOid, InactiveAdminOid, NonOwnerAdminOid, null })
+        {
+            Assert.NotEqual(HttpStatusCode.OK, (await SendAsync("GET", "/api/v1/admin/users/5/links", identity)).StatusCode);
+            Assert.NotEqual(HttpStatusCode.OK, (await SendAsync("GET", "/api/v1/admin/users/5/links/9", identity)).StatusCode);
+        }
+
+        Assert.Equal(HttpStatusCode.Forbidden, (await SendAsync("GET", "/api/v1/admin/users/5/links", NonOwnerAdminOid)).StatusCode);
+        Assert.Empty(_accessLog.Entries);
+
+        var list = await SendAsync("GET", "/api/v1/admin/users/5/links?search=secret-search&searchField=url&status=trash&pageSize=50", AdminOid);
+        Assert.Equal(HttpStatusCode.OK, list.StatusCode);
+        Assert.Contains("no-store", list.Headers.CacheControl!.ToString());
+        var json = await list.Content.ReadAsStringAsync();
+        Assert.DoesNotContain("hunter2", json);
+        Assert.DoesNotContain("tok_live", json);
+        Assert.Contains("\u2022\u2022\u2022", json.Replace("•", "\u2022"));
+
+        Assert.Equal(HttpStatusCode.NotFound, (await SendAsync("GET", "/api/v1/admin/users/404/links", AdminOid)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await SendAsync("GET", "/api/v1/admin/users/5/links/404", AdminOid)).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await SendAsync("GET", "/api/v1/admin/users/5/links?pageSize=1000", AdminOid)).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await SendAsync("GET", "/api/v1/admin/users/5/links?status=everything", AdminOid)).StatusCode);
+
+        var masked = await (await SendAsync("GET", "/api/v1/admin/users/5/links/9", AdminOid)).Content.ReadAsStringAsync();
+        Assert.DoesNotContain("tok_live", masked);
+        var revealed = await (await SendAsync("GET", "/api/v1/admin/users/5/links/9?reveal=true", AdminOid)).Content.ReadAsStringAsync();
+        Assert.Contains("tok_live", revealed);
+
+        // The searched words never reach the record: only the names of the filters.
+        Assert.Equal(
+            [
+                (1L, "pii.user.links_viewed", "5", "pageSize,search,searchField,status"),
+                (1L, "pii.user.link_viewed", "5/9", null),
+                (1L, "pii.user.link_address_revealed", "5/9", "reveal"),
+            ],
+            _accessLog.Entries);
+    }
+
+    private sealed class NoStorage : Juple.Application.Images.IItemImageStorage
+    {
+        public Task DeleteItemBlobsAsync(long userId, long itemId, CancellationToken cancellationToken = default) => Task.CompletedTask;
+
+        public string GetUserBlobPrefix(long userId) => $"items/{userId}/";
+
+        public Task<bool> DeleteBlobsByPrefixAsync(string prefix, CancellationToken cancellationToken = default) => Task.FromResult(true);
+
+        public Task<Uri?> CreateReadUrlAsync(long userId, string blobName, CancellationToken cancellationToken = default) => Task.FromResult<Uri?>(null);
+    }
+
+    private sealed class CannedUserLinks : IAdminUserLinkStore
+    {
+        private static readonly AdminUserLinkRow Row = new(
+            9, "A page", "https://user:hunter2@example.com/path?token=tok_live&page=2", DateTimeOffset.UnixEpoch, null,
+            "see https://example.com/x?token=tok_live", false, null, []);
+
+        public Task<AdminUserLinkRows?> ListAsync(AdminUserLinkQuery query, CancellationToken cancellationToken = default) =>
+            Task.FromResult<AdminUserLinkRows?>(query.UserId == 5 ? new AdminUserLinkRows(5, "ABCD1234", null, new(1, 1, 0), 1, [Row]) : null);
+
+        public Task<AdminUserLinkRow?> GetAsync(long userId, long linkId, CancellationToken cancellationToken = default) =>
+            Task.FromResult<AdminUserLinkRow?>(userId == 5 && linkId == 9 ? Row : null);
+    }
+
+    private sealed class RecordingAccessLog : IAdminAccessLog
+    {
+        public List<(long Admin, string Action, string Target, string? Detail)> Entries { get; } = [];
+
+        public Task RecordAsync(long adminUserId, string action, string targetType, string targetId, string? detail, CancellationToken cancellationToken = default)
+        {
+            Entries.Add((adminUserId, action, targetId, detail));
+            return Task.CompletedTask;
+        }
+    }
+
     [Theory]
     [MemberData(nameof(AdminRoutes))]
     public async Task AnActiveAdmin_Is200(string method, string path)
@@ -601,7 +682,7 @@ public sealed class AdminAuthorizationPipelineTests : IAsyncLifetime
             }
         }
 
-        Assert.Equal(["AdminAzureCostsController", "AdminController", "AdminCostsController", "AdminExpensesController", "AdminInsightsController", "AdminMembershipController", "AdminNoticesController", "AdminReportsController", "AdminSupportInquiriesController", "AdminWorkspaceController"], controllers.Where(type => type.Namespace == typeof(AdminController).Namespace).Select(type => type.Name).Order().ToArray());
+        Assert.Equal(["AdminAzureCostsController", "AdminController", "AdminCostsController", "AdminExpensesController", "AdminInsightsController", "AdminMembershipController", "AdminNoticesController", "AdminReportsController", "AdminSupportInquiriesController", "AdminUserLinksController", "AdminWorkspaceController"], controllers.Where(type => type.Namespace == typeof(AdminController).Namespace).Select(type => type.Name).Order().ToArray());
     }
 
     private Task<HttpResponseMessage> SendAsync(string method, string path, Guid? identity, string scope = Scope, object? body = null)
