@@ -8,6 +8,7 @@ import { ANALYTICS_RANGES, parseRange, userLinkStatsPath, type AnalyticsRange, t
 import { strings } from '../../../../lib/strings';
 import { PageState, useAdminQuery } from '../../AdminRoot';
 import { BarChart, Kpis } from '../../analytics/AnalyticsParts';
+import { UserLinksView } from '../UserLinks';
 
 const RANGE_LABELS: Readonly<Record<AnalyticsRange, string>> = {
   '7d': strings.analyticsRange7,
@@ -80,6 +81,7 @@ function UserLinkStatsView() {
           <p className="muted">
             {strings.analyticsUtcNote} · {strings.dashboardGeneratedAt} {formatInstant(data.generatedAtUtc)}
           </p>
+          <UserLinksView heading={false} userId={id} />
         </>
       ) : null}
     </>
