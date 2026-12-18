@@ -72,7 +72,7 @@ public sealed class OperatorAccountDeletionCommandTests : IAsyncLifetime
         await _services.DisposeAsync();
     }
 
-    private async Task<(long Id, string Code)> NewUserAsync(bool entra = false, bool social = false)
+    private async Task<(long Id, string Code)> NewUserAsync(bool entra = false, bool social = false, IdentityProvider provider = IdentityProvider.Google, Guid? jupleSubject = null)
     {
         var user = new User("en-US", "UTC", null, DateTimeOffset.UtcNow, DateTimeOffset.UtcNow);
         _db.Users.Add(user);
@@ -85,7 +85,9 @@ public sealed class OperatorAccountDeletionCommandTests : IAsyncLifetime
 
         if (social)
         {
-            _db.SocialIdentities.Add(new SocialIdentity(user.Id, IdentityProvider.Google, "test-" + Guid.NewGuid().ToString("N"), null, DateTimeOffset.UtcNow));
+            // A real sign-in account has both halves: the provider identity and its Juple-tenant ExternalIdentity.
+            _db.ExternalIdentities.Add(new ExternalIdentity(user.Id, JupleIdentity.TenantId, jupleSubject ?? Guid.NewGuid(), DateTimeOffset.UtcNow));
+            _db.SocialIdentities.Add(new SocialIdentity(user.Id, provider, "test-" + Guid.NewGuid().ToString("N"), null, DateTimeOffset.UtcNow));
         }
 
         await _db.SaveChangesAsync();
@@ -214,7 +216,7 @@ public sealed class OperatorAccountDeletionCommandTests : IAsyncLifetime
 
         foreach (var (target, code) in new[]
         {
-            (otherOwner, "operatorAccount"), (social, "selfServiceAccount"), (shared, "otherMembersDataAffected"),
+            (otherOwner, "operatorAccount"), (social, "providerAccountBasisRequired"), (shared, "otherMembersDataAffected"),
         })
         {
             var result = await RunAsync(owner.Code, [ghost.Code, target.Code]);
@@ -229,5 +231,71 @@ public sealed class OperatorAccountDeletionCommandTests : IAsyncLifetime
         var notOwner = await RunAsync(ghost.Code, [member.Code]);
         Assert.Equal(2, notOwner.Exit);
         Assert.Contains("operatorIsNotAnActiveOwner", notOwner.Output);
+    }
+
+    [Fact]
+    public async Task GoogleAndAppleAccounts_NeedABasis_AndTheDeletionEndsTheirSignIn()
+    {
+        var owner = await NewOwnerAsync();
+        var subject = Guid.NewGuid();
+        var google = await NewUserAsync(social: true, jupleSubject: subject);
+        var apple = await NewUserAsync(social: true, provider: IdentityProvider.Apple);
+        var bystander = await NewUserAsync(social: true);
+        var halfAccount = await NewUserAsync();
+        _db.SocialIdentities.Add(new SocialIdentity(halfAccount.Id, IdentityProvider.Google, "half-" + Guid.NewGuid().ToString("N"), null, DateTimeOffset.UtcNow));
+        // A session and a token of the account's Juple sign-in, and one of the bystander's.
+        var bystanderSubject = (await _db.ExternalIdentities.AsNoTracking().SingleAsync(identity => identity.UserId == bystander.Id)).ObjectId;
+        foreach (var sessionSubject in new[] { subject, bystanderSubject })
+        {
+            _db.Set<Juple.Infrastructure.Identity.JupleOAuthSession>().Add(new Juple.Infrastructure.Identity.JupleOAuthSession
+            { Subject = sessionSubject.ToString("D"), Status = "valid", Type = "permanent", CreationDate = DateTime.UtcNow });
+            _db.Set<Juple.Infrastructure.Identity.JupleOAuthToken>().Add(new Juple.Infrastructure.Identity.JupleOAuthToken
+            { Subject = sessionSubject.ToString("D"), Status = "valid", Type = "refresh_token", CreationDate = DateTime.UtcNow });
+        }
+
+        await _db.SaveChangesAsync();
+        var social = await _db.SocialIdentities.AsNoTracking().SingleAsync(identity => identity.UserId == apple.Id);
+        _db.ProviderTokens.Add(new ProviderToken(social.Id, IdentityProvider.Apple, "client", [1, 2, 3], DateTimeOffset.UtcNow));
+        await _db.SaveChangesAsync();
+        _db.ChangeTracker.Clear();
+
+        // No basis, an unknown basis, a basis without a real reason, and a half-built sign-in account all stop the run.
+        const string reason = "Owner confirmed this is their own abandoned test account";
+        Assert.Contains("providerAccountBasisRequired", (await RunAsync(owner.Code, [google.Code], "--reason", reason)).Output);
+        Assert.Contains("providerAccountBasisRequired", (await RunAsync(owner.Code, [google.Code], "--reason", reason, "--provider-basis", "because")).Output);
+        Assert.Contains("providerAccountReasonRequired", (await RunAsync(owner.Code, [google.Code], "--reason", "short", "--provider-basis", "ownerConsent")).Output);
+        Assert.Contains("providerIdentityInconsistent", (await RunAsync(owner.Code, [halfAccount.Code], "--reason", reason, "--provider-basis", "ownerConsent")).Output);
+
+        string[] args = ["--reason", reason, "--provider-basis", "ownerConsent"];
+        var dry = await RunAsync(owner.Code, [google.Code, apple.Code], args);
+        Assert.Equal(0, dry.Exit);
+        Assert.DoesNotContain("noSignInIdentity", dry.Output);
+        Assert.Contains($"delete.warning {apple.Code} appleTokenRevocationFollowsDeletion", dry.Output);
+        // The basis is part of the confirmed plan.
+        var swapped = await RunAsync(owner.Code, [google.Code, apple.Code], "--reason", reason, "--provider-basis", "operatorTestAccount", "--execute", "--confirm-hash", HashOf(dry.Output));
+        Assert.Equal(2, swapped.Exit);
+        Assert.True(await ExistsAsync(google.Id));
+
+        var done = await RunAsync(owner.Code, [google.Code, apple.Code], [.. args, "--execute", "--confirm-hash", HashOf(dry.Output)]);
+        Assert.True(done.Exit == 0, done.Output);
+        Assert.False(await ExistsAsync(google.Id));
+        Assert.False(await ExistsAsync(apple.Id));
+        Assert.Equal(0, await _db.SocialIdentities.CountAsync(identity => identity.UserId == google.Id || identity.UserId == apple.Id));
+        Assert.Equal(0, await _db.ExternalIdentities.CountAsync(identity => identity.ObjectId == subject));
+        Assert.Equal(0, await _db.Set<Juple.Infrastructure.Identity.JupleOAuthSession>().CountAsync(session => session.Subject == subject.ToString("D")));
+        Assert.Equal(0, await _db.Set<Juple.Infrastructure.Identity.JupleOAuthToken>().CountAsync(token => token.Subject == subject.ToString("D")));
+        // The Apple token is kept only to be revoked: detached from the account, with the revocation requested.
+        var kept = await _db.ProviderTokens.AsNoTracking().SingleAsync(token => token.Provider == IdentityProvider.Apple && token.SubjectHash != null && token.RevocationRequestedAtUtc != null && token.CreatedAtUtc >= social.CreatedAtUtc);
+        Assert.Null(kept.SocialIdentityId);
+        // Another person's account and sign-in stay.
+        Assert.True(await ExistsAsync(bystander.Id));
+        Assert.Equal(1, await _db.Set<Juple.Infrastructure.Identity.JupleOAuthSession>().CountAsync(session => session.Subject == bystanderSubject.ToString("D")));
+        Assert.Equal(4, await _db.AdminAuditLogs.AsNoTracking().CountAsync(log =>
+            log.AdminUserId == owner.Id && (log.TargetId == google.Id.ToString() || log.TargetId == apple.Id.ToString())
+            && log.Detail!.Contains("basis=ownerConsent") && log.Detail.Contains(reason)));
+
+        await _db.Set<Juple.Infrastructure.Identity.JupleOAuthSession>().Where(session => session.Subject == bystanderSubject.ToString("D")).ExecuteDeleteAsync();
+        await _db.Set<Juple.Infrastructure.Identity.JupleOAuthToken>().Where(token => token.Subject == bystanderSubject.ToString("D")).ExecuteDeleteAsync();
+        await _db.ProviderTokens.Where(token => token.Id == kept.Id).ExecuteDeleteAsync();
     }
 }

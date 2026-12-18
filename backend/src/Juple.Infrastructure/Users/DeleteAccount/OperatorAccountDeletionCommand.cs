@@ -26,11 +26,18 @@ public static class OperatorAccountDeletionCommand
 {
     private const int MaxTargets = 50;
     private const int MaxReasonLength = 200;
+    private const int MinProviderReasonLength = 20;
+
+    /// <summary>
+    /// Why an Owner may remove a Google / Apple account without the person doing it in the app. An operator cannot verify consent by
+    /// itself: the Owner states the basis and the reason, both are part of the confirmed plan and of every audit record.
+    /// </summary>
+    private static readonly string[] ProviderBases = ["ownerConsent", "operatorTestAccount", "policyOrSafety"];
 
     /// <param name="KeptRecords">What stays behind for a paid account, for the audit record: ids, terms version and date only.</param>
     private sealed record Target(
         string Code, long UserId, bool HasIdentity, string Line, IReadOnlyList<string> Blockers, IReadOnlyList<string> Warnings,
-        string? KeptRecords = null);
+        string? KeptRecords = null, IReadOnlyList<string>? Info = null);
 
     public static async Task<int> RunAsync(string[] args, IServiceProvider services, TextWriter output, CancellationToken cancellationToken = default)
     {
@@ -61,6 +68,9 @@ public static class OperatorAccountDeletionCommand
             return 2;
         }
 
+        // Only for Juple Google / Apple sign-in accounts; Entra accounts and accounts without any sign-in never need it.
+        var providerBasis = (Value("--provider-basis") ?? string.Empty).Trim();
+
         long operatorId;
         var targets = new List<Target>();
         await using (var scope = services.CreateAsyncScope())
@@ -89,15 +99,19 @@ public static class OperatorAccountDeletionCommand
             _ = scope.ServiceProvider.GetRequiredService<IDeleteAccountService>();
             foreach (var code in codes)
             {
-                targets.Add(await InspectAsync(scope.ServiceProvider, code, operatorId, cancellationToken));
+                targets.Add(await InspectAsync(scope.ServiceProvider, code, operatorId, providerBasis, reason, cancellationToken));
             }
         }
 
         var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(
-            $"operator={operatorId}\nreason={reason}\n" + string.Join('\n', targets.Select(target => target.Line))))).ToLowerInvariant();
+            $"operator={operatorId}\nreason={reason}\nproviderBasis={providerBasis}\n" + string.Join('\n', targets.Select(target => target.Line))))).ToLowerInvariant();
         foreach (var target in targets)
         {
             output.WriteLine($"delete.account {target.Line}");
+            foreach (var info in target.Info ?? [])
+            {
+                output.WriteLine($"delete.info {target.Code} {info}");
+            }
             foreach (var warning in target.Warnings)
             {
                 output.WriteLine($"delete.warning {target.Code} {warning}");
@@ -142,7 +156,7 @@ public static class OperatorAccountDeletionCommand
             var guard = provider.GetRequiredService<IAccountTransferGuard>();
             await using var write = await guard.TryBeginWriteAsync(target.UserId, cancellationToken);
             // Read again under the lock: the account may have changed since the plan was printed (someone signed in, bought, was granted a role).
-            var again = write is null ? null : await InspectAsync(provider, target.Code, operatorId, cancellationToken);
+            var again = write is null ? null : await InspectAsync(provider, target.Code, operatorId, providerBasis, reason, cancellationToken);
             if (again is null || again.Blockers.Count > 0 || again.Line != target.Line)
             {
                 output.WriteLine($"delete.stop {target.Code} changedDuringRun");
@@ -182,7 +196,8 @@ public static class OperatorAccountDeletionCommand
         await db.SaveChangesAsync(cancellationToken);
     }
 
-    private static async Task<Target> InspectAsync(IServiceProvider services, string code, long operatorId, CancellationToken cancellationToken)
+    private static async Task<Target> InspectAsync(
+        IServiceProvider services, string code, long operatorId, string providerBasis, string reason, CancellationToken cancellationToken)
     {
         var db = services.GetRequiredService<JupleDbContext>();
         var now = services.GetRequiredService<TimeProvider>().GetUtcNow();
@@ -211,14 +226,45 @@ public static class OperatorAccountDeletionCommand
             blockers.Add("operatorAccount");
         }
 
-        // Google / Apple accounts (which includes every transfer destination) delete themselves in the app.
         var identities = await db.ExternalIdentities.AsNoTracking().Where(identity => identity.UserId == id)
             .Select(identity => new { identity.TenantId, identity.ObjectId, identity.SignInProvider })
             .ToListAsync(cancellationToken);
-        if (await db.SocialIdentities.AnyAsync(identity => identity.UserId == id, cancellationToken)
-            || identities.Any(identity => identity.TenantId == JupleIdentity.TenantId))
+        var social = await db.SocialIdentities.AsNoTracking().Where(identity => identity.UserId == id)
+            .Select(identity => new { identity.Id, identity.Provider, identity.CreatedAtUtc, identity.LastSignInAtUtc })
+            .SingleOrDefaultAsync(cancellationToken);
+        var hasJupleTenant = identities.Any(identity => identity.TenantId == JupleIdentity.TenantId);
+        var info = new List<string>();
+
+        // A Google / Apple account normally ends by the person's own deletion in the app. An Owner may remove one only with a stated basis
+        // and reason (both in the plan hash and the audit record); the deletion itself is the same service as the person's own, which ends
+        // every Juple session and refresh token, removes the sign-in link and queues the Apple token revocation. Content transfer
+        // destinations stay protected below, and so do operator accounts above.
+        var providerLabel = social is not null ? social.Provider.ToString() : hasJupleTenant ? "JupleTenantOnly" : identities.Count > 0 ? "Entra" : "none";
+        if (social is not null || hasJupleTenant)
         {
-            blockers.Add("selfServiceAccount");
+            if (social is null || !hasJupleTenant)
+            {
+                // Half a sign-in account: do not guess which half is right.
+                blockers.Add("providerIdentityInconsistent");
+            }
+            else if (!ProviderBases.Contains(providerBasis, StringComparer.Ordinal))
+            {
+                blockers.Add("providerAccountBasisRequired");
+            }
+            else if (reason.Length < MinProviderReasonLength)
+            {
+                blockers.Add("providerAccountReasonRequired");
+            }
+
+            if (social is not null)
+            {
+                info.Add($"provider={social.Provider} created={social.CreatedAtUtc:O} lastSignIn={social.LastSignInAtUtc:O}");
+                info.Add($"providerTokens={await db.ProviderTokens.CountAsync(token => token.SocialIdentityId == social.Id, cancellationToken)}");
+                if (social.Provider == IdentityProvider.Apple)
+                {
+                    warnings.Add("appleTokenRevocationFollowsDeletion");
+                }
+            }
         }
 
         if (await db.AccountContentTransfers.AnyAsync(
@@ -284,7 +330,11 @@ public static class OperatorAccountDeletionCommand
         var identity = identities.FirstOrDefault(candidate => candidate.TenantId != JupleIdentity.TenantId);
         if (identity is null)
         {
-            warnings.Add("noSignInIdentity");
+            // A Google / Apple account has its sign-in in the Juple tenant, not in a directory: nothing to delete there, nothing missing.
+            if (identities.Count == 0 && social is null)
+            {
+                warnings.Add("noSignInIdentity");
+            }
         }
         else
         {
@@ -323,13 +373,18 @@ public static class OperatorAccountDeletionCommand
         var comments = await db.CollectionItemComments.CountAsync(comment => comment.UserId == id, cancellationToken);
         var friends = await db.Friendships.CountAsync(friendship => friendship.UserLowId == id || friendship.UserHighId == id, cancellationToken);
         var inquiries = await db.SupportInquiries.CountAsync(inquiry => inquiry.UserId == id, cancellationToken);
-        var line = $"{code} id={id} identities={identities.Count} links={links} collections={collections} comments={comments} inquiries={inquiries} "
+        var line = $"{code} id={id} provider={providerLabel} identities={identities.Count} links={links} collections={collections} comments={comments} inquiries={inquiries} "
             + $"friends={friends} purchases={purchases.Count} grants={grants}";
         // The payment rows stay (detached); this keeps whose contract they were, under which terms.
         var keptRecords = purchases.Count == 0
             ? null
             : $"juple={code} storePurchases={string.Join(',', purchases.Select(purchase => purchase.Id).Order())} "
                 + $"terms={user.AcceptedTermsVersion}@{user.TermsAcceptedAtUtc:O}";
-        return new Target(code, id, identity is not null, line, blockers, warnings, keptRecords);
+        if (social is not null)
+        {
+            keptRecords = string.Join(' ', new[] { keptRecords, $"providerAccount={social.Provider} basis={providerBasis}" }.Where(part => part is not null));
+        }
+
+        return new Target(code, id, identity is not null, line, blockers, warnings, keptRecords, info);
     }
 }
