@@ -46,3 +46,10 @@
 ## 5. 자동 검증 결과와 수동 확인 목록
 자동(이번 실행): 모바일 동의 문서·재동의·멤버십 문구 언어 테스트 4개 스위트 40건 통과, 웹 전체 1061건 통과. 이전 단계에서 17개 언어 동의 요약 동등성·`generateConsentDocuments --check`·`generateMobileStrings --check` 통과.
 **직접 화면으로 확인하지 못한 것(미확인)**: 17개 언어 실제 렌더링, 아랍어 RTL, 320px 긴 문자열, 선택 언어 약관 열람 후 동의, 한국어 원문 대체 동의, 기존 동의 사용자 vs 신규, 시행일 이후 재동의 — 기기/에뮬레이터 수동 확인 필요(에뮬레이터로 가능한 것은 Android, iOS는 Mac).
+
+## 6. 실제 PROD 반영 결과 (2026-12-20, 커밋 `c48cd4ce`)
+- 직전 상태: 마이그레이션 89, PITR 보존 7일(가장 이른 복원 시점 2026-12-13T04:37Z), 기록 시각 2026-12-20T04:37Z.
+- 적용(04:38~04:44Z): `AddLegalRetention` → API·워커 2·Job 5 → Admin → `AddAdminAuditLogAppendOnly` → `ScopeCollectionNameUniquenessToActive` → Web. 마이그레이션 총 92. 모두 EF 생성 SQL(추가·완화 전용)을 트랜잭션으로 적용했고 Down은 쓰지 않았습니다.
+- 이미지: API/워커/Job `juple-api@sha256:cd66259de81cf6ae70d70543dda29e8f871c7ff5b0bc19608eaaf72f89976a7f`, Web `juple-web@sha256:6b6db1d02ac30995b964e4394bfbdecf2004fbeb52ee6e043df5cf48e14f8cc4`, Admin `juple-admin@sha256:0e831ef01687a003d6817f3249f43dfe38e67ad95c377e0cb03575b438bb40b6` (리비전 접미사 `cn-c48cd4ce`).
+- 이전(롤백 참고, 단 법적 보존 로직이 없는 API/Job 이미지로는 되돌리지 않음): API `8d4a3bd2…`, Web `14490509…`, Admin `d44c5255…`, notify `9d9fee52…`, billing `c70a236a…`, blob-cleanup `1df939ca…`, retention `21a6d397…`.
+- 확인: `UX_Collections_UserId_NameNormalized` = unique, `WHERE ([DeletedAtUtc] IS NULL)`; 활성 중복 0; 결제 4건(분리 2건) 유지; 사용자 16, 감사 로그 161 유지; 약관 2026-11-27, 자동 파기 변수 없음, 앱 정책 Android 50/50·iOS 18/18 유지.
