@@ -129,10 +129,16 @@ public sealed class CollectionLinkSubmissionIntegrationTests : IAsyncLifetime
             Review(db));
     }
 
-    private async Task<long> WaitingIdAsync(string url) =>
-        (await _db.CollectionLinkSubmissions.AsNoTracking()
+    // Scoped to THIS test's own users: the URLs are fixed strings, and the shared local database may still hold
+    // proposals with the same URL from earlier runs (or other test classes), which made a global lookup ambiguous.
+    private async Task<long> WaitingIdAsync(string url)
+    {
+        var ownUserIds = _userIds.ToArray();
+        return (await _db.CollectionLinkSubmissions.AsNoTracking()
+            .Where(submission => ownUserIds.Contains(submission.SubmittedByUserId))
             .Join(_db.Items.AsNoTracking(), submission => submission.ItemId, item => item.Id, (submission, item) => new { submission.Id, item.Url })
             .SingleAsync(entry => entry.Url == url)).Id;
+    }
 
     private CollectionLinkSubmissionService Review(JupleDbContext? db = null)
     {

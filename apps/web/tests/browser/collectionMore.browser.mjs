@@ -68,6 +68,12 @@ async function open(cid, width, theme, lang = 'ko') {
   await tab.send('Emulation.setDeviceMetricsOverride', { width, height: 844, deviceScaleFactor: 1, mobile: width < 600 });
   await tab.until(`document.readyState === 'complete' && !!document.querySelector('main h1')`, 60_000);
   await tab.evaluate(`localStorage.setItem('juple.themePreference', '${theme}'); true`);
+  // The theme is read at start-up: reload so it really applies (a stored value alone leaves the page light).
+  await tab.send('Page.enable');
+  await tab.send('Page.reload');
+  await tab.wait(1500);
+  await tab.until(`document.readyState === 'complete' && !!document.querySelector('main h1')`, 60_000);
+  assert.equal(await tab.evaluate(`document.documentElement.getAttribute('data-theme')`), theme, 'the theme really applied');
   await tab.wait(800);
   return tab;
 }
@@ -79,6 +85,34 @@ async function shot(tab, name) {
 }
 
 const MENU_STATE = `(() => { const m = document.querySelector('[role=menu]'); if (!m) return null; const r = m.getBoundingClientRect(); const s = getComputedStyle(m); return { w: Math.round(r.width), h: Math.round(r.height), top: Math.round(r.top), left: Math.round(r.left), visibility: s.visibility, items: m.querySelectorAll('[role=menuitem]').length, inView: r.top >= 0 && r.left >= 0 && r.bottom <= innerHeight && r.right <= innerWidth }; })()`;
+
+it('the menu closes on an outside click and on page scroll, and the page entry animation leaves no transform behind (dark)', { skip: !enabled }, async () => {
+  const tab = await open(11, 390, 'dark', 'ko');
+  try {
+    const closed = `!document.querySelector('[role=menu]')`;
+    await tab.evaluate(`document.querySelector('button[data-action-menu]').click(); true`);
+    await tab.wait(500);
+    assert.equal(await tab.evaluate(`!!document.querySelector('[role=menu]')`), true, 'opens');
+    await tab.evaluate(`document.querySelector('main h1').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); true`);
+    await tab.wait(400);
+    assert.equal(await tab.evaluate(closed), true, 'outside pointerdown closes it');
+    await tab.evaluate(`document.querySelector('button[data-action-menu]').click(); true`);
+    await tab.wait(500);
+    await tab.evaluate(`window.dispatchEvent(new Event('resize')); true`);
+    await tab.wait(300);
+    assert.equal(await tab.evaluate(closed), true, 'resize closes it');
+    await tab.evaluate(`document.querySelector('button[data-action-menu]').click(); true`);
+    await tab.wait(500);
+    await tab.evaluate(`document.dispatchEvent(new Event('scroll')); true`);
+    await tab.wait(300);
+    assert.equal(await tab.evaluate(closed), true, 'a scroll closes it');
+    const transform = await tab.evaluate(`getComputedStyle(document.querySelector('section.page, [class*="page"]')).transform`);
+    assert.equal(transform, 'none', 'the finished page animation keeps no transform: ' + transform);
+    await shot(tab, 'more-11-390-dark-ko-real');
+  } finally {
+    await tab.close();
+  }
+});
 
 const ROLES = [[10, 'personal owner'], [11, 'shared owner'], [14, 'locked owner'], [15, 'contributor']];
 for (const [cid, role] of ROLES) {
