@@ -93,7 +93,7 @@ Nutzungsaufzeichnungen: Für Statistik und Verbesserung erfassen wir je Konto di
 
 Betriebs- und Diagnoseprotokolle: Für Stabilität, Sicherheit und Störungsbehebung verarbeiten wir Protokolle mit Anfrageergebnissen, Fehlern und internen Kennungen. Die IP-Adresse wird vorübergehend verarbeitet, um übermäßige Anfragen zu stoppen. Passwörter und Zahlungstoken werden nicht protokolliert. [ZU PRÜFEN] (ob Zugriffsprotokolle der Hosting-Plattform IP-Adressen speichern)
 
-Betriebs- und Supportaufzeichnungen: Maßnahmen und Einsichten der Betreiber in personenbezogene Daten (Betreiber, Art, interne Kennung der betroffenen Person, Zeit), Verwarnungen und Mitteilungen (mit Titel und Vorschauadresse des Links und Sammlungsname), Inhaltsübertragungen und Löschanträge. Suchbegriffe, Passwörter und Authentifizierungsdaten werden nicht erfasst.
+Betriebs- und Supportaufzeichnungen: Maßnahmen und Einsichten der Betreiber in personenbezogene Daten (Betreiber, Art, interne Kennung der betroffenen Person, Zeit), Verwarnungen und Mitteilungen (mit Titel und Vorschauadresse des Links und Sammlungsname), Inhaltsübertragungen und Löschanträge. Suchbegriffe, Passwörter und Authentifizierungsdaten werden nicht erfasst. Wenn es für den Mitglieder-Support oder die Bearbeitung von Meldungen erforderlich ist, kann ein Betreiber mit Owner-Berechtigung Titel, Adresse, Notiz, Speicherzeit und Sammlungen der von einem Mitglied gespeicherten Links schreibgeschützt einsehen. Adressen werden maskiert angezeigt, die Originaladresse wird gesondert geprüft; jede Einsicht wird im Zugriffsprotokoll festgehalten. Die Sperre einer Sammlung schützt vor anderen Nutzern und gilt nicht für diese Einsicht durch den Betreiber. Betreiber öffnen, bearbeiten oder löschen die Links nicht.
 
 2. Zwecke der Verarbeitung
 
@@ -101,7 +101,7 @@ Bereitstellung des Dienstes, einschließlich Speichern, Ordnen, Teilen und gemei
 
 Sicherheit, einschließlich Kontoprüfung und Verhinderung von Missbrauch
 
-Mitgliedersupport und Kontoverwaltung durch Betreiber (einschließlich Prüfung der Anmelde-E-Mail) sowie Übertragung oder Löschung von Inhalten auf Wunsch der Nutzenden
+Mitgliedersupport und Kontoverwaltung durch Betreiber (einschließlich Prüfung der Anmelde-E-Mail) sowie Übertragung oder Löschung von Inhalten auf Wunsch der Nutzenden, Einsicht in die gespeicherten Links eines Mitglieds für den Mitglieder-Support und die Bearbeitung von Meldungen (ein Zugriffsprotokoll wird geführt)
 
 Sicherheit des Dienstes: Entgegennahme und Prüfung von Meldungen, Reaktion auf Richtlinienverstöße, Schutz der Nutzenden und Nachweis der Zustimmung zu den Nutzungsbedingungen
 

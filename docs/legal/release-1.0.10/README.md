@@ -9,6 +9,16 @@
 | `translations/build.py` → `translations/out/` | 처리방침·계정 삭제 안내의 16개 언어 번역 후보 32개(`pending`, `status.json`) |
 | `decisions.md` | 게시·배포 전에 확정할 법률 검토·운영자 결정 항목 |
 | `../revision-draft-2026-12-17/` | 조항별 변경 전후와 근거, 계정 삭제 안내 수정안 |
+| `final-candidates/ko/` | 이용약관·처리방침·계정 삭제 안내·동의 문구 최종 승인 후보(한국어, 생성본) |
+| `status-2026-12-20.md` | 구현 대조, 불일치 M1~M7, 테스트 결과 |
+| `legal-sources.md` | 확인한 법령 시행일과 미확인 목록 |
+| `translation-status.md`, `qa/` | 17개 언어 상태와 기계 점검(`translation_qa.py`) |
+| `rollout-plan.md` | PROD 반영 순서·호환·롤백 계획(미실행) |
+| `prod-state-2026-12-20.md` | PROD 읽기 전용 조회 결과와 확인하지 못한 것 |
+| `operations-procedures.md` | 이메일 문의 정리, 미분류 문의 검토, 표시·광고 기록, 운영자 조회·삭제 절차 초안 |
+| `terms_o1.py` | 약관 8조 운영자 계정 삭제 조항(17개 언어), `terms_build.py`가 사용 |
+| `qa/generate_final_candidates.py` | `final-candidates/ko` 재생성 |
+| `translations/export_reference_map.py` | 웹 참고 번역용 조회 맵(→ `apps/web/scripts/generateReferenceTranslations.mjs`) |
 
 ## 게시 시 할 일 (승인 후)
 1. `terms_build.py`를 확정 게시일로 실행.

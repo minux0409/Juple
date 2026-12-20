@@ -136,4 +136,5 @@ def main():
     print(json.dumps(status["documents"], ensure_ascii=False))
 
 
-main()
+if __name__ == "__main__":
+    main()

@@ -93,7 +93,7 @@ Catatan penggunaan: untuk statistik dan perbaikan kami mencatat per akun tanggal
 
 Log operasional dan diagnostik: demi stabilitas, keamanan, dan penanganan gangguan kami memproses log hasil permintaan, galat, pengenal internal. IP koneksi diproses sementara untuk menahan permintaan berlebihan. Kata sandi dan token pembayaran tidak dicatat. [PERLU DIKONFIRMASI] (apakah log akses platform hosting menyimpan IP)
 
-Catatan operasional dan dukungan: tindakan operator dan penayangan data pribadi (operator, jenis, nomor internal subjek, waktu), peringatan dan pemberitahuan (termasuk judul dan alamat pratinjau tautan serta nama koleksi), transfer konten dan permintaan hapus akun. Kata pencarian, kata sandi, dan data autentikasi tidak dicatat.
+Catatan operasional dan dukungan: tindakan operator dan penayangan data pribadi (operator, jenis, nomor internal subjek, waktu), peringatan dan pemberitahuan (termasuk judul dan alamat pratinjau tautan serta nama koleksi), transfer konten dan permintaan hapus akun. Kata pencarian, kata sandi, dan data autentikasi tidak dicatat. Bila diperlukan untuk dukungan anggota atau penanganan laporan, operator dengan izin Owner dapat melihat, hanya-baca, judul, alamat, catatan, waktu penyimpanan, dan koleksi dari tautan yang disimpan anggota. Alamat ditampilkan dalam bentuk tersamarkan dan alamat aslinya diperiksa secara terpisah; setiap kali dilihat, hal itu dicatat dalam catatan akses. Kunci koleksi melindungi dari pengguna lain dan tidak berlaku untuk peninjauan oleh operator ini. Operator tidak membuka, mengedit, atau menghapus tautan.
 
 2. Tujuan penggunaan
 
@@ -101,7 +101,7 @@ Menyediakan layanan seperti menyimpan, menata, membagikan, berkolaborasi atas ta
 
 Keamanan seperti verifikasi akun dan pencegahan penyalahgunaan
 
-Dukungan anggota dan pengelolaan akun oleh operator (termasuk memeriksa email masuk), transfer atau penghapusan konten atas permintaan pengguna
+Dukungan anggota dan pengelolaan akun oleh operator (termasuk memeriksa email masuk), transfer atau penghapusan konten atas permintaan pengguna, melihat tautan tersimpan anggota untuk dukungan anggota dan penanganan laporan (catatan akses disimpan)
 
 Keamanan layanan: penerimaan dan peninjauan laporan, penanganan pelanggaran kebijakan, perlindungan pengguna, dan bukti persetujuan Ketentuan Layanan
 

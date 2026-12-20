@@ -13,9 +13,12 @@ import hashlib
 import json
 import os
 import re
+import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
+sys.path.insert(0, HERE)
+from terms_o1 import O1  # noqa: E402  operator-initiated account deletion clause, 17 languages
 SOURCE = os.path.join(ROOT, "backend/src/Juple.Application/Safety/PublishedTerms.json")
 BASE = os.path.join(HERE, "..", "translations-2026-11-27", "approvedTranslations.candidate.json")
 
@@ -378,6 +381,7 @@ def revise(document, language, version):
     measures[:] = [measures[0], n["m1"], n["m2"], measures[4]]
     separator = "" if language in ("ja", "zh-Hans", "zh-Hant") else " "
     blocks["restriction"][2]["text"] += separator + n["appeal"]
+    blocks["restriction"].append({"kind": "p", "text": O1[language]})
     addendum = blocks["addendum"][0]["items"]
     addendum[0] = n["effective"].replace("{E}", version)
     addendum[2] = n["previous"]

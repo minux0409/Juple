@@ -93,7 +93,7 @@ Service usage records: for usage statistics and improvement, we record per accou
 
 Operational logs and diagnostics: for stability, security and incident response we process logs containing request results, errors, internal identifiers and the like. The connecting IP address is processed temporarily to stop excessive requests. Passwords and payment tokens are not written to logs. [TO BE CONFIRMED] (whether the hosting platform’s access logs keep IP addresses)
 
-Operation and support records: we store operators’ actions and views of personal data (operator, type of action, internal identifier of the subject, time), warnings and action notices (including the title and preview address of the link concerned and the collection name), and records of account content transfers and account deletion requests. Search terms, passwords and authentication information are not recorded.
+Operation and support records: we store operators’ actions and views of personal data (operator, type of action, internal identifier of the subject, time), warnings and action notices (including the title and preview address of the link concerned and the collection name), and records of account content transfers and account deletion requests. Search terms, passwords and authentication information are not recorded. When needed for member support or report handling, an operator with Owner permission can view, read-only, the title, address, memo, saved time and Collections of the links a member has saved. Addresses are shown masked and the original address is checked separately; every such view is recorded in the access log. A Collection lock protects against other users and does not apply to this operator view. Operators do not open, edit or delete the links.
 
 2. Purposes of use
 
@@ -101,7 +101,7 @@ Providing the service, including saving, organizing, sharing and collaborating o
 
 Security, including account verification and preventing misuse
 
-Member support and account management by operators (including checking the sign-in email address), and transferring or deleting content at the user’s request
+Member support and account management by operators (including checking the sign-in email address), and transferring or deleting content at the user’s request, viewing a member's saved links for member support and report handling (an access record is kept)
 
 Service safety: receiving and reviewing reports, responding to policy violations, protecting users, and evidencing consent to the Terms of Service
 

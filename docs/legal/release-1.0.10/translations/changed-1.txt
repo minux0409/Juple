@@ -10,8 +10,8 @@ P8 Sharing and collaboration: when you share a collection, participants can see 
 P9 Subscription payments (Google Play and Apple App Store): the store where you purchased processes the payment and Juple does not receive card information. To verify and restore subscriptions we process the purchase token or signed transaction information (stored encrypted), the product, status, expiry date, the store order or transaction number and similar details. To prevent the free period from being applied more than once, we store a value made from the sign-in account identifier (including the sign-in email address for the earlier sign-in) with a secret key kept only by Juple so that it cannot be converted back (HMAC), together with the start and end of the period and the time the record was created. This record does not store the email address itself. If an operator grants a free membership, the grant is stored.
 P10 Service usage records: for usage statistics and improvement, we record per account the dates of use (UTC and Korea time), the platform (Android, iOS or web), the app build number and the first and last time of use on that day. These records do not store the IP address, the full User-Agent, location information or unique device identifiers.
 P11 Operational logs and diagnostics: for stability, security and incident response we process logs containing request results, errors, internal identifiers and the like. The connecting IP address is processed temporarily to stop excessive requests. Passwords and payment tokens are not written to logs. {TBC} (whether the hosting platform’s access logs keep IP addresses)
-P12 Operation and support records: we store operators’ actions and views of personal data (operator, type of action, internal identifier of the subject, time), warnings and action notices (including the title and preview address of the link concerned and the collection name), and records of account content transfers and account deletion requests. Search terms, passwords and authentication information are not recorded.
-P13 Member support and account management by operators (including checking the sign-in email address), and transferring or deleting content at the user’s request
+P12 Operation and support records: we store operators’ actions and views of personal data (operator, type of action, internal identifier of the subject, time), warnings and action notices (including the title and preview address of the link concerned and the collection name), and records of account content transfers and account deletion requests. Search terms, passwords and authentication information are not recorded. When needed for member support or report handling, an operator with Owner permission can view, read-only, the title, address, memo, saved time and Collections of the links a member has saved. Addresses are shown masked and the original address is checked separately; every such view is recorded in the access log. A Collection lock protects against other users and does not apply to this operator view. Operators do not open, edit or delete the links.
+P13 Member support and account management by operators (including checking the sign-in email address), and transferring or deleting content at the user’s request, viewing a member's saved links for member support and report handling (an access record is kept)
 P14 Google (Google sign-in): identity verification. Juple receives the account identifier and verified email address from Google.
 P15 Apple (Sign in with Apple): identity verification and revoking the connection when the account is deleted. Juple receives the account identifier, email address (including a private relay address) and refresh token from Apple.
 P16 Microsoft (Microsoft Entra External ID, earlier sign-in, to be ended): sign-up, sign-in and identity verification. Processes the email address, password and sign-in identifier. When you request account deletion, that sign-in account is also deleted.
@@ -72,8 +72,8 @@ P8 共有と共同作業: コレクションを共有すると、参加者はそ
 P9 サブスクリプションの決済(Google Play および Apple App Store): 決済は購入したストアが処理し、Juple はカード情報を受け取りません。サブスクリプションの確認と復元のため、購入トークンまたは署名された取引情報(暗号化して保存)、商品、状態、有効期限、ストアの注文・取引番号などを処理します。無料利用期間の重複適用を防ぐため、ログインアカウントの識別値(従来のログイン方式はログイン用メールアドレスを含む)を Juple のみが保管する秘密鍵で元に戻せないように変換した値(HMAC)と、利用期間の開始・終了時刻、記録の作成時刻を保存します。この記録にはメールアドレスそのものは保存しません。運営者が無料メンバーシップを付与した場合は付与内容を保存します。
 P10 サービス利用記録: 利用統計とサービス改善のため、アカウントごとに利用日(UTC および韓国時間)、利用プラットフォーム(Android・iOS・ウェブ)、アプリのビルド番号、その日の最初と最後の利用時刻を記録します。この記録には IP アドレス、完全な User-Agent、位置情報、端末固有の識別値を保存しません。
 P11 運用ログと診断情報: サービスの安定性・セキュリティ・障害対応のため、リクエストの処理結果、エラー、内部識別子などを含むログを処理します。過度なリクエストを防ぐため接続元 IP アドレスを一時的に処理します。ログにパスワードや決済トークンは残しません。{TBC}(ホスティング基盤のアクセス記録が IP を保管するか)
-P12 運営・サポート記録: 運営者の措置記録と個人情報の閲覧記録(運営者、作業の種類、対象の内部識別番号、日時)、警告・措置の案内(対象リンクのタイトル・プレビューアドレス、コレクション名を含む)、アカウントのコンテンツ移管とアカウント削除申請の処理記録を保存します。検索語、パスワード、認証情報は記録しません。
-P13 運営者による会員サポートとアカウント管理(ログイン用メールアドレスの確認を含む)、利用者の依頼に基づくコンテンツの移管・削除
+P12 運営・サポート記録: 運営者の措置記録と個人情報の閲覧記録(運営者、作業の種類、対象の内部識別番号、日時)、警告・措置の案内(対象リンクのタイトル・プレビューアドレス、コレクション名を含む)、アカウントのコンテンツ移管とアカウント削除申請の処理記録を保存します。検索語、パスワード、認証情報は記録しません。会員サポートや通報の処理に必要な場合、Owner 権限の運営者は、会員が保存したリンクのタイトル、アドレス、メモ、保存日時、含まれるコレクションを閲覧専用で確認できます。アドレスはマスクして表示し、元のアドレスは別途確認します。閲覧した事実はアクセス記録に残ります。コレクションのロックは他の利用者に対する保護であり、この運営者の閲覧には適用されません。運営者はリンクを開いたり、編集・削除したりしません。
+P13 運営者による会員サポートとアカウント管理(ログイン用メールアドレスの確認を含む)、利用者の依頼に基づくコンテンツの移管・削除、会員サポートと通報処理のための保存リンクの閲覧(アクセス記録を残します)
 P14 Google(Google ログイン): 本人確認。Juple は Google からアカウント識別値と確認済みメールアドレスを受け取ります。
 P15 Apple(Apple でサインイン): 本人確認とアカウント削除時の連携解除。Juple は Apple からアカウント識別値、メールアドレス(非公開の転送アドレスを含む)、更新トークンを受け取ります。
 P16 Microsoft(Microsoft Entra External ID、従来のログイン方式・終了予定): 会員登録・ログインと本人確認。メールアドレス、パスワード、ログイン識別子を処理します。アカウント削除を申請すると、そのログインアカウントの削除もあわせて処理します。
@@ -134,8 +134,8 @@ P8 共享与协作:共享合集后,参与者可以看到该合集、其中的链
 P9 订阅付款(Google Play 和 Apple App Store):付款由购买的商店处理,Juple 不接收银行卡信息。为确认和恢复订阅,我们处理购买令牌或已签名的交易信息(加密存储)、商品、状态、到期日、商店订单号或交易号等。为防止免费期间被重复适用,我们用仅由 Juple 保管的密钥将登录账户标识(原有登录方式包括登录电子邮件地址)转换为无法还原的值(HMAC),并与期间的开始和结束时间、记录创建时间一起保存。该记录不保存电子邮件地址本身。运营人员发放免费会员时,保存发放记录。
 P10 服务使用记录:为使用统计和改进服务,按账户记录使用日期(UTC 及韩国时间)、平台(Android、iOS 或网页)、应用构建号,以及当天首次和最后一次使用时间。该记录不保存 IP 地址、完整 User-Agent、位置信息或设备唯一标识。
 P11 运行日志与诊断信息:为稳定性、安全和故障处理,我们处理包含请求结果、错误、内部标识等的日志。为阻止过量请求,临时处理连接的 IP 地址。日志不记录密码或支付令牌。{TBC}(托管平台的访问记录是否保存 IP)
-P12 运营与支持记录:保存运营人员的处置记录和查看个人信息的记录(运营人员、操作类型、对象的内部编号、时间)、警告与处置通知(包括相关链接的标题、预览地址和合集名称),以及账户内容迁移和账户删除申请的处理记录。不记录搜索词、密码和认证信息。
-P13 运营人员的会员支持与账户管理(包括确认登录电子邮件地址),以及应用户请求迁移或删除内容
+P12 运营与支持记录:保存运营人员的处置记录和查看个人信息的记录(运营人员、操作类型、对象的内部编号、时间)、警告与处置通知(包括相关链接的标题、预览地址和合集名称),以及账户内容迁移和账户删除申请的处理记录。不记录搜索词、密码和认证信息。为会员支持或举报处理所需时，具有 Owner 权限的运营人员可以只读方式查看会员保存的链接的标题、地址、备注、保存时间和所属合集。地址以遮蔽方式显示，原始地址需另行确认，查看行为会记录在访问记录中。合集锁定是针对其他用户的保护，不适用于运营人员的这种查看。运营人员不会打开、修改或删除链接。
+P13 运营人员的会员支持与账户管理(包括确认登录电子邮件地址),以及应用户请求迁移或删除内容、为会员支持和举报处理而查看已保存链接(会留下访问记录)
 P14 Google(Google 登录):身份验证。Juple 从 Google 接收账户标识和已验证的电子邮件地址。
 P15 Apple(通过 Apple 登录):身份验证以及删除账户时撤销连接。Juple 从 Apple 接收账户标识、电子邮件地址(含私密中继地址)和刷新令牌。
 P16 Microsoft(Microsoft Entra External ID,原有登录方式·即将停用):注册、登录和身份验证。处理电子邮件地址、密码和登录标识。申请删除账户时,一并删除该登录账户。
@@ -196,8 +196,8 @@ P8 分享與協作:分享收藏集後,參與者可以看到該收藏集、其中
 P9 訂閱付款(Google Play 與 Apple App Store):付款由購買的商店處理,Juple 不接收信用卡資訊。為確認與恢復訂閱,我們處理購買權杖或已簽署的交易資訊(加密儲存)、商品、狀態、到期日、商店訂單或交易編號等。為防止免費期間被重複適用,我們用僅由 Juple 保管的金鑰將登入帳號識別值(原有登入方式包括登入電子郵件地址)轉換為無法還原的值(HMAC),並與期間的開始與結束時間、紀錄建立時間一起儲存。該紀錄不儲存電子郵件地址本身。營運人員發放免費會員時,儲存發放紀錄。
 P10 服務使用紀錄:為使用統計與改善服務,依帳號記錄使用日期(UTC 及韓國時間)、平台(Android、iOS 或網頁)、應用程式組建編號,以及當天首次與最後一次使用時間。該紀錄不儲存 IP 位址、完整 User-Agent、位置資訊或裝置唯一識別值。
 P11 營運日誌與診斷資訊:為穩定性、安全與故障處理,我們處理包含請求結果、錯誤、內部識別碼等的日誌。為阻止過量請求,暫時處理連線的 IP 位址。日誌不記錄密碼或付款權杖。{TBC}(託管平台的存取紀錄是否保存 IP)
-P12 營運與支援紀錄:儲存營運人員的處置紀錄與檢視個人資料的紀錄(營運人員、作業類型、對象的內部編號、時間)、警告與處置通知(包括相關連結的標題、預覽網址與收藏集名稱),以及帳號內容移轉與帳號刪除申請的處理紀錄。不記錄搜尋字詞、密碼與驗證資訊。
-P13 營運人員的會員支援與帳號管理(包括確認登入電子郵件地址),以及依使用者要求移轉或刪除內容
+P12 營運與支援紀錄:儲存營運人員的處置紀錄與檢視個人資料的紀錄(營運人員、作業類型、對象的內部編號、時間)、警告與處置通知(包括相關連結的標題、預覽網址與收藏集名稱),以及帳號內容移轉與帳號刪除申請的處理紀錄。不記錄搜尋字詞、密碼與驗證資訊。為會員支援或檢舉處理所需時，具有 Owner 權限的營運人員可以唯讀方式查看會員儲存的連結的標題、網址、備註、儲存時間和所屬合集。網址以遮蔽方式顯示，原始網址需另行確認，查看行為會記錄在存取記錄中。合集鎖定是針對其他使用者的保護，不適用於營運人員的這種查看。營運人員不會開啟、修改或刪除連結。
+P13 營運人員的會員支援與帳號管理(包括確認登入電子郵件地址),以及依使用者要求移轉或刪除內容、為會員支援和檢舉處理而查看已儲存連結(會留下存取記錄)
 P14 Google(Google 登入):身分驗證。Juple 從 Google 接收帳號識別值與已驗證的電子郵件地址。
 P15 Apple(使用 Apple 登入):身分驗證以及刪除帳號時撤銷連結。Juple 從 Apple 接收帳號識別值、電子郵件地址(含私人轉寄地址)與更新權杖。
 P16 Microsoft(Microsoft Entra External ID,原有登入方式·即將停用):註冊、登入與身分驗證。處理電子郵件地址、密碼與登入識別碼。申請刪除帳號時,一併刪除該登入帳號。

@@ -93,7 +93,7 @@ Historique d’utilisation : pour les statistiques et l’amélioration, nous en
 
 Journaux d’exploitation et de diagnostic : pour la stabilité, la sécurité et les incidents, nous traitons des journaux contenant résultats de requêtes, erreurs et identifiants internes. L’adresse IP de connexion est traitée temporairement pour bloquer les requêtes excessives. Ni mots de passe ni jetons de paiement n’y sont inscrits. [À CONFIRMER] (conservation éventuelle des IP par les journaux d’accès de l’hébergeur)
 
-Enregistrements d’exploitation et d’assistance : actions des opérateurs et consultations de données personnelles (opérateur, type d’action, identifiant interne de la personne, date), avertissements et avis (avec titre et adresse d’aperçu du lien et nom de la collection), transferts de contenu et demandes de suppression de compte. Les termes de recherche, mots de passe et données d’authentification ne sont pas enregistrés.
+Enregistrements d’exploitation et d’assistance : actions des opérateurs et consultations de données personnelles (opérateur, type d’action, identifiant interne de la personne, date), avertissements et avis (avec titre et adresse d’aperçu du lien et nom de la collection), transferts de contenu et demandes de suppression de compte. Les termes de recherche, mots de passe et données d’authentification ne sont pas enregistrés. Lorsque c’est nécessaire pour l’assistance aux membres ou le traitement des signalements, un exploitant disposant du droit Owner peut consulter, en lecture seule, le titre, l’adresse, la note, l’heure d’enregistrement et les collections des liens enregistrés par un membre. Les adresses sont affichées masquées et l’adresse d’origine est vérifiée séparément ; chaque consultation est consignée dans le journal d’accès. Le verrouillage d’une collection protège vis-à-vis des autres utilisateurs et ne s’applique pas à cette consultation par l’exploitant. Les exploitants n’ouvrent, ne modifient ni ne suppriment les liens.
 
 2. Finalités
 
@@ -101,7 +101,7 @@ Fournir le service, notamment l’enregistrement, l’organisation, le partage e
 
 Sécurité, notamment la vérification des comptes et la prévention des usages abusifs
 
-Assistance aux membres et gestion des comptes par les opérateurs (y compris vérification de l’adresse e-mail de connexion), transfert ou suppression de contenu à la demande de l’utilisateur
+Assistance aux membres et gestion des comptes par les opérateurs (y compris vérification de l’adresse e-mail de connexion), transfert ou suppression de contenu à la demande de l’utilisateur, consultation des liens enregistrés d’un membre pour l’assistance aux membres et le traitement des signalements (un journal d’accès est conservé)
 
 Sécurité du service : réception et examen des signalements, traitement des violations des politiques, protection des utilisateurs et preuve de l’acceptation des Conditions d’utilisation
 

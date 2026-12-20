@@ -93,7 +93,7 @@ Kullanım kayıtları: istatistik ve iyileştirme için hesap bazında kullanım
 
 İşletim ve tanı günlükleri: kararlılık, güvenlik ve arıza müdahalesi için istek sonuçları, hatalar, iç tanımlayıcılar içeren günlükler işlenir. Aşırı istekleri durdurmak için IP geçici olarak işlenir. Parola ve ödeme belirteçleri yazılmaz. [DOĞRULANMALI] (barındırma platformunun erişim kayıtları IP saklıyor mu)
 
-İşletim ve destek kayıtları: operatör işlemleri ve kişisel veri görüntülemeleri (operatör, işlem türü, ilgilinin iç numarası, zaman), uyarılar ve bildirimler (ilgili bağlantının başlığı, önizleme adresi ve koleksiyon adı dahil), içerik aktarımları ve silme talepleri. Arama terimleri, parolalar ve kimlik doğrulama bilgileri kaydedilmez.
+İşletim ve destek kayıtları: operatör işlemleri ve kişisel veri görüntülemeleri (operatör, işlem türü, ilgilinin iç numarası, zaman), uyarılar ve bildirimler (ilgili bağlantının başlığı, önizleme adresi ve koleksiyon adı dahil), içerik aktarımları ve silme talepleri. Arama terimleri, parolalar ve kimlik doğrulama bilgileri kaydedilmez. Üye desteği veya şikâyet işlemleri için gerektiğinde, Owner yetkisine sahip bir işletmeci, bir üyenin kaydettiği bağlantıların başlığını, adresini, notunu, kaydedilme zamanını ve koleksiyonlarını salt okunur olarak görüntüleyebilir. Adresler maskelenmiş gösterilir ve özgün adres ayrıca kontrol edilir; her görüntüleme erişim kaydına işlenir. Koleksiyon kilidi diğer kullanıcılara karşı bir korumadır ve işletmecinin bu görüntülemesi için geçerli değildir. İşletmeciler bağlantıları açmaz, düzenlemez veya silmez.
 
 2. Kullanım amaçları
 
@@ -101,7 +101,7 @@ Bağlantı kaydetme, düzenleme, paylaşma, iş birliği ve bildirimler gibi hiz
 
 Hesap doğrulama ve kötüye kullanımın önlenmesi gibi güvenlik
 
-Operatörlerce üye desteği ve hesap yönetimi (giriş e-postasının kontrolü dahil), kullanıcı talebiyle içerik aktarımı veya silme
+Operatörlerce üye desteği ve hesap yönetimi (giriş e-postasının kontrolü dahil), kullanıcı talebiyle içerik aktarımı veya silme, üye desteği ve şikâyet işlemleri için bir üyenin kaydettiği bağlantıların görüntülenmesi (erişim kaydı tutulur)
 
 Hizmet güvenliği: şikâyetlerin alınması ve incelenmesi, politika ihlallerine müdahale, kullanıcıların korunması ve Hizmet Koşullarının kabulünün kanıtlanması
 

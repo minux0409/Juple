@@ -93,7 +93,7 @@ Registros de uso: para estatísticas e melhoria registramos por conta as datas d
 
 Logs operacionais e de diagnóstico: por estabilidade, segurança e incidentes tratamos logs com resultados de solicitações, erros e identificadores internos. O IP de conexão é tratado temporariamente para barrar excesso de solicitações. Senhas e tokens de pagamento não são registrados. [A CONFIRMAR] (se os logs de acesso da plataforma de hospedagem guardam o IP)
 
-Registros de operação e suporte: ações dos operadores e consultas a dados pessoais (operador, tipo, identificador interno da pessoa, horário), advertências e avisos (com título e endereço de prévia do link e nome da coleção), transferências de conteúdo e pedidos de exclusão. Termos de busca, senhas e dados de autenticação não são registrados.
+Registros de operação e suporte: ações dos operadores e consultas a dados pessoais (operador, tipo, identificador interno da pessoa, horário), advertências e avisos (com título e endereço de prévia do link e nome da coleção), transferências de conteúdo e pedidos de exclusão. Termos de busca, senhas e dados de autenticação não são registrados. Quando necessário para o suporte aos membros ou o tratamento de denúncias, um operador com permissão de Owner pode consultar, somente leitura, o título, o endereço, a nota, o horário de salvamento e as coleções dos links salvos por um membro. Os endereços são exibidos mascarados e o endereço original é verificado separadamente; cada consulta fica registrada no registro de acesso. O bloqueio de uma coleção protege contra outros usuários e não se aplica a esta consulta do operador. Os operadores não abrem, editam nem excluem os links.
 
 2. Finalidades do tratamento
 
@@ -101,7 +101,7 @@ Prestar o serviço, incluindo salvar, organizar, compartilhar e colaborar em lin
 
 Segurança, incluindo verificação de contas e prevenção de uso indevido
 
-Suporte a membros e gestão de contas por operadores (incluindo conferir o e-mail de login), transferência ou exclusão de conteúdo a pedido do usuário
+Suporte a membros e gestão de contas por operadores (incluindo conferir o e-mail de login), transferência ou exclusão de conteúdo a pedido do usuário, consulta dos links salvos de um membro para o suporte aos membros e o tratamento de denúncias (é mantido um registro de acesso)
 
 Segurança do serviço: recebimento e análise de denúncias, resposta a violações de políticas, proteção dos usuários e comprovação do aceite dos Termos de Uso
 

@@ -1,0 +1,60 @@
+{
+ "privacy": {
+  "en": [],
+  "ja": [],
+  "zh-Hans": [],
+  "zh-Hant": [],
+  "es": [],
+  "fr": [],
+  "de": [],
+  "it": [],
+  "pt-BR": [],
+  "vi": [],
+  "th": [],
+  "id": [],
+  "ru": [],
+  "tr": [],
+  "ar": [
+   "figures missing in translation {'1': 1}"
+  ],
+  "hi": []
+ },
+ "account-deletion": {
+  "en": [],
+  "ja": [],
+  "zh-Hans": [],
+  "zh-Hant": [],
+  "es": [],
+  "fr": [],
+  "de": [],
+  "it": [],
+  "pt-BR": [],
+  "vi": [],
+  "th": [],
+  "id": [],
+  "ru": [],
+  "tr": [],
+  "ar": [
+   "figures missing in translation {'2': 1}"
+  ],
+  "hi": []
+ },
+ "terms": {
+  "en": [],
+  "ja": [],
+  "zh-Hans": [],
+  "zh-Hant": [],
+  "es": [],
+  "fr": [],
+  "de": [],
+  "it": [],
+  "pt-BR": [],
+  "vi": [],
+  "th": [],
+  "id": [],
+  "ru": [],
+  "tr": [],
+  "ar": [],
+  "hi": []
+ }
+}

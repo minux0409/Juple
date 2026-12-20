@@ -93,7 +93,7 @@ Bản ghi sử dụng: để thống kê và cải thiện, ghi theo tài khoả
 
 Nhật ký vận hành và chẩn đoán: vì ổn định, an toàn và xử lý sự cố, chúng tôi xử lý nhật ký gồm kết quả yêu cầu, lỗi, mã nội bộ. IP kết nối được xử lý tạm thời để chặn yêu cầu quá mức. Không ghi mật khẩu hay mã thanh toán. [CẦN XÁC NHẬN] (nhật ký truy cập của nền tảng lưu trữ có giữ IP hay không)
 
-Bản ghi vận hành và hỗ trợ: biện pháp của người vận hành và việc xem dữ liệu cá nhân (người vận hành, loại thao tác, mã nội bộ của đối tượng, thời điểm), cảnh báo và thông báo (kèm tiêu đề, địa chỉ xem trước của liên kết và tên bộ sưu tập), chuyển nội dung và yêu cầu xóa tài khoản. Không ghi từ khóa tìm kiếm, mật khẩu hay thông tin xác thực.
+Bản ghi vận hành và hỗ trợ: biện pháp của người vận hành và việc xem dữ liệu cá nhân (người vận hành, loại thao tác, mã nội bộ của đối tượng, thời điểm), cảnh báo và thông báo (kèm tiêu đề, địa chỉ xem trước của liên kết và tên bộ sưu tập), chuyển nội dung và yêu cầu xóa tài khoản. Không ghi từ khóa tìm kiếm, mật khẩu hay thông tin xác thực. Khi cần cho việc hỗ trợ thành viên hoặc xử lý báo cáo, người vận hành có quyền Owner có thể xem ở chế độ chỉ đọc tiêu đề, địa chỉ, ghi chú, thời điểm lưu và các bộ sưu tập của những liên kết mà thành viên đã lưu. Địa chỉ được hiển thị dưới dạng che bớt và địa chỉ gốc được kiểm tra riêng; mọi lần xem đều được ghi vào nhật ký truy cập. Khóa bộ sưu tập bảo vệ trước những người dùng khác và không áp dụng cho việc xem này của người vận hành. Người vận hành không mở, sửa hay xóa liên kết.
 
 2. Mục đích sử dụng
 
@@ -101,7 +101,7 @@ Cung cấp dịch vụ như lưu, sắp xếp, chia sẻ, cộng tác liên kế
 
 Bảo mật như xác minh tài khoản và ngăn chặn sử dụng gian lận
 
-Hỗ trợ thành viên và quản lý tài khoản của người vận hành (gồm kiểm tra email đăng nhập), chuyển hoặc xóa nội dung theo yêu cầu người dùng
+Hỗ trợ thành viên và quản lý tài khoản của người vận hành (gồm kiểm tra email đăng nhập), chuyển hoặc xóa nội dung theo yêu cầu người dùng, xem các liên kết đã lưu của thành viên để hỗ trợ thành viên và xử lý báo cáo (có lưu nhật ký truy cập)
 
 An toàn dịch vụ: tiếp nhận và xem xét báo cáo, xử lý vi phạm chính sách, bảo vệ người dùng, chứng minh việc đồng ý Điều khoản dịch vụ
 

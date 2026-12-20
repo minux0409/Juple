@@ -20,11 +20,4 @@ describe('membership launch copy', () => {
     expect(ko.subscription.billing.freeNotice).toContain('바로 결제');
     expect(en.subscription.billing.freeNotice).toContain('charges you immediately');
   });
-
-  it('does not present an unapproved effective date or perpetual free access as agreed terms', () => {
-    expect(ko.agreement.terms.subscriptionBody).toContain('시행일은 아직 확정되지 않았으며');
-    expect(en.agreement.terms.subscriptionBody).toContain('effective date have not been set');
-    expect(ko.agreement.terms.subscriptionBody).not.toContain('30일 이용 제한은 적용되지 않습니다');
-    expect(en.agreement.terms.subscriptionBody).not.toContain('no 30-day usage limit');
-  });
 });

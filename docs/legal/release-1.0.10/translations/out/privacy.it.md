@@ -93,7 +93,7 @@ Registri di utilizzo: per statistiche e miglioramento registriamo per account le
 
 Log operativi e diagnostici: per stabilità, sicurezza e incidenti trattiamo log con esiti delle richieste, errori e identificativi interni. L’indirizzo IP è trattato temporaneamente per fermare richieste eccessive. Password e token di pagamento non sono registrati. [DA VERIFICARE] (se i log di accesso della piattaforma di hosting conservano l’IP)
 
-Registri di gestione e assistenza: azioni degli operatori e consultazioni di dati personali (operatore, tipo, identificativo interno dell’interessato, ora), avvertimenti e avvisi (con titolo e indirizzo di anteprima del link e nome della raccolta), trasferimenti di contenuti e richieste di eliminazione. Non si registrano termini di ricerca, password o dati di autenticazione.
+Registri di gestione e assistenza: azioni degli operatori e consultazioni di dati personali (operatore, tipo, identificativo interno dell’interessato, ora), avvertimenti e avvisi (con titolo e indirizzo di anteprima del link e nome della raccolta), trasferimenti di contenuti e richieste di eliminazione. Non si registrano termini di ricerca, password o dati di autenticazione. Quando necessario per l’assistenza ai membri o la gestione delle segnalazioni, un operatore con autorizzazione Owner può consultare, in sola lettura, titolo, indirizzo, nota, ora di salvataggio e raccolte dei link salvati da un membro. Gli indirizzi sono mostrati in forma mascherata e l’indirizzo originale viene verificato separatamente; ogni consultazione è registrata nel registro degli accessi. Il blocco di una raccolta protegge dagli altri utenti e non si applica a questa consultazione dell’operatore. Gli operatori non aprono, modificano né eliminano i link.
 
 2. Finalità del trattamento
 
@@ -101,7 +101,7 @@ Fornire il servizio, compresi il salvataggio, l’organizzazione, la condivision
 
 Sicurezza, compresa la verifica degli account e la prevenzione degli abusi
 
-Assistenza ai membri e gestione degli account da parte degli operatori (compresa la verifica dell’email di accesso), trasferimento o eliminazione di contenuti su richiesta dell’utente
+Assistenza ai membri e gestione degli account da parte degli operatori (compresa la verifica dell’email di accesso), trasferimento o eliminazione di contenuti su richiesta dell’utente, consultazione dei link salvati di un membro per l’assistenza ai membri e la gestione delle segnalazioni (viene conservato un registro degli accessi)
 
 Sicurezza del servizio: ricezione ed esame delle segnalazioni, gestione delle violazioni delle policy, tutela degli utenti e prova dell’accettazione dei Termini di servizio
 

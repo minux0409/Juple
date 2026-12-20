@@ -93,7 +93,7 @@ Registros de uso: para estadísticas y mejora registramos por cuenta las fechas 
 
 Registros operativos y de diagnóstico: por estabilidad, seguridad y respuesta a incidentes tratamos registros con resultados de solicitudes, errores e identificadores internos. La dirección IP de conexión se trata temporalmente para frenar solicitudes excesivas. No se registran contraseñas ni tokens de pago. [POR CONFIRMAR] (si los registros de acceso de la plataforma de alojamiento conservan la IP)
 
-Registros de operación y soporte: guardamos las medidas de los operadores y sus consultas de datos personales (operador, tipo de acción, identificador interno del afectado, hora), los avisos y advertencias (con el título y la dirección de vista previa del enlace y el nombre de la colección), y los registros de traspasos de contenido y solicitudes de eliminación. No se registran términos de búsqueda, contraseñas ni datos de autenticación.
+Registros de operación y soporte: guardamos las medidas de los operadores y sus consultas de datos personales (operador, tipo de acción, identificador interno del afectado, hora), los avisos y advertencias (con el título y la dirección de vista previa del enlace y el nombre de la colección), y los registros de traspasos de contenido y solicitudes de eliminación. No se registran términos de búsqueda, contraseñas ni datos de autenticación. Cuando es necesario para la atención al miembro o el tratamiento de denuncias, un operador con permiso de Owner puede consultar, en solo lectura, el título, la dirección, la nota, la hora de guardado y las colecciones de los enlaces que un miembro ha guardado. Las direcciones se muestran enmascaradas y la dirección original se comprueba aparte; cada consulta queda registrada en el registro de acceso. El bloqueo de una colección protege frente a otros usuarios y no se aplica a esta consulta del operador. Los operadores no abren, editan ni eliminan los enlaces.
 
 2. Fines del tratamiento
 
@@ -101,7 +101,7 @@ Prestar el servicio, incluido guardar, organizar, compartir y colaborar con enla
 
 Seguridad, incluida la verificación de cuentas y la prevención del uso indebido
 
-Atención a miembros y gestión de cuentas por operadores (incluida la comprobación del correo de acceso) y traspaso o eliminación de contenido a petición del usuario
+Atención a miembros y gestión de cuentas por operadores (incluida la comprobación del correo de acceso) y traspaso o eliminación de contenido a petición del usuario, consulta de los enlaces guardados de un miembro para la atención al miembro y el tratamiento de denuncias (se conserva un registro de acceso)
 
 Seguridad del servicio: recibir y revisar denuncias, responder a incumplimientos de las políticas, proteger a los usuarios y acreditar la aceptación de los Términos del servicio
 
