@@ -267,6 +267,18 @@ The highest-confidence free reductions are to run the recovery push job every fi
 | PARITY-03 | IN PROGRESS | P2 | Web now uses the server name-order semantics and cursor used by the API instead of locale sorting a capped client set. Cross-client collation fixtures remain. | FREE | CT-03 locale decision | Cross-client order/cursor fixtures including Korean/Latin/case/null titles |
 | PARITY-04 | DONE | P1 | Core signed-in Web collections, participants, visibility, history, and editing parity was delivered by the current release series. Keep scenario tests to detect drift. | FREE | None | Existing Web/Mobile scenario matrix and release smoke tests |
 
+## ANDROID EDGE-TO-EDGE (Play Console recommendations on 1.0.10, registered 2026-12-20 for 1.0.11)
+
+Analysis: [android-edge-to-edge-analysis-1.0.10.md](android-edge-to-edge-analysis-1.0.10.md). The app is already edge-to-edge; the recommendations are about deprecated API references in the binary (Juple: 1 guarded `setNavigationBarColor`; the rest RN core, react-native-screens, Material via an unused dependency, library activities). No code, library, version or PROD change was made by this analysis. Decisions (2026-12-20): 1.0.10 (51) stays as released, no emergency patch or redeploy; no forced library update and no `node_modules` patch to silence RN / library warnings.
+
+| ID | Status | Priority | Work / reason | Cost class | Dependency | Verification |
+|---|---|---:|---|---|---|---|
+| A2E-01 | OPEN | P2 | Remove Juple's own `window.navigationBarColor` call from `JupleSystemBarsModule` (AndroidX / transparent-bar path from API 29, small fallback below), keeping today's look and the dark-popup behaviour. | FREE | 1.0.11 development | DEX call-site script shows no `com.juple.app` caller; dark popup, light/dark, 3-button and gesture nav on Android 9/10/12/14/15/16 |
+| A2E-02 | OPEN | P2 | Drop the unused `@react-native-community/datetimepicker` dependency (no import in `src/`) so `MaterialDatePicker` leaves the DEX (2 flagged calls). Owner approved the removal for 1.0.11 (2026-12-20); re-check dependencies and actual usage first. | FREE | 1.0.11 development, re-verification of usage | Build + DEX script; app has no date-picker use |
+| A2E-03 | DEFERRED | P3 | react-native-screens `FormSheetDialog` and RN `WindowUtilKt` (status/nav bar colour, both cutout modes) are library code: pick up the fix with the next RN / react-native-screens upgrade; do not patch `node_modules`. | FREE | RN / screens release that drops the calls | DEX script after the upgrade |
+| A2E-04 | DEFERRED | P3 | Library activities (AppAuth, Google Sign-In, Play Billing, GoogleApiActivity) are not edge-to-edge-aware and cannot be changed by Juple; refresh those dependencies at routine upgrades. | FREE | Upstream releases | Play Console recommendation status |
+| A2E-05 | OPEN | P1 (first verification target for 1.0.11) | Android 16 + targetSdk 36 ignores `screenOrientation=portrait` and resizability limits on displays >= 600 dp (opt-out ends at targetSdk 37). Real foldable/tablet QA (rotation, resize/unfold, split screen, keyboard, Safe Area, popups, RTL, dark) and a portrait/large-screen decision before targeting 37. | FREE | Foldable / tablet device or emulator | Checklist in the analysis doc, section 3 |
+
 ## IOS
 
 | ID | Status | Priority | Work / reason | Cost class | Dependency | Verification |
