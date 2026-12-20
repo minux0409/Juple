@@ -1725,7 +1725,16 @@ public sealed class CollectionStore(
         }
 
         collection.Restore();
-        await dbContext.SaveChangesAsync(cancellationToken);
+        try
+        {
+            await dbContext.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException exception) when (
+            SqlServerUniqueConstraintViolationDetector.IsUniqueConstraintViolation(exception))
+        {
+            // The name was taken by an active Collection while this one was in the trash (names are unique among ACTIVE Collections only).
+            throw new CollectionNameConflictException();
+        }
     }
 
     public async Task<TransferCollectionItemResult> TransferItemAsync(
@@ -1960,7 +1969,17 @@ public sealed class CollectionStore(
 
         operation.MarkUndone(DateTimeOffset.UtcNow);
 
-        await dbContext.SaveChangesAsync(cancellationToken);
+        try
+        {
+            await dbContext.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException exception) when (
+            SqlServerUniqueConstraintViolationDetector.IsUniqueConstraintViolation(exception))
+        {
+            // The source's name was taken by an active Collection since the merge; nothing is changed (the transaction rolls back).
+            throw new CollectionNameConflictException();
+        }
+
         await transaction.CommitAsync(cancellationToken);
     }
 

@@ -8,7 +8,8 @@
 3. **juple-api 이미지를 쓰는 모든 컨테이너를 HEAD로**: API, notify worker, billing worker, push-dispatch / billing-reconcile / blob-cleanup / retention / azure-cost-sync Job. `Retention__OperationalPurgeEnabled`는 설정하지 않음.
 4. Admin 이미지 교체.
 5. 위 3·4가 **모두 끝난 것을 확인한 뒤** `AddAdminAuditLogAppendOnly` 적용(UPDATE/DELETE 차단 트리거; 구 이미지가 감사 로그를 수정하면 실패하므로 마지막).
-6. Web(변경 있을 때만).
+5-1. `ScopeCollectionNameUniquenessToActive` 적용(2026-12-20 추가): 컬렉션 이름 유일 인덱스 `UX_Collections_UserId_NameNormalized`를 삭제되지 않은 컬렉션만 대상으로(`WHERE [DeletedAtUtc] IS NULL`) 다시 만듭니다. 체인상 `AddAdminAuditLogAppendOnly` 바로 다음이라 5단계 직후에 적용합니다. 제약을 완화하는 변경이라 기존 데이터는 변하지 않고, 이전 API 이미지와도 공존합니다(이전 이미지는 이름 충돌 시 복원만 500으로 실패할 수 있음). 이 마이그레이션이 적용되기 전에는 삭제한 컬렉션 이름을 다시 쓸 수 없는 증상이 PROD에 그대로 남습니다.
+6. Web(컬렉션 더보기 메뉴 수정이 포함되므로 이번엔 배포 필요).
 7. 약관 게시: 별도 승인, 공지일 + 30일 이후 시행.
 8. 앱 1.0.10 제출(약관 시행과 분리).
 9. 자동 삭제 활성화(삭제 대상 검증 후 별도 승인).

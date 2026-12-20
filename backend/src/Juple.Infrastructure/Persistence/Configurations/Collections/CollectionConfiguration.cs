@@ -110,6 +110,8 @@ public sealed class CollectionConfiguration : IEntityTypeConfiguration<Collectio
 
         builder.HasIndex(collection => new { collection.UserId, collection.NameNormalized })
             .IsUnique()
+            // A name is unique among the owner's ACTIVE Collections: a soft-deleted one (trash, DeletedAtUtc set) keeps its name but does not hold it.
+            .HasFilter("[DeletedAtUtc] IS NULL")
             .HasDatabaseName("UX_Collections_UserId_NameNormalized");
 
         builder.HasOne<User>()

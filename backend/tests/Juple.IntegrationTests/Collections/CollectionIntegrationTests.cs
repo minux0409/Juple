@@ -363,6 +363,88 @@ public sealed class CollectionIntegrationTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task DeletedCollectionName_CanBeUsedAgain_ByCreateAndByRename()
+    {
+        var store = new CollectionStore(_dbContext);
+        var (name, normalized) = Normalize("Lecture");
+        var first = await store.CreateAsync(_userId, name, normalized, CollectionIcon.Folder, DateTimeOffset.UtcNow);
+        var (otherName, otherNormalized) = Normalize("Other");
+        var other = await store.CreateAsync(_userId, otherName, otherNormalized, CollectionIcon.Folder, DateTimeOffset.UtcNow);
+        await store.DeleteAsync(_userId, first.Id);
+        _dbContext.ChangeTracker.Clear();
+
+        // Rename another Collection to the deleted one's name.
+        await store.RenameAsync(_userId, other.Id, name, normalized, DateTimeOffset.UtcNow);
+        _dbContext.ChangeTracker.Clear();
+        Assert.Equal(name, (await store.GetAsync(_userId, other.Id)).Name);
+
+        // Still unique among active Collections.
+        await Assert.ThrowsAsync<CollectionNameConflictException>(
+            () => store.CreateAsync(_userId, name, normalized, CollectionIcon.Folder, DateTimeOffset.UtcNow));
+        _dbContext.ChangeTracker.Clear();
+
+        // Saving a Collection under its own, unchanged name is fine.
+        await store.RenameAsync(_userId, other.Id, name, normalized, DateTimeOffset.UtcNow);
+        _dbContext.ChangeTracker.Clear();
+
+        // The deleted row is kept (not purged, not renamed).
+        var deleted = await _dbContext.Collections.SingleAsync(c => c.Id == first.Id);
+        Assert.NotNull(deleted.DeletedAtUtc);
+        Assert.Equal(name, deleted.Name);
+    }
+
+    [Fact]
+    public async Task CreateAsync_AfterDeletingSameName_Succeeds_AndRestoringTheOldOneThenConflicts()
+    {
+        var store = new CollectionStore(_dbContext);
+        var (name, normalized) = Normalize("Lecture");
+        var old = await store.CreateAsync(_userId, name, normalized, CollectionIcon.Folder, DateTimeOffset.UtcNow);
+        await store.DeleteAsync(_userId, old.Id);
+        _dbContext.ChangeTracker.Clear();
+
+        var replacement = await store.CreateAsync(_userId, name, normalized, CollectionIcon.Folder, DateTimeOffset.UtcNow);
+        _dbContext.ChangeTracker.Clear();
+        Assert.NotEqual(old.Id, replacement.Id);
+
+        // The old one cannot come back while an active Collection holds its name; nothing changes.
+        await Assert.ThrowsAsync<CollectionNameConflictException>(() => store.RestoreAsync(_userId, old.Id));
+        _dbContext.ChangeTracker.Clear();
+        Assert.NotNull((await _dbContext.Collections.SingleAsync(c => c.Id == old.Id)).DeletedAtUtc);
+
+        // Once the new one is deleted too, the old one restores.
+        await store.DeleteAsync(_userId, replacement.Id);
+        _dbContext.ChangeTracker.Clear();
+        await store.RestoreAsync(_userId, old.Id);
+        _dbContext.ChangeTracker.Clear();
+        Assert.Equal(name, (await store.GetAsync(_userId, old.Id)).Name);
+    }
+
+    [Fact]
+    public async Task ConcurrentCreateOfTheSameName_YieldsOneActiveCollection()
+    {
+        var (name, normalized) = Normalize("Race");
+        async Task<bool> TryCreateAsync()
+        {
+            var options = new DbContextOptionsBuilder<JupleDbContext>().UseSqlServer(_connectionString).Options;
+            await using var context = new JupleDbContext(options);
+            try
+            {
+                await new CollectionStore(context).CreateAsync(_userId, name, normalized, CollectionIcon.Folder, DateTimeOffset.UtcNow);
+                return true;
+            }
+            catch (CollectionNameConflictException)
+            {
+                return false;
+            }
+        }
+
+        var results = await Task.WhenAll(Enumerable.Range(0, 6).Select(_ => TryCreateAsync()));
+
+        Assert.Equal(1, results.Count(created => created));
+        Assert.Equal(1, await _dbContext.Collections.CountAsync(c => c.UserId == _userId && c.NameNormalized == normalized && c.DeletedAtUtc == null));
+    }
+
+    [Fact]
     public async Task RenameAsync_WhenCollectionDoesNotExist_ThrowsCollectionNotFound()
     {
         var store = new CollectionStore(_dbContext);

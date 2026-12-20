@@ -723,7 +723,8 @@ namespace Juple.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("UserId", "NameNormalized")
                         .IsUnique()
-                        .HasDatabaseName("UX_Collections_UserId_NameNormalized");
+                        .HasDatabaseName("UX_Collections_UserId_NameNormalized")
+                        .HasFilter("[DeletedAtUtc] IS NULL");
 
                     b.HasIndex("UserId", "CreatedAtUtc", "Id")
                         .HasDatabaseName("IX_Collections_UserId_CreatedAtUtc_Id");

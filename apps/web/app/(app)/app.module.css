@@ -9427,7 +9427,8 @@ button.reactionChipMine:hover {
 
 /* ---- content: a light entrance for every page (on mount only - nothing re-animates while a page updates) ---- */
 .page {
-  animation: pageEnter var(--motion-base) var(--ease-out) both;
+  /* backwards, not both: a filled transform (even the identity) would make this element the containing block of every fixed-position menu inside it. */
+  animation: pageEnter var(--motion-base) var(--ease-out) backwards;
 }
 
 @keyframes pageEnter {
@@ -9459,7 +9460,7 @@ a.imageBody:hover .imageTile {
 .linkList > .linkCard,
 .linkGrid > .linkCard,
 .imageGrid > .imageCell {
-  animation: cardEnter var(--motion-base) var(--ease-out) both;
+  animation: cardEnter var(--motion-base) var(--ease-out) backwards;
 }
 
 @keyframes cardEnter {
@@ -9977,7 +9978,7 @@ a.imageBody:hover .imageTile {
 }
 
 .signInCard {
-  animation: polishRise 320ms var(--ease-out, cubic-bezier(0.2, 0.7, 0.2, 1)) both;
+  animation: polishRise 320ms var(--ease-out, cubic-bezier(0.2, 0.7, 0.2, 1)) backwards;
 }
 
 .signInButton {

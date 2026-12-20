@@ -78,7 +78,7 @@ describe('1. the role pill opens its own listbox (no native select)', () => {
 
   it('a click outside closes it; the panel is placed from the pill (never clipped by a scrolling list) and takes focus once placed', () => {
     assert.match(popover, /document\.addEventListener\('pointerdown', outside, true\);/);
-    assert.match(popover, /if \(open && placement\) \{\s*panelRef\.current\?\.focus\(\);/);
+    assert.match(popover, /if \(open && placement\) \{\s*panelRef\.current\?\.focus\(\{ preventScroll: true \}\);/);
     assert.match(rule('.floatingPanel'), /position: fixed;/);
   });
 

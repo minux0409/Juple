@@ -137,7 +137,7 @@ export function PillListbox<T extends string>({
 
   useEffect(() => {
     if (open && placement) {
-      panelRef.current?.focus();
+      panelRef.current?.focus({ preventScroll: true });
     }
   }, [open, panelRef, placement]);
 
@@ -257,7 +257,7 @@ export function ActionMenu({ label, actions, className }: { readonly label: stri
 
   useEffect(() => {
     if (open && placement) {
-      panelRef.current?.focus();
+      panelRef.current?.focus({ preventScroll: true });
     }
   }, [open, panelRef, placement]);
 
@@ -338,7 +338,7 @@ export function ActionMenu({ label, actions, className }: { readonly label: stri
           onKeyDown={onMenuKey}
           ref={panelRef}
           role="menu"
-          style={placement ? { top: placement.top, left: placement.left, minWidth: Math.max(placement.minWidth, 200) } : { visibility: 'hidden' }}
+          style={placement ? { top: placement.top, left: placement.left, minWidth: Math.max(placement.minWidth, 200) } : { visibility: 'hidden', minWidth: 200 }}
           tabIndex={-1}
         >
           {actions.map((action, index) => (
