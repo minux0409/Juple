@@ -5,7 +5,7 @@ import { DEFAULT_GOOGLE_PLAY_URL } from '../../lib/appDownload';
 import { resolvePublicLocale } from '../../lib/i18n';
 import { resolveClientPlatform } from '../../lib/platform';
 import { planLandingStore } from '../../lib/publicLanding';
-import { buildHomeMetadata, buildHomeStructuredData } from '../../lib/siteMetadata';
+import { buildHomeMetadata, buildHomeStructuredData, homeAcceptLanguage } from '../../lib/siteMetadata';
 import { storeConfig } from '../../lib/storeConfig';
 import { JupleLanding } from '../_components/JupleLanding';
 
@@ -17,14 +17,14 @@ export const dynamic = 'force-dynamic';
 
 // The same indexable home metadata as "/" (it is "/" in public-only mode; canonical "/", and robots.txt keeps /welcome itself uncrawled).
 export async function generateMetadata(): Promise<Metadata> {
-  return buildHomeMetadata(resolvePublicLocale((await cookies()).get(LANGUAGE_COOKIE)?.value, (await headers()).get('accept-language')));
+  return buildHomeMetadata(resolvePublicLocale((await cookies()).get(LANGUAGE_COOKIE)?.value, homeAcceptLanguage((await headers()).get('accept-language'))));
 }
 
 export default async function WelcomePage() {
   const requestHeaders = await headers();
-  const locale = resolvePublicLocale((await cookies()).get(LANGUAGE_COOKIE)?.value, requestHeaders.get('accept-language'));
+  const locale = resolvePublicLocale((await cookies()).get(LANGUAGE_COOKIE)?.value, homeAcceptLanguage(requestHeaders.get('accept-language')));
   const store = planLandingStore({ platform: resolveClientPlatform(requestHeaders.get('user-agent')), googlePlayUrl: storeConfig.googlePlayUrl });
-  const structuredData = buildHomeStructuredData({ googlePlayUrl: storeConfig.googlePlayUrl ?? DEFAULT_GOOGLE_PLAY_URL, appStoreUrl: storeConfig.appStoreUrl ?? null });
+  const structuredData = buildHomeStructuredData({ googlePlayUrl: storeConfig.googlePlayUrl ?? DEFAULT_GOOGLE_PLAY_URL, appStoreUrl: storeConfig.appStoreUrl ?? null }, locale);
   return (
     <>
       <script dangerouslySetInnerHTML={{ __html: structuredData }} type="application/ld+json" />

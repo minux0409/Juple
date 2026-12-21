@@ -28,6 +28,7 @@ const PUBLIC_EXACT_PATHS = new Set([
   '/icon.png',
   '/apple-icon.png',
   '/favicon.ico',
+  '/manifest.webmanifest',
 ]);
 
 const PUBLIC_PATH_PREFIXES = ['/c/', '/.well-known/', '/brand/'];

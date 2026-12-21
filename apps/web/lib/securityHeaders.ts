@@ -42,3 +42,10 @@ export const authCallbackPath = 'auth/callback';
 /** Paths of the public legal pages, as a path-to-regexp group usable in next.config's header sources. */
 export const legalPages = ['privacy', 'terms', 'account-deletion'] as const;
 export const legalPathGroup = legalPages.join('|');
+
+/**
+ * Files search engines must be able to use: the site icons (Google shows them beside a result), the brand images, the manifest,
+ * robots.txt and the sitemap. They get every header except the noindex one - a noindex icon can be left out of the results.
+ */
+export const publicAssets = ['favicon.ico', 'icon.png', 'apple-icon.png', 'manifest.webmanifest', 'robots.txt', 'sitemap.xml', 'brand'] as const;
+export const publicAssetPathGroup = publicAssets.map(asset => asset.replace(/\./g, '\\.')).join('|');

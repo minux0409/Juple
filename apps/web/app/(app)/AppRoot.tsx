@@ -673,7 +673,8 @@ export function AppRoot({
   return (
     <div dir={isRtlLanguage(language) ? 'rtl' : 'ltr'} lang={language}>
       {content}
-      <ReauthDialog busy={reauthBusy} dictionary={dictionary} onConfirm={() => void confirmReauthentication()} open={reauthRequired} />
+      {/* Mounted only when needed: a closed dialog's words in the first HTML can end up as the search result's snippet. */}
+      {reauthRequired ? <ReauthDialog busy={reauthBusy} dictionary={dictionary} onConfirm={() => void confirmReauthentication()} open /> : null}
       {subscriptionRefusal === 'owner' ? (
         <ConfirmDialog
           confirmLabel={dictionary.confirm}

@@ -1,5 +1,5 @@
 import type { NextConfig } from 'next';
-import { authCallbackPath, authCallbackSecurityHeaders, legalPages, legalPathGroup, legalSecurityHeaders, securityHeaders } from './lib/securityHeaders.ts';
+import { authCallbackPath, authCallbackSecurityHeaders, legalPages, legalPathGroup, legalSecurityHeaders, publicAssetPathGroup, publicAssets, securityHeaders } from './lib/securityHeaders.ts';
 
 const nextConfig: NextConfig = {
   // Server Components render server-side (no client bundle secret exposure), but the "load more"
@@ -22,10 +22,11 @@ const nextConfig: NextConfig = {
       // Everything is link-only and noindex, except the public home "/" and the public legal pages (search engines and Google Play
       // need to open and index them) and the MSAL redirect bridge (same headers, but frameable by this origin for silent token
       // renewal - see securityHeaders.ts). `.+` keeps "/" itself out of the first rule; it gets the indexable headers below.
-      { source: `/:path((?!(?:${legalPathGroup}|${authCallbackPath})(?:/|$)).+)`, headers: [...securityHeaders] },
+      { source: `/:path((?!(?:${legalPathGroup}|${authCallbackPath}|${publicAssetPathGroup})(?:/|$)).+)`, headers: [...securityHeaders] },
       { source: '/', headers: [...legalSecurityHeaders] },
       ...legalPages.map(page => ({ source: `/${page}`, headers: [...legalSecurityHeaders] })),
       { source: `/${authCallbackPath}`, headers: [...authCallbackSecurityHeaders] },
+      ...publicAssets.map(asset => ({ source: asset === 'brand' ? '/brand/:file*' : `/${asset}`, headers: [...legalSecurityHeaders] })),
     ];
   },
 };

@@ -33,21 +33,34 @@ export function buildSiteMetadata(description: string, path: string): Metadata {
  * legal pages: it is indexable and names both spellings of the brand (Juple / 주플) so they are recognised as one service. Everything
  * else keeps the root layout's noindex. The page holds no personal data: the signed-in app is drawn in the browser after sign-in.
  */
-export const HOME_TITLE = 'Juple (주플) - Save, Organize and Share Links';
+export const HOME_TITLE = {
+  en: 'Juple (주플) - Save, Organize and Share Links',
+  ko: 'Juple (주플) - 링크 저장·관리·공유',
+} as const;
+
+/**
+ * The home page's Accept-Language. A request that states none (search crawlers, mostly) is answered in Korean - Juple's home market,
+ * and the language of the juple.co.kr search result. Anyone whose browser names a language gets that language as before.
+ */
+export function homeAcceptLanguage(header: string | null): string {
+  return header?.trim() ? header : 'ko';
+}
 export const HOME_DESCRIPTION = {
   en: 'Save websites, videos and articles with Juple. Organize your links into collections and share them with friends across Android, iOS and web.',
   ko: '주플(Juple)은 웹사이트, 동영상, 기사 등 다양한 링크를 저장하고 컬렉션으로 정리하며 친구와 공유할 수 있는 링크 관리 서비스입니다.',
 } as const;
 
 export function buildHomeMetadata(locale: string): Metadata {
-  const description = locale === 'ko' ? HOME_DESCRIPTION.ko : HOME_DESCRIPTION.en;
+  const language = locale === 'ko' ? 'ko' : 'en';
+  const description = HOME_DESCRIPTION[language];
+  const title = HOME_TITLE[language];
   const site = buildSiteMetadata(description, '/');
   return {
     ...site,
-    title: HOME_TITLE,
+    title,
     robots: { index: true, follow: true },
-    openGraph: { ...site.openGraph, title: HOME_TITLE },
-    twitter: { ...site.twitter, title: HOME_TITLE },
+    openGraph: { ...site.openGraph, title, locale: language === 'ko' ? 'ko_KR' : 'en_US' },
+    twitter: { ...site.twitter, title },
   };
 }
 
@@ -57,7 +70,8 @@ export function buildHomeMetadata(locale: string): Metadata {
  * and are never served by Juple). applicationCategory is the value the official App Store listing publishes (Google Play lists Juple
  * under Productivity, which schema.org has no value for).
  */
-export function buildHomeStructuredData(download: { readonly googlePlayUrl: string; readonly appStoreUrl: string | null }): string {
+export function buildHomeStructuredData(download: { readonly googlePlayUrl: string; readonly appStoreUrl: string | null }, locale = 'ko'): string {
+  const description = HOME_DESCRIPTION[locale === 'ko' ? 'ko' : 'en'];
   const stores = [download.googlePlayUrl, ...(download.appStoreUrl ? [download.appStoreUrl] : [])];
   const logo = new URL('/brand/juple-app-icon-256.png', SITE_URL).toString();
   const data = {
@@ -78,7 +92,7 @@ export function buildHomeStructuredData(download: { readonly googlePlayUrl: stri
         name: 'Juple',
         alternateName: ['주플', 'Juple (주플)'],
         url: `${SITE_URL}/`,
-        description: HOME_DESCRIPTION.en,
+        description,
         inLanguage: ['ko', 'en'],
         publisher: { '@id': `${SITE_URL}/#organization` },
       },
@@ -87,7 +101,7 @@ export function buildHomeStructuredData(download: { readonly googlePlayUrl: stri
         '@id': `${SITE_URL}/#app`,
         name: 'Juple',
         alternateName: '주플',
-        description: HOME_DESCRIPTION.en,
+        description,
         url: `${SITE_URL}/`,
         image: logo,
         applicationCategory: 'BusinessApplication',

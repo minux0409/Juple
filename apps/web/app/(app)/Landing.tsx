@@ -114,7 +114,7 @@ export function CenteredMessage({
 }) {
   return (
     <main aria-busy={busy} className={styles.centered}>
-      <div className={styles.stateCard} role={busy ? 'status' : undefined}>
+      <div className={styles.stateCard} data-nosnippet={busy ? '' : undefined} role={busy ? 'status' : undefined}>
         {busy ? <div aria-hidden className={styles.spinner} /> : null}
         {busy ? <div className={styles.stateBrand}><BrandIcon size={34} /><span className={styles.brandWordmarkSmall}>Juple</span></div> : null}
         {title ? <h1 className={styles.stateTitle}>{title}</h1> : null}
