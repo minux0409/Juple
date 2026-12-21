@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 import { publicAssetPathGroup } from '../lib/securityHeaders.ts';
 import { routePublicOnly } from '../lib/publicOnly.ts';
-import { buildHomeMetadata, homeAcceptLanguage } from '../lib/siteMetadata.ts';
+import { buildHomeMetadata } from '../lib/siteMetadata.ts';
 
 describe('search presence', () => {
   it('icons, brand images, manifest, robots and sitemap are not marked noindex', () => {
@@ -20,10 +20,14 @@ describe('search presence', () => {
     assert.deepEqual(routePublicOnly('/manifest.webmanifest'), { kind: 'serve' });
   });
 
-  it('a request that names no language gets the Korean home; a named language is kept', () => {
-    assert.equal(homeAcceptLanguage(null), 'ko');
-    assert.equal(homeAcceptLanguage('en-US'), 'en-US');
-    assert.match(String(buildHomeMetadata('ko').title), /링크 저장·관리·공유/);
-    assert.match(String(buildHomeMetadata('en').title), /Save, Organize and Share Links/);
+  it('has a fixed address per language, each with its own canonical and the same hreflang set', () => {
+    for (const [locale, path, title] of [['ko', '/ko', /링크 저장·관리·공유/], ['en', '/en', /Save, Organize and Share Links/]] as const) {
+      const meta = buildHomeMetadata(locale, path);
+      assert.equal(meta.alternates?.canonical, `https://juple.co.kr${path}`);
+      assert.deepEqual(meta.alternates?.languages, { ko: 'https://juple.co.kr/ko', en: 'https://juple.co.kr/en', 'x-default': 'https://juple.co.kr/' });
+      assert.match(String(meta.title), title);
+      assert.deepEqual(routePublicOnly(path), { kind: 'serve' });
+    }
+    assert.equal(buildHomeMetadata('en').alternates?.canonical, 'https://juple.co.kr/');
   });
 });

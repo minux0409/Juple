@@ -136,6 +136,7 @@ export function AppRoot({
   mobileOs,
   inAppBrowser,
   children,
+  publicEntry,
 }: {
   readonly config: WebAppConfig | null;
   readonly dictionary: AppDictionary;
@@ -148,6 +149,11 @@ export function AppRoot({
   /** The phone's browser is an in-app / embedded one (KakaoTalk, ...): the landing adds one hint line for the app button. */
   readonly inAppBrowser: boolean;
   readonly children: React.ReactNode;
+  /**
+   * The fixed-language public addresses (/ko, /en): the signed-out landing is drawn at once (also on the server, so it can be read
+   * without scripts), and everything signed in happens at "/", with the person's own language settings.
+   */
+  readonly publicEntry?: boolean;
 }) {
   const router = useRouter();
   // The server layout builds `config` per render, so an RSC payload that re-sends the layout (a navigation that opens the Quick Detail
@@ -292,7 +298,7 @@ export function AppRoot({
           markAccountCreationAsked();
           setStatus('redirecting');
           msal
-            .acquireTokenRedirect({ scopes: apiScopes(config), account, prompt: 'login', redirectStartPage: window.location.href, extraQueryParameters: signInLanguageParameters(language) })
+            .acquireTokenRedirect({ scopes: apiScopes(config), account, prompt: 'login', redirectStartPage: publicEntry ? `${window.location.origin}/` : window.location.href, extraQueryParameters: signInLanguageParameters(language) })
             .catch(() => void clearLocalSession(dictionary.sessionEnded));
           return;
         }
@@ -306,7 +312,7 @@ export function AppRoot({
       }
       setStatus(statusAfterBootstrapFailure(error));
     }
-  }, [api, clearLocalSession, config, dictionary.sessionEnded, juple, language, requireReauthentication]);
+  }, [api, clearLocalSession, config, dictionary.sessionEnded, juple, language, publicEntry, requireReauthentication]);
 
   // Session checks (see lib/sessionValidation.ts): right after the app is ready (a reload included), when the tab becomes visible or
   // focused again, and every few minutes while it is visible. Only an Entra answer of "sign in again" opens the dialog; a failure to
@@ -433,13 +439,13 @@ export function AppRoot({
     setStatus('redirecting');
     try {
       // Back to exactly the page that asked (e.g. a /shared/{publicId} share link opened while signed out) once Entra is done.
-      await msal.loginRedirect({ scopes: apiScopes(config), redirectStartPage: window.location.href, extraQueryParameters: signInLanguageParameters(language) });
+      await msal.loginRedirect({ scopes: apiScopes(config), redirectStartPage: publicEntry ? `${window.location.origin}/` : window.location.href, extraQueryParameters: signInLanguageParameters(language) });
     } catch (error) {
       reportSignInError('loginRedirect', error);
       setNotice(signInFailureMessage(error, dictionary));
       setStatus('signedOut');
     }
-  }, [config, dictionary, language]);
+  }, [config, dictionary, language, publicEntry]);
 
   const socialSignIn = useCallback(
     (chosen: SocialProvider) => {
@@ -450,13 +456,13 @@ export function AppRoot({
       setStatus('redirecting');
       const { pathname, search, hash } = window.location;
       juple
-        .startSignIn(chosen, { returnTo: `${pathname}${search}${hash}`, language, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone })
+        .startSignIn(chosen, { returnTo: publicEntry ? '/' : `${pathname}${search}${hash}`, language, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone })
         .catch(() => {
           setNotice(dictionary.signInFailed);
           setStatus('signedOut');
         });
     },
-    [dictionary.signInFailed, juple, language],
+    [dictionary.signInFailed, juple, language, publicEntry],
   );
 
   const signOut = useCallback((landingPath = '') => {
@@ -609,10 +615,24 @@ export function AppRoot({
     [account, api, isNewAccount, appDownload, clearReauthentication, config, dataExportEnabled, dataRetention, dictionary, entitlement, finishAccountDeletion, language, languagePreference, onSessionLost, profile, reauthenticate, reauthentication, setLanguagePreference, signOut, storeSubscription, openTermsAgreement],
   );
 
+  // A visitor who is already signed in (or whose account could not be loaded) belongs in the app itself.
+  const leavePublicEntry = publicEntry === true && (status === 'ready' || status === 'bootstrapFailed');
+  useEffect(() => {
+    if (leavePublicEntry) {
+      window.location.replace('/');
+    }
+  }, [leavePublicEntry]);
+
   const content = (() => {
     // A phone gets the app first; "웹에서 계속하기" keeps the Web for this tab session. (Legal pages and share links are outside this app.)
     if (mobileOs && !continueOnWeb) {
       return <MobileAppLanding dictionary={dictionary} download={appDownload} inAppBrowser={inAppBrowser} onContinueOnWeb={chooseContinueOnWeb} os={mobileOs} publicWebHost={config?.publicWebHost ?? null} />;
+    }
+    if (publicEntry && (status === 'initializing' || status === 'signedOut' || status === 'configMissing')) {
+      return <Landing businessFacts={businessFacts} dictionary={dictionary} download={appDownload} language={language} notice={notice} onSignIn={signIn} onSocialSignIn={config?.jupleSignIn ? socialSignIn : undefined} />;
+    }
+    if (leavePublicEntry) {
+      return <CenteredMessage busy message={dictionary.checkingLogin} />;
     }
     if (status === 'configMissing') {
       return <CenteredMessage message={dictionary.configMissingMessage} title={dictionary.configMissingTitle} />;

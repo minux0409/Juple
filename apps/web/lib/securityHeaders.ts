@@ -49,3 +49,6 @@ export const legalPathGroup = legalPages.join('|');
  */
 export const publicAssets = ['favicon.ico', 'icon.png', 'apple-icon.png', 'manifest.webmanifest', 'robots.txt', 'sitemap.xml', 'brand'] as const;
 export const publicAssetPathGroup = publicAssets.map(asset => asset.replace(/\./g, '\\.')).join('|');
+
+/** The fixed-language home pages: indexable like "/". */
+export const homeLanguagePages = ['ko', 'en'] as const;

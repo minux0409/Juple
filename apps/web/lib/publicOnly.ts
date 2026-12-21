@@ -20,6 +20,8 @@ export const PUBLIC_ONLY_NOT_FOUND_PATH = '/public-only-not-found';
 
 const PUBLIC_EXACT_PATHS = new Set([
   PUBLIC_LANDING_PATH,
+  '/ko',
+  '/en',
   '/privacy',
   '/terms',
   '/account-deletion',

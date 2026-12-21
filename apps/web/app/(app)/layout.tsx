@@ -6,7 +6,7 @@ import { readWebAppConfig, WEB_APP_CONFIG_ENV } from '../../lib/webAppConfig';
 import { readLegalOperatorConfig } from '../../lib/legalConfig';
 import { localizedBusinessFacts } from '../../lib/businessFacts';
 import { isInAppBrowser, resolveAppDownload, resolveMobileOs } from '../../lib/appDownload';
-import { buildHomeStructuredData, homeAcceptLanguage } from '../../lib/siteMetadata';
+import { buildHomeStructuredData } from '../../lib/siteMetadata';
 import { AppRoot } from './AppRoot';
 import { HomeStructuredData } from './HomeStructuredData';
 
@@ -28,7 +28,7 @@ export default async function SignedInAppLayout({ children, modal }: { children:
   const result = readWebAppConfig(env);
   const preference = parseLanguagePreference((await cookies()).get(LANGUAGE_COOKIE)?.value);
   const requestHeaders = await headers();
-  const language = resolveAppLanguage(preference, homeAcceptLanguage(requestHeaders.get('accept-language')));
+  const language = resolveAppLanguage(preference, requestHeaders.get('accept-language'));
   const dictionary = getAppDictionary(language);
   const legal = readLegalOperatorConfig();
   const businessFacts = localizedBusinessFacts(legal, dictionary);

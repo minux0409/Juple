@@ -1,5 +1,5 @@
 import type { NextConfig } from 'next';
-import { authCallbackPath, authCallbackSecurityHeaders, legalPages, legalPathGroup, legalSecurityHeaders, publicAssetPathGroup, publicAssets, securityHeaders } from './lib/securityHeaders.ts';
+import { authCallbackPath, authCallbackSecurityHeaders, homeLanguagePages, legalPages, legalPathGroup, legalSecurityHeaders, publicAssetPathGroup, publicAssets, securityHeaders } from './lib/securityHeaders.ts';
 
 const nextConfig: NextConfig = {
   // Server Components render server-side (no client bundle secret exposure), but the "load more"
@@ -17,13 +17,19 @@ const nextConfig: NextConfig = {
   // shown in development (node_modules/next/dist/docs/01-app/03-api-reference/05-config/01-next-config-js/devIndicators.md); no effect on production.
   devIndicators: false,
 
+  // www is only an old-habit spelling of the one public address: moved there for good, path and query kept.
+  async redirects() {
+    return [{ source: '/:path*', has: [{ type: 'host' as const, value: 'www.juple.co.kr' }], destination: 'https://juple.co.kr/:path*', permanent: true }];
+  },
+
   async headers() {
     return [
       // Everything is link-only and noindex, except the public home "/" and the public legal pages (search engines and Google Play
       // need to open and index them) and the MSAL redirect bridge (same headers, but frameable by this origin for silent token
       // renewal - see securityHeaders.ts). `.+` keeps "/" itself out of the first rule; it gets the indexable headers below.
-      { source: `/:path((?!(?:${legalPathGroup}|${authCallbackPath}|${publicAssetPathGroup})(?:/|$)).+)`, headers: [...securityHeaders] },
+      { source: `/:path((?!(?:${legalPathGroup}|${authCallbackPath}|${publicAssetPathGroup}|${homeLanguagePages.join('|')})(?:/|$)).+)`, headers: [...securityHeaders] },
       { source: '/', headers: [...legalSecurityHeaders] },
+      ...homeLanguagePages.map(page => ({ source: `/${page}`, headers: [...legalSecurityHeaders] })),
       ...legalPages.map(page => ({ source: `/${page}`, headers: [...legalSecurityHeaders] })),
       { source: `/${authCallbackPath}`, headers: [...authCallbackSecurityHeaders] },
       ...publicAssets.map(asset => ({ source: asset === 'brand' ? '/brand/:file*' : `/${asset}`, headers: [...legalSecurityHeaders] })),
