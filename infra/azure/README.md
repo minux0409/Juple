@@ -979,6 +979,14 @@ Managed Certificate 이름>`으로 그 두 줄만 채우면 된다. `main.bicep`
    Web의 `.well-known` 두 라우트가 실제로 올바른 값을 서빙하는지(fingerprint/Team ID 확보 후)
    확인해야 App Links/Universal Links가 실제로 동작한다.
 
+### www.juple.co.kr → juple.co.kr (2026-12-21 연결)
+
+- DNS(가비아): `CNAME www → ca-juple-web-prod.blacksky-a17d32ea.koreacentral.azurecontainerapps.io`, `TXT asuid.www → <Web Container App의 customDomainVerificationId>`. **CNAME을 지우거나 바꾸면 관리형 인증서가 자동 갱신되지 않는다.**
+- Azure: `ca-juple-web-prod`에 두 번째 hostname으로 bound, 무료 Managed Certificate `mc-cae-juple-prod-www-juple-co-kr-8027`. IaC는 `web/main.bicep`의 `wwwCustomDomainName`/`wwwManagedCertificateName`과 `web/prod.bicepparam`.
+- 리디렉션은 앱(`apps/web/next.config.ts`)이 한다: `https://www.juple.co.kr/<path>?<query>` → 308 → `https://juple.co.kr/<path>?<query>`. `http://www`는 ingress가 먼저 301로 https로 올린 뒤 308이 된다(2회).
+- www는 로그인 origin도 App Links 도메인도 아니다. MSAL redirect URI, CORS, `assetlinks.json`, Associated Domains에 추가하지 않는다.
+- 확인: `curl -sSI "https://www.juple.co.kr/ko?a=1"` → `308`, `location: https://juple.co.kr/ko?a=1`.
+
 ### Production SKU/scale - parameter 파일 준비 완료, Azure 리소스 미생성
 
 Production 최초 출시용 SKU/scale이 확정되어 각 `prod.bicepparam`에 literal로 반영되어 있다(Dev는

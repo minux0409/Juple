@@ -164,6 +164,12 @@ module imageReferenceGuard '../app/image-reference-guard.bicep' = {
   }
 }
 
+@description('Second hostname bound to the same app, only so the app can redirect it to customDomainName (apps/web/next.config.ts redirects www.juple.co.kr permanently). Empty = not bound. Requires wwwManagedCertificateName; its DNS records (CNAME www, TXT asuid.www) and its free managed certificate must already exist.')
+param wwwCustomDomainName string = ''
+
+@description('Name of the existing managed certificate that covers wwwCustomDomainName (child of the Environment). Never guessed - it exists only after the binding flow created it.')
+param wwwManagedCertificateName string = ''
+
 // Both-or-neither: a custom domain binding is meaningless without the certificate that covers it,
 // and vice versa. An environment with neither yet (a brand new environment, or Dev before its
 // first domain was bound) deploys with an empty customDomains array - Container Apps' own default,
@@ -172,6 +178,28 @@ var hasCustomDomain = !empty(customDomainName) && !empty(managedCertificateName)
 var managedCertificateResourceId = hasCustomDomain
   ? resourceId('Microsoft.App/managedEnvironments/managedCertificates', containerAppsEnvironmentName, managedCertificateName)
   : ''
+
+var hasWwwDomain = hasCustomDomain && !empty(wwwCustomDomainName) && !empty(wwwManagedCertificateName)
+var customDomainBindings = concat(
+  hasCustomDomain
+    ? [
+        {
+          name: customDomainName
+          bindingType: 'SniEnabled'
+          certificateId: managedCertificateResourceId
+        }
+      ]
+    : [],
+  hasWwwDomain
+    ? [
+        {
+          name: wwwCustomDomainName
+          bindingType: 'SniEnabled'
+          certificateId: resourceId('Microsoft.App/managedEnvironments/managedCertificates', containerAppsEnvironmentName, wwwManagedCertificateName)
+        }
+      ]
+    : []
+)
 
 // Fail-closed launch gate (see launchSettingsRequired / launch-settings-guard.bicep).
 module launchSettingsGuard 'launch-settings-guard.bicep' = if (launchSettingsRequired) {
@@ -219,15 +247,7 @@ resource containerApp 'Microsoft.App/containerApps@2024-03-01' = {
         // resource. A binding added only via CLI therefore disappears on the next plain Bicep
         // redeploy (e.g. a runtime env change) unless the binding is also expressed in the
         // template that owns this resource, which is what this does.
-        customDomains: hasCustomDomain
-          ? [
-              {
-                name: customDomainName
-                bindingType: 'SniEnabled'
-                certificateId: managedCertificateResourceId
-              }
-            ]
-          : []
+        customDomains: customDomainBindings
       }
       // ACR pull via the Managed Identity's AcrPull role (granted in ../foundation/resources.bicep,
       // same identity ../app/main.bicep already reuses for the same purpose) - no username/password

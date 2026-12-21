@@ -26,6 +26,12 @@ param containerAppsEnvironmentName = 'cae-juple-prod'
 param customDomainName = 'juple.co.kr'
 param managedCertificateName = 'mc-cae-juple-prod-juple-co-kr-2013'
 
+// www.juple.co.kr is bound only to be redirected to juple.co.kr (bound 2026-12-21: Gabia CNAME www + TXT asuid.www,
+// `az containerapp hostname add/bind --validation-method CNAME`; free managed certificate, renewed by the platform while the
+// CNAME stays in place). Literals so a redeploy keeps the binding.
+param wwwCustomDomainName = 'www.juple.co.kr'
+param wwwManagedCertificateName = 'mc-cae-juple-prod-www-juple-co-kr-8027'
+
 // Confirmed initial Production scale decision (see ../README.md's "Production SKU/scale" section
 // for the full reasoning) - a fixed fact about how Production is meant to run, not a live-generated
 // or per-deployment value, so a literal here is safe to commit. Unlike API's own Production
