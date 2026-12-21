@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewProps, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { usePhysicalSidePadding } from '../layout/safeAreaSides';
 
 interface TabScreenSafeAreaProps extends Pick<ViewProps, 'onTouchStart' | 'testID'> {
   readonly children: ReactNode;
@@ -19,17 +20,18 @@ interface TabScreenSafeAreaProps extends Pick<ViewProps, 'onTouchStart' | 'testI
  * camera sit in a band along the right edge that the system reports as the right safe-area inset with a top inset of 0, so a
  * header laid out by the top inset alone put its trailing buttons under the clock and Wi-Fi. Elsewhere they are 0 in portrait.
  *
- * A padding in `style` on any of those edges is kept and the inset added to it (the same as SafeAreaView's padding mode).
+ * A padding in `style` on any of those edges is kept and the inset added to it (the same as SafeAreaView's padding mode). The side
+ * insets are physical, so they go out as start / end for the current direction (usePhysicalSidePadding): as paddingLeft / Right an
+ * Arabic launch swapped them and the screen moved under the Duo's status band.
  */
 export function TabScreenSafeArea({ children, style, onTouchStart, testID }: TabScreenSafeAreaProps) {
   const { top, left, right } = useSafeAreaInsets();
   const own = StyleSheet.flatten(style);
   const ownPadding = (edge: unknown) => (typeof edge === 'number' ? edge : 0);
   const paddingTop = top + ownPadding(own?.paddingTop);
-  const paddingLeft = left + ownPadding(own?.paddingLeft);
-  const paddingRight = right + ownPadding(own?.paddingRight);
+  const sidePadding = usePhysicalSidePadding(left + ownPadding(own?.paddingLeft), right + ownPadding(own?.paddingRight));
   return (
-    <View onTouchStart={onTouchStart} style={[style, { paddingTop, paddingLeft, paddingRight }]} testID={testID}>
+    <View onTouchStart={onTouchStart} style={[style, { paddingTop, ...sidePadding }]} testID={testID}>
       {children}
     </View>
   );

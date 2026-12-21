@@ -4,7 +4,7 @@ import { Pressable } from '../components/Pressable';
 import { useTranslation } from 'react-i18next';
 import { CloseIcon } from '../icons/CloseIcon';
 import { colors, minTouchTarget, radii, spacing, themedStyles } from '../theme/tokens';
-import { useSideInsets } from '../layout/safeAreaSides';
+import { useSideInsets, usePhysicalSidePadding } from '../layout/safeAreaSides';
 import { emojiOfReaction, REACTION_CATALOG } from './reactionCatalog';
 import { KeyboardFieldScope } from '../components/keyboardToolbar';
 
@@ -27,6 +27,7 @@ export function ReactionPickerDialog({ visible, myReaction, recent, onSelect, on
   const recentKeys = recent.filter(key => emojiOfReaction(key) !== null);
   // Clear of a band the system reserves along a side edge (iPhone Duo's status cluster); 0 elsewhere in portrait.
   const sides = useSideInsets();
+  const sidePadding = usePhysicalSidePadding(spacing.xl + sides.left, spacing.xl + sides.right);
 
   const cell = (key: string, testPrefix: string) => {
     const emoji = emojiOfReaction(key) ?? '';
@@ -49,7 +50,7 @@ export function ReactionPickerDialog({ visible, myReaction, recent, onSelect, on
   return (
     <Modal animationType="none" onRequestClose={onClose} transparent visible={visible}>
       <KeyboardFieldScope>
-      <View style={[styles.overlay, { paddingLeft: spacing.xl + sides.left, paddingRight: spacing.xl + sides.right }]}>
+      <View style={[styles.overlay, { ...sidePadding }]}>
         <Pressable accessibilityElementsHidden importantForAccessibility="no-hide-descendants" onPress={onClose} style={StyleSheet.absoluteFill} />
         <View accessibilityViewIsModal style={styles.card} testID="reaction-picker">
           <View style={styles.header}>

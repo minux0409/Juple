@@ -9,7 +9,7 @@ import { CollectionUnlockDialog } from './CollectionUnlockDialog';
 import { DEFAULT_COLLECTION_COLOR, type CollectionColorValue } from './collectionColors';
 import { DEFAULT_COLLECTION_ICON, type CollectionIconKey } from './collectionIcons';
 import { colors, minTouchTarget, radii, spacing, themedStyles } from '../theme/tokens';
-import { useSideInsets } from '../layout/safeAreaSides';
+import { useSideInsets, usePhysicalSidePadding } from '../layout/safeAreaSides';
 import type { ViewModePreferenceKey } from '../settings/viewModePreference';
 import type { LoadFailureInfo } from '../components/LoadFailureState';
 import { CollectionChoiceGrid } from './CollectionChoiceGrid';
@@ -163,6 +163,7 @@ export function CategoryPickerModal({
 
   // Clear of a band the system reserves along a side edge (iPhone Duo's status cluster) - the sheet reaches high enough to meet it.
   const sides = useSideInsets();
+  const sidePadding = usePhysicalSidePadding(24 + sides.left, 24 + sides.right);
   // The Collection grid's row width: the content width less the sheet's padding (see gridRowWidth).
   const gridRowWidth = useScreenGridRowWidth(styles.content);
 
@@ -171,7 +172,7 @@ export function CategoryPickerModal({
       <KeyboardFieldScope>
       <View style={styles.overlay}>
         <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.backdrop, { opacity: gesture.backdropOpacity }]} />
-        <Animated.View style={[styles.content, { paddingBottom: 24 + bottomInset, paddingLeft: 24 + sides.left, paddingRight: 24 + sides.right, transform: [{ translateY: Animated.add(sheetTranslateY, gesture.dragY) }] }]} testID="category-picker-sheet">
+        <Animated.View style={[styles.content, { paddingBottom: 24 + bottomInset, ...sidePadding, transform: [{ translateY: Animated.add(sheetTranslateY, gesture.dragY) }] }]} testID="category-picker-sheet">
           <View style={styles.gridArea}>
             <CollectionChoiceGrid
               rowWidth={gridRowWidth}

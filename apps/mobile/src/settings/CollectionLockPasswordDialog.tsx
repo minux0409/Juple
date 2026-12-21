@@ -12,6 +12,7 @@ import { LOCK_PASSWORD_MAX_LENGTH, LOCK_PASSWORD_MIN_LENGTH } from '../collectio
 import { colors, minTouchTarget, radii, spacing, themedStyles } from '../theme/tokens';
 import { KeyboardSafeView } from '../components/KeyboardSafeView';
 import { KeyboardFieldScope } from '../components/keyboardToolbar';
+import { usePhysicalSidePadding } from '../layout/safeAreaSides';
 
 export const RECENT_AUTHENTICATION_REQUIRED_CODE = 'recentAuthenticationRequired';
 
@@ -40,6 +41,7 @@ interface CollectionLockPasswordDialogProps {
 export function CollectionLockPasswordDialog({ visible, mode, onCancel, onSaved, onSignInExpired, presentation = 'modal' }: CollectionLockPasswordDialogProps) {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
+  const sidePadding = usePhysicalSidePadding(spacing.xl + insets.left, spacing.xl + insets.right);
   const authenticatedRequest = useAuthenticatedApi();
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
@@ -158,7 +160,7 @@ export function CollectionLockPasswordDialog({ visible, mode, onCancel, onSaved,
   return (
     <Modal animationType="fade" onRequestClose={onCancel} transparent visible={visible}>
       <KeyboardFieldScope>
-      <KeyboardSafeView style={[styles.overlay, { paddingTop: spacing.xl + insets.top, paddingBottom: spacing.xl + insets.bottom, paddingLeft: spacing.xl + insets.left, paddingRight: spacing.xl + insets.right }]}>
+      <KeyboardSafeView style={[styles.overlay, { paddingTop: spacing.xl + insets.top, paddingBottom: spacing.xl + insets.bottom, ...sidePadding }]}>
         <Pressable
           accessibilityElementsHidden
           importantForAccessibility="no-hide-descendants"

@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Linking, ScrollView, Text, View } from 'react-native';
 import { Pressable } from '../components/Pressable';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { SideInsetFrame } from '../components/SideInsetFrame';
 import { AppModal } from '../components/AppModal';
 import { legalLinks } from '../config/legalLinks';
 import { ChevronIcon } from '../icons/ChevronIcon';
@@ -59,92 +60,117 @@ export function TermsAgreementScreen({ isSaving, saveFailed, onAccept, onReadKor
   };
 
   return (
-    <SafeAreaView style={styles.screen} testID="terms-agreement-screen">
-      <ScrollView contentContainerStyle={styles.content} style={styles.scroll}>
-        <JupleBrandMark size="medium" style={styles.brand} />
-        <Text accessibilityRole="header" style={styles.title}>{t('agreement.title')}</Text>
-        <Text style={styles.subtitle}>{t('agreement.subtitle')}</Text>
-        {hasPendingShare ? <Text accessibilityRole="alert" style={styles.subtitle} testID="agreement-pending-share">{t('agreement.shareTermsRequired')}</Text> : null}
-        {/* One notice, not two: a Korean fallback already says why (below); "not ready" is only for a document with no other explanation. */}
-        {document && !document.canAccept && document.language === document.requestedLanguage ? <Text accessibilityRole="alert" style={styles.subtitle}>{t('agreement.documentUnavailable')}</Text> : null}
-        {document && !document.canAccept && document.requestedLanguage !== 'ko' && onReadKoreanOriginal ? (
-          <Pressable accessibilityRole="button" disabled={isSaving} onPress={onReadKoreanOriginal} style={styles.koreanOriginal} testID="agreement-korean-original">
-            <Text style={styles.fullLinkLabel}>{t('agreement.readKoreanOriginal')}</Text>
+    // The side insets come from the frame (start / end): a SafeAreaView left / right edge is swapped in an RTL launch. The inline
+    // detail below covers this SafeAreaView, so it is inside them too.
+    <SideInsetFrame style={styles.screen}>
+      <SafeAreaView edges={['top', 'bottom']} style={styles.screen} testID="terms-agreement-screen">
+        <ScrollView contentContainerStyle={styles.content} style={styles.scroll}>
+          <JupleBrandMark size="medium" style={styles.brand} />
+          <Text accessibilityRole="header" style={styles.title}>{t('agreement.title')}</Text>
+          <Text style={styles.subtitle}>{t('agreement.subtitle')}</Text>
+          {hasPendingShare ? <Text accessibilityRole="alert" style={styles.subtitle} testID="agreement-pending-share">{t('agreement.shareTermsRequired')}</Text> : null}
+          {/* One notice, not two: a Korean fallback already says why (below); "not ready" is only for a document with no other explanation. */}
+          {document && !document.canAccept && document.language === document.requestedLanguage ? <Text accessibilityRole="alert" style={styles.subtitle}>{t('agreement.documentUnavailable')}</Text> : null}
+          {document && !document.canAccept && document.requestedLanguage !== 'ko' && onReadKoreanOriginal ? (
+            <Pressable accessibilityRole="button" disabled={isSaving} onPress={onReadKoreanOriginal} style={styles.koreanOriginal} testID="agreement-korean-original">
+              <Text style={styles.fullLinkLabel}>{t('agreement.readKoreanOriginal')}</Text>
+            </Pressable>
+          ) : null}
+          {document && document.canAccept && document.language === 'ko' && i18n.resolvedLanguage !== 'ko' ? (
+            <Text style={styles.subtitle} testID="agreement-korean-original-selected">{t('agreement.koreanOriginalSelected')}</Text>
+          ) : null}
+          {document && document.language !== document.requestedLanguage ? <Text style={[styles.subtitle, document.requestedLanguage === 'ar' ? styles.rtlText : styles.ltrText]}>{legalFallbackNotices[legalLanguage(document.requestedLanguage)]}</Text> : null}
+
+          <Pressable
+            accessibilityRole="checkbox"
+            accessibilityState={{ checked: allChecked, disabled: isSaving }}
+            disabled={isSaving}
+            onPress={toggleAll}
+            style={[styles.row, styles.allRow]}
+            testID="agreement-all"
+          >
+            <View style={[styles.box, allChecked && styles.boxChecked]}>{allChecked ? <CheckIcon color={colors.surface} size={14} /> : null}</View>
+            <Text style={styles.allLabel}>{t('agreement.agreeAll')}</Text>
           </Pressable>
-        ) : null}
-        {document && document.canAccept && document.language === 'ko' && i18n.resolvedLanguage !== 'ko' ? (
-          <Text style={styles.subtitle} testID="agreement-korean-original-selected">{t('agreement.koreanOriginalSelected')}</Text>
-        ) : null}
-        {document && document.language !== document.requestedLanguage ? <Text style={[styles.subtitle, document.requestedLanguage === 'ar' ? styles.rtlText : styles.ltrText]}>{legalFallbackNotices[legalLanguage(document.requestedLanguage)]}</Text> : null}
 
-        <Pressable
-          accessibilityRole="checkbox"
-          accessibilityState={{ checked: allChecked, disabled: isSaving }}
-          disabled={isSaving}
-          onPress={toggleAll}
-          style={[styles.row, styles.allRow]}
-          testID="agreement-all"
-        >
-          <View style={[styles.box, allChecked && styles.boxChecked]}>{allChecked ? <CheckIcon color={colors.surface} size={14} /> : null}</View>
-          <Text style={styles.allLabel}>{t('agreement.agreeAll')}</Text>
-        </Pressable>
+          <View style={styles.divider} />
 
-        <View style={styles.divider} />
+          <AgreementRow
+            checked={termsChecked}
+            detailLabel={t('agreement.viewDetail')}
+            disabled={isSaving}
+            label={t('agreement.required', { name: t('agreement.termsName') })}
+            onDetail={() => setDetail('terms')}
+            onToggle={() => setTermsChecked(value => !value)}
+            testID="agreement-terms"
+          />
+          <AgreementRow
+            checked={privacyChecked}
+            detailLabel={t('agreement.viewDetail')}
+            disabled={isSaving}
+            label={t('agreement.required', { name: t('agreement.privacyName') })}
+            onDetail={() => setDetail('privacy')}
+            onToggle={() => setPrivacyChecked(value => !value)}
+            testID="agreement-privacy"
+          />
 
-        <AgreementRow
-          checked={termsChecked}
-          detailLabel={t('agreement.viewDetail')}
-          disabled={isSaving}
-          label={t('agreement.required', { name: t('agreement.termsName') })}
-          onDetail={() => setDetail('terms')}
-          onToggle={() => setTermsChecked(value => !value)}
-          testID="agreement-terms"
-        />
-        <AgreementRow
-          checked={privacyChecked}
-          detailLabel={t('agreement.viewDetail')}
-          disabled={isSaving}
-          label={t('agreement.required', { name: t('agreement.privacyName') })}
-          onDetail={() => setDetail('privacy')}
-          onToggle={() => setPrivacyChecked(value => !value)}
-          testID="agreement-privacy"
-        />
+          <AgreementRow
+            checked={ageChecked}
+            detailLabel={t('agreement.viewDetail')}
+            disabled={isSaving}
+            label={t('agreement.required', { name: t('agreement.ageConfirmation') })}
+            onDetail={() => setDetail('terms')}
+            onToggle={() => setAgeChecked(value => !value)}
+            testID="agreement-age"
+          />
 
-        <AgreementRow
-          checked={ageChecked}
-          detailLabel={t('agreement.viewDetail')}
-          disabled={isSaving}
-          label={t('agreement.required', { name: t('agreement.ageConfirmation') })}
-          onDetail={() => setDetail('terms')}
-          onToggle={() => setAgeChecked(value => !value)}
-          testID="agreement-age"
-        />
+          {saveFailed ? (
+            <Text accessibilityLiveRegion="polite" style={styles.error} testID="agreement-error">{t('safety.termsSaveFailed')}</Text>
+          ) : null}
+        </ScrollView>
 
-        {saveFailed ? (
-          <Text accessibilityLiveRegion="polite" style={styles.error} testID="agreement-error">{t('safety.termsSaveFailed')}</Text>
-        ) : null}
-      </ScrollView>
+        <View style={styles.footer}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ disabled: !allChecked || isSaving, busy: isSaving }}
+            disabled={!allChecked || isSaving}
+            onPress={onAccept}
+            style={[styles.next, (!allChecked || isSaving) && styles.nextDisabled]}
+            testID="agreement-next"
+          >
+            {isSaving ? <ActivityIndicator color={colors.onBrand} /> : <Text style={styles.nextLabel}>{t('agreement.next')}</Text>}
+          </Pressable>
+        </View>
 
-      <View style={styles.footer}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityState={{ disabled: !allChecked || isSaving, busy: isSaving }}
-          disabled={!allChecked || isSaving}
-          onPress={onAccept}
-          style={[styles.next, (!allChecked || isSaving) && styles.nextDisabled]}
-          testID="agreement-next"
-        >
-          {isSaving ? <ActivityIndicator color={colors.onBrand} /> : <Text style={styles.nextLabel}>{t('agreement.next')}</Text>}
-        </Pressable>
-      </View>
-
-      {inlineDetail ? (
-        detail !== null ? (
-          <SafeAreaView style={styles.inlineDetail} testID="agreement-detail">
-            <ScrollView contentContainerStyle={styles.content} style={styles.scroll}>
-              {detail === 'privacy' ? <PrivacyDetail /> : <TermsDetail document={document} />}
-            </ScrollView>
-            <View style={styles.footer}>
+        {inlineDetail ? (
+          detail !== null ? (
+            <SafeAreaView edges={['top', 'bottom']} style={styles.inlineDetail} testID="agreement-detail">
+              <ScrollView contentContainerStyle={styles.content} style={styles.scroll}>
+                {detail === 'privacy' ? <PrivacyDetail /> : <TermsDetail document={document} />}
+              </ScrollView>
+              <View style={styles.footer}>
+                <Pressable
+                  accessibilityRole="link"
+                  onPress={() => openFull(legalDocumentLink(detail === 'privacy' ? legalLinks.privacyUrl : legalLinks.termsUrl, document?.requestedLanguage ?? i18n.resolvedLanguage ?? i18n.language, detail === 'terms' ? document?.version : undefined))}
+                  style={styles.fullLink}
+                  testID="agreement-detail-full"
+                >
+                  <Text style={styles.fullLinkLabel}>{detail === 'privacy' ? t('safety.termsViewPrivacy') : t('safety.termsViewTerms')}</Text>
+                </Pressable>
+                <Pressable accessibilityRole="button" onPress={() => setDetail(null)} style={styles.fullLink} testID="agreement-detail-close">
+                  <Text style={styles.fullLinkLabel}>{t('common.close')}</Text>
+                </Pressable>
+              </View>
+            </SafeAreaView>
+          ) : null
+        ) : (
+          <AppModal
+            onClose={() => setDetail(null)}
+            size="large"
+            testID="agreement-detail"
+            title={detail === 'privacy' ? t('agreement.privacyName') : t('agreement.termsName')}
+            visible={detail !== null}
+            footer={
               <Pressable
                 accessibilityRole="link"
                 onPress={() => openFull(legalDocumentLink(detail === 'privacy' ? legalLinks.privacyUrl : legalLinks.termsUrl, document?.requestedLanguage ?? i18n.resolvedLanguage ?? i18n.language, detail === 'terms' ? document?.version : undefined))}
@@ -153,36 +179,15 @@ export function TermsAgreementScreen({ isSaving, saveFailed, onAccept, onReadKor
               >
                 <Text style={styles.fullLinkLabel}>{detail === 'privacy' ? t('safety.termsViewPrivacy') : t('safety.termsViewTerms')}</Text>
               </Pressable>
-              <Pressable accessibilityRole="button" onPress={() => setDetail(null)} style={styles.fullLink} testID="agreement-detail-close">
-                <Text style={styles.fullLinkLabel}>{t('common.close')}</Text>
-              </Pressable>
-            </View>
-          </SafeAreaView>
-        ) : null
-      ) : (
-        <AppModal
-          onClose={() => setDetail(null)}
-          size="large"
-          testID="agreement-detail"
-          title={detail === 'privacy' ? t('agreement.privacyName') : t('agreement.termsName')}
-          visible={detail !== null}
-          footer={
-            <Pressable
-              accessibilityRole="link"
-              onPress={() => openFull(legalDocumentLink(detail === 'privacy' ? legalLinks.privacyUrl : legalLinks.termsUrl, document?.requestedLanguage ?? i18n.resolvedLanguage ?? i18n.language, detail === 'terms' ? document?.version : undefined))}
-              style={styles.fullLink}
-              testID="agreement-detail-full"
-            >
-              <Text style={styles.fullLinkLabel}>{detail === 'privacy' ? t('safety.termsViewPrivacy') : t('safety.termsViewTerms')}</Text>
-            </Pressable>
-          }
-        >
-          <ScrollView style={styles.detailScroll}>
-            {detail === 'privacy' ? <PrivacyDetail /> : <TermsDetail document={document} />}
-          </ScrollView>
-        </AppModal>
-      )}
-    </SafeAreaView>
+            }
+          >
+            <ScrollView style={styles.detailScroll}>
+              {detail === 'privacy' ? <PrivacyDetail /> : <TermsDetail document={document} />}
+            </ScrollView>
+          </AppModal>
+        )}
+      </SafeAreaView>
+    </SideInsetFrame>
   );
 }
 

@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { BackHandler, PanResponder, ScrollView, Text, View } from 'react-native';
 import { Pressable } from '../components/Pressable';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { SideInsetFrame } from '../components/SideInsetFrame';
 import { CloseIcon } from '../icons/CloseIcon';
 import { useLayoutDirection } from '../i18n/layoutDirection';
 import type { RootStackParamList } from '../navigation/RootStack';
@@ -66,36 +67,39 @@ export function TutorialScreen() {
   );
 
   return (
-    <SafeAreaView style={styles.safeArea} testID="tutorial-screen">
-      <View style={styles.topBar}>
-        <Pressable accessibilityLabel={t('tutorial.close')} accessibilityRole="button" onPress={finish} style={styles.skipButton} testID="tutorial-close">
-          <CloseIcon color={colors.textSecondary} size={22} />
-        </Pressable>
-      </View>
-      <View style={styles.body} {...swipe.panHandlers}>
-        <ScrollView contentContainerStyle={styles.pageContent} key={pageIndex} testID="tutorial-scroll">
-          <TutorialPage page={TUTORIAL_PAGES[pageIndex]} />
-        </ScrollView>
-      </View>
-      <View style={styles.footer}>
-        {/* One announcement for the whole indicator ("2 / 5"), not one per dot. */}
-        <View accessibilityLabel={t('tutorial.progress', { current: pageIndex + 1, total: TUTORIAL_PAGES.length })} accessible style={styles.dots} testID="tutorial-progress">
-          <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.dotsRow}>
-            {TUTORIAL_PAGES.map((page, index) => (
-              <View key={page.id} style={[styles.dot, index === pageIndex && styles.dotActive]} />
-            ))}
-          </View>
+    // The side insets come from the frame (start / end): a SafeAreaView left / right edge is swapped in an RTL launch.
+    <SideInsetFrame style={styles.safeArea}>
+      <SafeAreaView edges={['top', 'bottom']} style={styles.safeArea} testID="tutorial-screen">
+        <View style={styles.topBar}>
+          <Pressable accessibilityLabel={t('tutorial.close')} accessibilityRole="button" onPress={finish} style={styles.skipButton} testID="tutorial-close">
+            <CloseIcon color={colors.textSecondary} size={22} />
+          </Pressable>
         </View>
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => (isLastPage ? finish() : goTo(pageIndex + 1))}
-          style={styles.primaryButton}
-          testID="tutorial-next"
-        >
-          <Text numberOfLines={2} style={styles.primaryLabel}>{isLastPage ? t('tutorial.start') : t('tutorial.next')}</Text>
-        </Pressable>
-      </View>
-    </SafeAreaView>
+        <View style={styles.body} {...swipe.panHandlers}>
+          <ScrollView contentContainerStyle={styles.pageContent} key={pageIndex} testID="tutorial-scroll">
+            <TutorialPage page={TUTORIAL_PAGES[pageIndex]} />
+          </ScrollView>
+        </View>
+        <View style={styles.footer}>
+          {/* One announcement for the whole indicator ("2 / 5"), not one per dot. */}
+          <View accessibilityLabel={t('tutorial.progress', { current: pageIndex + 1, total: TUTORIAL_PAGES.length })} accessible style={styles.dots} testID="tutorial-progress">
+            <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.dotsRow}>
+              {TUTORIAL_PAGES.map((page, index) => (
+                <View key={page.id} style={[styles.dot, index === pageIndex && styles.dotActive]} />
+              ))}
+            </View>
+          </View>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => (isLastPage ? finish() : goTo(pageIndex + 1))}
+            style={styles.primaryButton}
+            testID="tutorial-next"
+          >
+            <Text numberOfLines={2} style={styles.primaryLabel}>{isLastPage ? t('tutorial.start') : t('tutorial.next')}</Text>
+          </Pressable>
+        </View>
+      </SafeAreaView>
+    </SideInsetFrame>
   );
 }
 

@@ -20,6 +20,7 @@ import { notificationBannerQueue, type BannerQueue, type NotificationBanner } fr
 import { isHorizontalBannerDrag, resolveBannerSwipe, type BannerSwipeDirection } from './bannerGesture';
 import { NotificationTypeIcon } from './NotificationTypeIcon';
 import { openNotification, subscribeNotificationUnavailable } from './openNotification';
+import { usePhysicalSidePadding } from '../layout/safeAreaSides';
 
 /** How long a banner stays before it slides away by itself. */
 export const BANNER_VISIBLE_MS = 4000;
@@ -153,6 +154,7 @@ function BannerCard({
 }) {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
+  const sidePadding = usePhysicalSidePadding(spacing.lg + insets.left, spacing.lg + insets.right);
   const { width } = useWindowDimensions();
   const progress = useRef(new Animated.Value(0)).current;
   const dragX = useRef(new Animated.Value(0)).current;
@@ -233,7 +235,7 @@ function BannerCard({
   const translateY = progress.interpolate({ inputRange: [0, 1], outputRange: [-(insets.top + 120), 0] });
 
   return (
-    <View pointerEvents="box-none" style={[styles.layer, { top: insets.top + spacing.sm, paddingLeft: spacing.lg + insets.left, paddingRight: spacing.lg + insets.right }]}>
+    <View pointerEvents="box-none" style={[styles.layer, { top: insets.top + spacing.sm, ...sidePadding }]}>
       <Animated.View
         {...panResponder.panHandlers}
         style={[styles.card, { maxWidth: Math.min(MAX_BANNER_WIDTH, width - spacing.lg * 2 - insets.left - insets.right), opacity: Animated.multiply(progress, swipeFade), transform: [{ translateX: dragX }, { translateY }] }]}

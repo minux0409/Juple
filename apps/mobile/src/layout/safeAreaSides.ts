@@ -1,6 +1,7 @@
 import { createContext, useContext } from 'react';
 import { useWindowDimensions } from 'react-native';
 import { SafeAreaFrameContext, SafeAreaInsetsContext, type EdgeInsets, type Rect } from 'react-native-safe-area-context';
+import { useLayoutDirection, type LayoutDirection } from '../i18n/layoutDirection';
 
 export interface SideInsets {
   readonly left: number;
@@ -32,6 +33,28 @@ export function centeredSurfaceSideInsets(windowWidth: number, maxWidth: number,
   const width = Math.min(windowWidth, maxWidth);
   const gap = Math.max(0, (windowWidth - width) / 2);
   return { left: Math.max(0, insets.left - gap), right: Math.max(0, insets.right - gap) };
+}
+
+export interface SidePadding {
+  readonly paddingStart: number;
+  readonly paddingEnd: number;
+}
+
+/**
+ * Padding that puts a PHYSICAL left / right amount (a safe-area inset, or an inset plus a margin) on that physical side in either
+ * layout direction. React Native turns paddingLeft / paddingRight into start / end when the app was launched in a right-to-left
+ * language (doLeftAndRightSwapInRTL; the native SafeAreaView's side padding included), so `paddingRight: insets.right` landed on the
+ * LEFT in Arabic - on iPhone Duo the whole screen moved under the camera and status band on the right. Start / end are never swapped:
+ * they follow the direction of the subtree (LayoutDirectionRoot), so choosing them from that direction is right whether the app was
+ * launched in RTL or switched language in the running session.
+ */
+export function physicalSidePadding(direction: LayoutDirection, left: number, right: number): SidePadding {
+  return direction === 'rtl' ? { paddingStart: right, paddingEnd: left } : { paddingStart: left, paddingEnd: right };
+}
+
+/** `physicalSidePadding` in the current layout direction. */
+export function usePhysicalSidePadding(left: number, right: number): SidePadding {
+  return physicalSidePadding(useLayoutDirection(), left, right);
 }
 
 export interface LayoutWindow {

@@ -9,6 +9,7 @@ import { colors, minTouchTarget, radii, spacing, themedStyles } from '../theme/t
 import { cropSquare, type CroppedImage } from './cropImage';
 import { CROP_OUTPUT_MAX, MAX_ZOOM, MIN_ZOOM, coverScale, cropRect, distance, initialView, panBy, zoomTo, type CropView } from './cropMath';
 import { KeyboardFieldScope } from '../components/keyboardToolbar';
+import { usePhysicalSidePadding } from '../layout/safeAreaSides';
 
 const PREVIEW = 72;
 const ZOOM_STEP = 0.25;
@@ -58,6 +59,7 @@ export function PhotoCropper({ uri, knownSize, onApply, onCancel, variant = 'pro
   const { t } = useTranslation();
   useTheme(); // memoised styles are rebuilt for the theme in force
   const insets = useSafeAreaInsets();
+  const sidePadding = usePhysicalSidePadding(insets.left, insets.right);
   const { width: windowWidth } = useWindowDimensions();
   const viewport = Math.min(MAX_VIEWPORT, Math.max(200, windowWidth - insets.left - insets.right - SIDE_MARGIN * 2));
 
@@ -193,7 +195,7 @@ export function PhotoCropper({ uri, knownSize, onApply, onCancel, variant = 'pro
   return (
     <Modal animationType="slide" onRequestClose={cancel} presentationStyle="fullScreen" statusBarTranslucent visible>
       <KeyboardFieldScope>
-      <View style={[styles.screen, { paddingBottom: insets.bottom, paddingTop: insets.top, paddingLeft: insets.left, paddingRight: insets.right }]} testID="photo-cropper">
+      <View style={[styles.screen, { paddingBottom: insets.bottom, paddingTop: insets.top, ...sidePadding }]} testID="photo-cropper">
         <View style={styles.header}>
           <Pressable accessibilityLabel={t('common.cancel')} accessibilityRole="button" disabled={busy} hitSlop={8} onPress={cancel} style={styles.headerButton} testID="photo-cropper-cancel">
             <Text numberOfLines={1} style={styles.headerCancel}>{t('common.cancel')}</Text>

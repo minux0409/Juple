@@ -17,6 +17,7 @@ import { formatBadgeCount } from '../components/badgeCount';
 import { CollectionsStack, type CollectionsStackParamList } from './CollectionsStack';
 import { SelectionBarProvider } from '../selection/SelectionBarContext';
 import { SelectionBarSlot } from '../selection/SelectionActionBar';
+import { usePhysicalSidePadding } from '../layout/safeAreaSides';
 
 export type MainTabParamList = {
   Home: undefined;
@@ -106,6 +107,7 @@ export function MainTabs() {
   const { counts } = useAttentionSnapshot();
   const badge = (count: number) => count > 0 ? formatBadgeCount(count) : undefined;
   const insets = useSafeAreaInsets();
+  const sidePadding = usePhysicalSidePadding(insets.left, insets.right);
   useTheme();
 
   return (
@@ -141,8 +143,7 @@ export function MainTabs() {
         tabBarStyle: {
           // The navigator pads both sides by the larger side inset; each side's own inset instead keeps the tabs under the content
           // above them (iPhone Duo reserves a band on the right edge only). 0 on other phones in portrait, so nothing moves there.
-          paddingLeft: insets.left,
-          paddingRight: insets.right,
+          ...sidePadding,
           backgroundColor: colors.surface,
           borderTopColor: colors.inputBorder,
           borderTopWidth: 1,

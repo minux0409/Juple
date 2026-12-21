@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
-import type { StyleProp, ViewProps, ViewStyle } from 'react-native';
+import { StyleSheet, type StyleProp, type ViewProps, type ViewStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { SideInsetFrame } from './SideInsetFrame';
 import { colors, themedStyles } from '../theme/tokens';
 
 interface StackScreenSafeAreaProps extends Pick<ViewProps, 'testID'> {
@@ -30,13 +31,19 @@ interface StackScreenSafeAreaProps extends Pick<ViewProps, 'testID'> {
  *
  * The left and right edges too: iPhone Duo (iOS 27.1 SDK) reports the band along its right edge that holds the status cluster and
  * camera as the right inset, and content laid out to the full width sat under the clock and Wi-Fi there. Elsewhere they are 0 in
- * portrait, so nothing moves.
+ * portrait, so nothing moves. They come from the SideInsetFrame around the SafeAreaView (start / end for the current direction), not
+ * from SafeAreaView's left / right edges: React Native swaps a physical left / right padding when the app was launched in a
+ * right-to-left language, which put the Duo's right band on the left in Arabic. The frame takes the screen's background, so the band
+ * it reserves reads as part of the screen.
  */
 export function StackScreenSafeArea({ children, style, testID }: StackScreenSafeAreaProps) {
+  const background = StyleSheet.flatten(style)?.backgroundColor;
   return (
-    <SafeAreaView edges={['bottom', 'left', 'right']} style={[styles.screen, style]} testID={testID}>
-      {children}
-    </SafeAreaView>
+    <SideInsetFrame style={[styles.screen, background !== undefined ? { backgroundColor: background } : null]}>
+      <SafeAreaView edges={['bottom']} style={[styles.screen, style]} testID={testID}>
+        {children}
+      </SafeAreaView>
+    </SideInsetFrame>
   );
 }
 

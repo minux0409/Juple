@@ -15,6 +15,7 @@ import { forgetCollectionUnlock } from './collectionUnlockGrants';
 import { KeyboardSafeView } from '../components/KeyboardSafeView';
 import { isHandledSubscriptionRefusal } from '../billing/subscriptionRequired';
 import { KeyboardFieldScope } from '../components/keyboardToolbar';
+import { usePhysicalSidePadding } from '../layout/safeAreaSides';
 
 /** Mirrors the backend CollectionLockPasswordPolicy (6-64 characters) - the server re-checks it. */
 export const LOCK_PASSWORD_MIN_LENGTH = 6;
@@ -70,6 +71,7 @@ type LockReadiness = 'checking' | 'ready' | 'notConfigured';
 export function CollectionLockDialog({ visible, collectionId, mode, forMember = false, onCancel, onChanged, onOpenSettings }: CollectionLockDialogProps) {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
+  const sidePadding = usePhysicalSidePadding(spacing.xl + insets.left, spacing.xl + insets.right);
   const authenticatedRequest = useAuthenticatedApi();
   const [password, setPassword] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -161,7 +163,7 @@ export function CollectionLockDialog({ visible, collectionId, mode, forMember = 
   return (
     <Modal animationType="fade" onRequestClose={onCancel} transparent visible={visible}>
       <KeyboardFieldScope>
-      <KeyboardSafeView style={[styles.overlay, { paddingTop: spacing.xl + insets.top, paddingBottom: spacing.xl + insets.bottom, paddingLeft: spacing.xl + insets.left, paddingRight: spacing.xl + insets.right }]}>
+      <KeyboardSafeView style={[styles.overlay, { paddingTop: spacing.xl + insets.top, paddingBottom: spacing.xl + insets.bottom, ...sidePadding }]}>
         <Pressable
           accessibilityElementsHidden
           importantForAccessibility="no-hide-descendants"

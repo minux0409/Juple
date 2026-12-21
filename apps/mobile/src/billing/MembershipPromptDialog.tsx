@@ -8,6 +8,7 @@ import { Pressable } from '../components/Pressable';
 import { useReduceMotion } from '../components/useReduceMotion';
 import { HeartIcon } from '../icons/HeartIcon';
 import { BRAND_PRIMARY, colors, radii, spacing, themedStyles } from '../theme/tokens';
+import { usePhysicalSidePadding } from '../layout/safeAreaSides';
 
 /** Juple's pink -> violet -> blue (the app icon's sweep), for the badge at the top of the membership popups. */
 export const MEMBERSHIP_GRADIENT = ['#F2389A', BRAND_PRIMARY, '#3FA9F5'] as const;
@@ -34,6 +35,7 @@ interface MembershipPromptDialogProps {
  */
 export function MembershipPromptDialog({ visible, icon, title, body, primaryLabel, onPrimary, secondaryLabel, onSecondary, onRequestClose, testID }: MembershipPromptDialogProps) {
   const insets = useSafeAreaInsets();
+  const sidePadding = usePhysicalSidePadding(insets.left + spacing.lg, insets.right + spacing.lg);
   const reduceMotion = useReduceMotion();
   const appear = useRef(new Animated.Value(0)).current;
 
@@ -59,7 +61,7 @@ export function MembershipPromptDialog({ visible, icon, title, body, primaryLabe
       <View
         style={[
           styles.overlay,
-          { paddingTop: insets.top + spacing.lg, paddingBottom: insets.bottom + spacing.lg, paddingLeft: insets.left + spacing.lg, paddingRight: insets.right + spacing.lg },
+          { paddingTop: insets.top + spacing.lg, paddingBottom: insets.bottom + spacing.lg, ...sidePadding },
         ]}
       >
         <Pressable

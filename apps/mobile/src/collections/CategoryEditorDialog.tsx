@@ -16,6 +16,7 @@ import { ImageIcon } from '../icons/ImageIcon';
 import { colors, radii, spacing, themedStyles } from '../theme/tokens';
 import { KeyboardFieldScope } from '../components/keyboardToolbar';
 import { PhotoCropper } from '../images/PhotoCropper';
+import { usePhysicalSidePadding } from '../layout/safeAreaSides';
 
 /** A larger working copy than the saved photo: the crop keeps a part of it, and the result is still up to CROP_OUTPUT_MAX. */
 const COLLECTION_PHOTO_WORKING_EDGE = 1600;
@@ -69,6 +70,7 @@ export function CategoryEditorDialog({
 }: CategoryEditorDialogProps) {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
+  const sidePadding = usePhysicalSidePadding(spacing.xl + insets.left, spacing.xl + insets.right);
   const [name, setName] = useState(initialName);
   const [icon, setIcon] = useState(initialIcon);
   const [color, setColor] = useState(initialColor);
@@ -128,7 +130,7 @@ export function CategoryEditorDialog({
   return (
     <Modal animationType="fade" onRequestClose={onCancel} transparent visible={visible}>
       <KeyboardFieldScope>
-      <View style={[styles.overlay, { paddingTop: spacing.xl + insets.top, paddingBottom: spacing.xl + insets.bottom, paddingLeft: spacing.xl + insets.left, paddingRight: spacing.xl + insets.right }]}>
+      <View style={[styles.overlay, { paddingTop: spacing.xl + insets.top, paddingBottom: spacing.xl + insets.bottom, ...sidePadding }]}>
         <Pressable
           accessibilityElementsHidden
           importantForAccessibility="no-hide-descendants"

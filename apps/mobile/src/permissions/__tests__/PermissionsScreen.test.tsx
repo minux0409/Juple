@@ -30,10 +30,10 @@ const safeAreaEdges = (renderer: ReactTestRenderer.ReactTestRenderer) =>
   renderer.root.findAll(node => Array.isArray(node.props.edges) && typeof node.type !== 'string')[0]?.props.edges;
 
 describe('PermissionsScreen safe area', () => {
-  it('under a native header (Settings > 권한) the header owns the top: the bottom and side insets only', async () => {
+  it('under a native header (Settings > 권한) the header owns the top: the bottom edge (the side insets go out as start / end padding)', async () => {
     const renderer = await render(<PermissionsScreen />);
 
-    expect(safeAreaEdges(renderer)).toEqual(['bottom', 'left', 'right']);
+    expect(safeAreaEdges(renderer)).toEqual(['bottom']);
     act(() => renderer.unmount());
   });
 });

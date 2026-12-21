@@ -6,6 +6,7 @@ import { Pressable } from './Pressable';
 import { colors, radii, spacing, themedStyles } from '../theme/tokens';
 import { DialogActions } from './DialogActions';
 import { KeyboardFieldScope } from './keyboardToolbar';
+import { usePhysicalSidePadding } from '../layout/safeAreaSides';
 
 interface ConfirmDialogProps {
   readonly visible: boolean;
@@ -71,13 +72,13 @@ export function ConfirmDialog({
   // iOS draws the modal over the whole screen (status bar, notch, home indicator): the card stays inside the real insets. A long text or
   // a large accessibility font scrolls INSIDE the card, so the buttons always stay on screen.
   const insets = useContext(InsetsContext);
+  const sidePadding = usePhysicalSidePadding(Math.max(spacing.xl, (insets?.left ?? 0) + spacing.md), Math.max(spacing.xl, (insets?.right ?? 0) + spacing.md));
   const frame = Platform.OS === 'ios' && insets
     ? {
         paddingTop: Math.max(spacing.xl, insets.top + spacing.md),
         paddingBottom: Math.max(spacing.xl, insets.bottom + spacing.md),
         // A side edge too: iPhone Duo reserves a band on the right for its status cluster (0 elsewhere in portrait).
-        paddingLeft: Math.max(spacing.xl, insets.left + spacing.md),
-        paddingRight: Math.max(spacing.xl, insets.right + spacing.md),
+        ...sidePadding,
       }
     : null;
   const isShown = visible && !isEmptyNotice;

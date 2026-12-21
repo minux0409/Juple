@@ -17,6 +17,7 @@ import { formatJupleId, getCollectionParticipants, lookupJupleId, personLabel } 
 import { MAX_LINK_SHARE_RECIPIENTS, sendCollectionShareLink } from './api/collectionsApi';
 import { KeyboardSafeView } from '../components/KeyboardSafeView';
 import { KeyboardFieldScope } from '../components/keyboardToolbar';
+import { usePhysicalSidePadding } from '../layout/safeAreaSides';
 
 /** Someone the link is about to be sent to - picked from friends or found by Juple ID. */
 interface Recipient {
@@ -63,6 +64,7 @@ export function CollectionLinkShareSheet({
 }: CollectionLinkShareSheetProps) {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
+  const sidePadding = usePhysicalSidePadding(spacing.lg + insets.left, spacing.lg + insets.right);
   const [mode, setMode] = useState<Mode>('friends');
   const [recipients, setRecipients] = useState<readonly Recipient[]>([]);
   const [isPickingFriends, setIsPickingFriends] = useState(false);
@@ -258,7 +260,7 @@ export function CollectionLinkShareSheet({
           <Pressable accessibilityElementsHidden importantForAccessibility="no-hide-descendants" onPress={onClose} style={StyleSheet.absoluteFill} />
           <Animated.View
             accessibilityViewIsModal
-            style={[styles.sheet, { paddingBottom: spacing.lg + insets.bottom, paddingLeft: spacing.lg + insets.left, paddingRight: spacing.lg + insets.right, transform: [{ translateY: gesture.dragY }] }]}
+            style={[styles.sheet, { paddingBottom: spacing.lg + insets.bottom, ...sidePadding, transform: [{ translateY: gesture.dragY }] }]}
             testID="link-share-sheet"
           >
             <SheetHeader

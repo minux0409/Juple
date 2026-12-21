@@ -10,6 +10,7 @@ import { useReduceMotion } from '../components/useReduceMotion';
 import { MoreIcon } from '../icons/MoreIcon';
 import { colors, minTouchTarget, radii, spacing, themedStyles } from '../theme/tokens';
 import { useSelectionBarModel, type SelectionBarAction, type SelectionBarModel, type SelectionMenuRow } from './SelectionBarContext';
+import { usePhysicalSidePadding } from '../layout/safeAreaSides';
 
 /** The narrowest a button may get: a 44pt touch target plus room for a short label. */
 export const SELECTION_BAR_SLOT_MIN_WIDTH = 72;
@@ -63,6 +64,7 @@ export function splitBarActions(
 export function SelectionActionBar({ model, leaving = false, onLeft }: { readonly model: SelectionBarModel; readonly leaving?: boolean; readonly onLeft?: () => void }) {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
+  const sidePadding = usePhysicalSidePadding(spacing.md + insets.left, spacing.md + insets.right);
   const onHeightChange = useContext(BottomTabBarHeightCallbackContext);
   const reduceMotion = useReduceMotion();
   const [width, setWidth] = useState(0);
@@ -105,7 +107,7 @@ export function SelectionActionBar({ model, leaving = false, onLeft }: { readonl
   };
 
   return (
-    <View onLayout={handleLayout} pointerEvents={leaving ? 'none' : 'auto'} style={[styles.slot, { paddingBottom: insets.bottom + spacing.sm, paddingLeft: spacing.md + insets.left, paddingRight: spacing.md + insets.right }]} testID="selection-action-bar">
+    <View onLayout={handleLayout} pointerEvents={leaving ? 'none' : 'auto'} style={[styles.slot, { paddingBottom: insets.bottom + spacing.sm, ...sidePadding }]} testID="selection-action-bar">
       <Animated.View
         accessibilityRole="toolbar"
         onLayout={(event: LayoutChangeEvent) => setWidth(event.nativeEvent.layout.width)}

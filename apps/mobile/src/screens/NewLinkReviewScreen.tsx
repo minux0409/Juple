@@ -49,6 +49,7 @@ import { fetchInstagramOpenGraphCandidate, type InstagramOpenGraphFetchResult } 
 import { KeyboardSafeView } from '../components/KeyboardSafeView';
 import { isHandledSubscriptionRefusal } from '../billing/subscriptionRequired';
 import { useScreenGridRowWidth } from '../layout/gridRowWidth';
+import { usePhysicalSidePadding } from '../layout/safeAreaSides';
 
 
 /**
@@ -98,6 +99,7 @@ export function NewLinkReviewScreen({ route, navigation }: Props) {
   const { t } = useTranslation();
   const authenticatedRequest = useAuthenticatedApi();
   const insets = useSafeAreaInsets();
+  const sidePadding = usePhysicalSidePadding(insets.left, insets.right);
   // The Collection grid's row width: the content width less the picker area's padding (see gridRowWidth).
   const destinationRowWidth = useScreenGridRowWidth(styles.destinations);
 
@@ -526,7 +528,7 @@ export function NewLinkReviewScreen({ route, navigation }: Props) {
   return (
     // The side insets keep the preview, the Collection picker and Save clear of a band the system reserves along a side edge
     // (iPhone Duo's status cluster); 0 on other phones in portrait.
-    <KeyboardSafeView style={[styles.screen, { paddingLeft: insets.left, paddingRight: insets.right }]} testID="new-link-review">
+    <KeyboardSafeView style={[styles.screen, { ...sidePadding }]} testID="new-link-review">
       {/* What is being saved: compact, read-only (advanced editing belongs to the link's own details later). */}
       <View style={styles.preview} testID="save-link-preview">
         {previewImageUrl ? (

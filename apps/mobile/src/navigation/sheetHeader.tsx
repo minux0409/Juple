@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Pressable } from '../components/Pressable';
 import { BackArrowIcon } from '../icons/BackArrowIcon';
 import { colors, minTouchTarget, spacing, themedStyles } from '../theme/tokens';
+import { usePhysicalSidePadding } from '../layout/safeAreaSides';
 
 /**
  * The iOS header's layout, like the Android toolbar: the arrow's ink on the content edge (24pt: this inset plus the glyph's own
@@ -45,6 +46,7 @@ const ARROW_HIT_SLOP = { top: 10, bottom: 10, left: 16 - ARROW_SQUARE_INSET, rig
 function IosStackHeader({ back, navigation, options, titleElement, compact = false }: NativeStackHeaderProps & { readonly titleElement?: ReactElement; readonly compact?: boolean }) {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
+  const sidePadding = usePhysicalSidePadding(insets.left, insets.right);
   const { colors: navigationColors } = useNavigationTheme();
   const canGoBack = back !== undefined;
   const tintColor = options.headerTintColor ?? navigationColors.primary;
@@ -62,8 +64,7 @@ function IosStackHeader({ back, navigation, options, titleElement, compact = fal
           paddingTop: isSheet ? IOS_SHEET_TOP_PADDING : insets.top,
           // The side insets keep the arrow and the trailing buttons clear of what the system reserves along an edge (iPhone Duo's
           // status cluster sits in a band on the right edge with a top inset of 0); the bar's background still spans the width.
-          paddingLeft: insets.left,
-          paddingRight: insets.right,
+          ...sidePadding,
           // Keep the standard header's height when its hairline is removed. Collection details stays compact.
           ...(options.headerShadowVisible === false ? { paddingBottom: compact ? 0 : IOS_BAR_BOTTOM_PADDING } : null),
         },

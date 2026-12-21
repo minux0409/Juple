@@ -19,8 +19,9 @@ it('reserves the system bar outside the scroll viewport and still saves the last
   await act(async () => { renderer = ReactTestRenderer.create(<LanguageSettingsScreen />); });
   try {
     const safeArea = renderer.root.findByType(SafeAreaView);
-    // The header owns the top; the screen reserves the bottom and the side insets (iPhone Duo's right-edge band).
-    expect(safeArea.props.edges).toEqual(['bottom', 'left', 'right']);
+    // The header owns the top; the screen reserves the bottom here, and the side insets (iPhone Duo's right-edge band) in the frame
+    // around it as start / end padding, which an RTL launch does not swap.
+    expect(safeArea.props.edges).toEqual(['bottom']);
     expect(StyleSheet.flatten(safeArea.props.style).flex).toBe(1);
     const scroll = safeArea.findByType(ScrollView);
     expect(scroll.props.contentInsetAdjustmentBehavior).toBe('never');

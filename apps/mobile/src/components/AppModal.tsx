@@ -8,6 +8,7 @@ import { CloseIcon } from '../icons/CloseIcon';
 import { KeyboardSafeView } from './KeyboardSafeView';
 import { colors, minTouchTarget, radii, spacing, themedStyles } from '../theme/tokens';
 import { KeyboardFieldScope } from './keyboardToolbar';
+import { usePhysicalSidePadding } from '../layout/safeAreaSides';
 
 export const APP_MODAL_BACKDROP = 'rgba(0, 0, 0, 0.35)';
 
@@ -39,6 +40,7 @@ interface AppModalProps {
 export function AppModal({ visible, title, onClose, dismissible = true, size = 'compact', footer, children, testID, onDismiss }: AppModalProps) {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
+  const sidePadding = usePhysicalSidePadding(insets.left + spacing.lg, insets.right + spacing.lg);
   const close = dismissible ? onClose : () => undefined;
 
   return (
@@ -67,8 +69,7 @@ export function AppModal({ visible, title, onClose, dismissible = true, size = '
             {
               paddingTop: insets.top + spacing.lg,
               paddingBottom: insets.bottom + spacing.lg,
-              paddingLeft: insets.left + spacing.lg,
-              paddingRight: insets.right + spacing.lg,
+              ...sidePadding,
             },
           ]}
         >

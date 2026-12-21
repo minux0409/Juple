@@ -3,7 +3,7 @@ import type { ComponentType, ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Pressable } from './Pressable';
 import { colors, minTouchTarget, radii, spacing, themedStyles } from '../theme/tokens';
-import { useSideInsets } from '../layout/safeAreaSides';
+import { useSideInsets, usePhysicalSidePadding } from '../layout/safeAreaSides';
 import { KeyboardFieldScope } from './keyboardToolbar';
 
 const ICON_SIZE = 20;
@@ -41,9 +41,10 @@ export function ActionMenuDialog({ visible, title, header, actions, cancelLabel,
   const hasIcons = actions.some(action => action.icon !== undefined);
   // Clear of a band the system reserves along a side edge (iPhone Duo's status cluster); 0 elsewhere in portrait.
   const sides = useSideInsets();
+  const sidePadding = usePhysicalSidePadding(spacing.xl + sides.left, spacing.xl + sides.right);
   return <Modal animationType="fade" onDismiss={onDismiss} onRequestClose={onCancel} transparent visible={visible}>
     <KeyboardFieldScope>
-    <View style={[styles.overlay, { paddingLeft: spacing.xl + sides.left, paddingRight: spacing.xl + sides.right }]}><Pressable accessibilityElementsHidden importantForAccessibility="no-hide-descendants" onPress={onCancel} style={StyleSheet.absoluteFill} /><View accessibilityViewIsModal style={styles.card}>
+    <View style={[styles.overlay, { ...sidePadding }]}><Pressable accessibilityElementsHidden importantForAccessibility="no-hide-descendants" onPress={onCancel} style={StyleSheet.absoluteFill} /><View accessibilityViewIsModal style={styles.card}>
       {title ? <Text style={styles.title}>{title}</Text> : null}
       {header ? <View style={actions.length > 0 ? styles.header : undefined}>{header}</View> : null}
       {actions.map(action => {
