@@ -75,6 +75,9 @@ async function open(scene, { width = 1440, theme = 'light', lang = 'ko', extra =
     // Every click on an "original page" link is observed (was the default left alone?) and then blocked so no real site is opened.
     await tab.send('Page.addScriptToEvaluateOnNewDocument', { source: `
       window.__clicks = [];
+      window.__errors = [];
+      window.addEventListener('error', e => window.__errors.push(String(e.message)));
+      window.addEventListener('unhandledrejection', e => window.__errors.push(String(e.reason)));
       for (const type of ['click', 'auxclick']) document.addEventListener(type, e => {
         const a = e.target.closest && e.target.closest('a[target="_blank"]');
         if (!a) return;
@@ -368,4 +371,86 @@ it('recent list with history in dark, Arabic RTL, English and narrow widths', as
     await shot(tab, `web-home-recent-${lang}-${theme}-${width}`);
     await tab.close();
   }
+});
+
+// ---- Link DETAIL pages (regression: d5e53e28 called a hook after the loading / failed early returns in ItemDetailContent, so the page threw
+// "Rendered more hooks than during the previous render" the moment the link finished loading and showed the generic load error) ------------
+// These mount the REAL details screens, so the loading -> loaded transition really happens. A list-only test cannot catch this.
+
+const DETAIL = '[data-item-detail]';
+// What a person can read on the page: the text AND the values of the editable fields (the title and memo live in inputs).
+const PAGE_TEXT = `(document.body.innerText + ' ' + [...document.querySelectorAll('input, textarea')].map(e => e.value).join(' '))`;
+/** Waits for the real details screen with the given title; on a timeout the error says what the page showed instead. */
+async function detailReady(tab, title) {
+  await tab.until(`!!document.querySelector('${DETAIL}') && ${PAGE_TEXT}.includes(${JSON.stringify(title)})`, 30_000).catch(async error => {
+    throw new Error(error.message + ' | page: ' + (await tab.evaluate(`(document.querySelector('main')?.innerText ?? 'NO MAIN').slice(0, 400) + ' | errors=' + JSON.stringify(window.__errors) + ' | calls=' + sessionStorage.getItem('calls')`)));
+  });
+}
+const detailFacts = tab => tab.evaluate(`(() => ({
+  hasDetail: !!document.querySelector('${DETAIL}'),
+  text: ${PAGE_TEXT},
+  errors: window.__errors,
+  open: document.querySelectorAll('${DETAIL} a[target=_blank][href*=example]').length,
+  edit: [...document.querySelectorAll('${DETAIL} a')].some(a => /\\/edit/.test(a.getAttribute('href') || '')),
+}))()`);
+
+it('own link details render after loading, entering them records nothing, and opening the original page does', async () => {
+  const tab = await open('details', { extra: '&item=2' });
+  await detailReady(tab, 'Own link two');
+  const facts = await detailFacts(tab);
+  assert.equal(facts.hasDetail, true);
+  assert.ok(!/couldn.t load|Rendered more hooks/i.test(facts.text), facts.text.slice(0, 300));
+  assert.deepEqual(facts.errors, [], 'no page error while the details load');
+  assert.ok(facts.open >= 1, 'the open-original action is there');
+  assert.ok(facts.text.includes('A memo of mine'), 'the details content (memo) is shown');
+  assert.deepEqual(await store(tab, 'opens'), [], 'merely entering the details is not an open');
+  await shot(tab, 'web-detail-own-light-1440');
+  await mouse(tab, `${DETAIL} a[target=_blank][href*=example]`);
+  assert.deepEqual(await store(tab, 'opens'), ['2'], 'a real open of the original page is recorded');
+  const clicks = await tab.evaluate(`window.__clicks`);
+  assert.equal(clicks[0].href, 'https://example.test/own-2');
+  await tab.close();
+});
+
+it('the details also render when opened from a Collection, again after a reload, and when recording the open fails', async () => {
+  const tab = await open('details', { extra: '&item=1&collectionId=10' });
+  await detailReady(tab, 'Own link one');
+  await tab.send('Page.reload');
+  await detailReady(tab, 'Own link one');
+  assert.deepEqual(await tab.evaluate(`window.__errors ?? []`), []);
+
+  const failing = await open('details', { extra: '&item=3&openFails=1', keep: tab });
+  await detailReady(tab, 'Own link three');
+  await mouse(failing, `${DETAIL} a[target=_blank][href*=example]`);
+  const clicks = await tab.evaluate(`window.__clicks`);
+  assert.equal(clicks.at(-1).href, 'https://example.test/own-3', 'the open itself is never blocked by a failing history call');
+  assert.ok(!/couldn.t load/i.test(await tab.evaluate(`document.body.innerText`)));
+  assert.ok(await tab.evaluate(`!!document.querySelector('${DETAIL}')`), 'the details stay on screen');
+  await tab.close();
+});
+
+it('details: edit stays reachable, dark mode and Arabic RTL render', async () => {
+  for (const [lang, theme, width] of [['en', 'dark', 1440], ['ar', 'dark', 390]]) {
+    const tab = await open('details', { extra: '&item=4', lang, theme, width });
+    await detailReady(tab, 'Own link four');
+    const facts = await detailFacts(tab);
+    assert.ok(facts.edit || (await tab.evaluate(`!!document.querySelector('${DETAIL} [data-detail-save], ${DETAIL} textarea, ${DETAIL} input')`)), `${lang}: the edit controls are present`);
+    assert.deepEqual(facts.errors, []);
+    assert.ok(await tab.evaluate(`document.documentElement.scrollWidth <= innerWidth`), `${lang}: no sideways scroll`);
+    await shot(tab, `web-detail-own-${lang}-${theme}-${width}`);
+    await tab.close();
+  }
+});
+
+it("another member's link details (read in the Collection) render and an open of it is recorded", async () => {
+  const tab = await open('shareddetails', { extra: '&cid=15&item=5' });
+  await tab.until(`document.body.innerText.includes('Mina link five') && !!document.querySelector('a[target=_blank][href*=example]')`, 30_000);
+  const text = await tab.evaluate(`document.body.innerText`);
+  assert.ok(!/couldn.t load|Rendered more hooks/i.test(text), text.slice(0, 300));
+  assert.deepEqual(await tab.evaluate(`window.__errors`), []);
+  assert.deepEqual(await store(tab, 'opens'), [], 'entering is not an open');
+  await shot(tab, 'web-detail-shared-light-1440');
+  await mouse(tab, 'a[target=_blank][href*=example]');
+  assert.deepEqual(await store(tab, 'opens'), ['5']);
+  await tab.close();
 });

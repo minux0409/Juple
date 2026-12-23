@@ -65,6 +65,10 @@ export function ItemDetailContent({
 }) {
   const { api, dictionary, locale, onSessionLost } = useSignedInApp();
   const toast = useToast();
+  // Opening the original page is noted for 최근 조회한 링크 (best effort, silent). A hook: it must run on every render, BEFORE the
+  // loading / failed / gated early returns below - calling it after them changes the hook count when the link finishes loading and
+  // React throws "Rendered more hooks than during the previous render" (the page then shows the generic load error).
+  const noteOpened = useLinkOpenRecorder();
   const itemId = parseRouteId(itemIdParam);
   const record = useItemRecord(itemId, lockedBy);
   const { state, collections, reload, reloadCollections, unlock } = record;
@@ -236,9 +240,6 @@ export function ItemDetailContent({
       },
     );
   };
-
-  // Opening the original page is noted for 최근 조회한 링크 (best effort, silent).
-  const noteOpened = useLinkOpenRecorder();
 
   return (
     <article className={styles.quickContent} data-item-detail>

@@ -12,6 +12,8 @@ import { HomeView } from '../(app)/HomeView';
 import { ArchiveView } from '../(app)/archive/ArchiveView';
 import { CollectionsView } from '../(app)/collections/CollectionsView';
 import { CollectionDetailsView } from '../(app)/collections/[collectionId]/CollectionDetailsView';
+import { ItemDetailsView } from '../(app)/items/[itemId]/ItemDetailsView';
+import { SharedItemView } from '../(app)/collections/[collectionId]/items/[itemId]/SharedItemView';
 import { getAppDictionary } from '../../lib/appDictionary';
 import { isAppLanguage, isRtlLanguage, type AppLanguage } from '../../lib/appI18n';
 import { resolveAppDownload } from '../../lib/appDownload';
@@ -67,6 +69,20 @@ function createApi() {
       record('opens', String(id));
       return undefined;
     }
+    // The details screens (own link, and another member's link read IN a Collection). The memo edit is kept so a test can see it saved.
+    const own = /^\/api\/v1\/items\/(\d+)$/.exec(clean);
+    if (own) {
+      const id = Number(own[1]);
+      if (method === 'PUT') { write('memo', [{ id, body: request.body }]); record('puts', String(id)); return undefined; }
+      if (!mine(id)) { const error: any = new Error('not found'); error.status = 404; throw error; }
+      return { id, url: TITLES[id - 1][0], title: TITLES[id - 1][1], memo: 'A memo of mine', savedAtUtc: entry(id - 1).savedAtUtc, previewImageUrl: null, coverImage: null };
+    }
+    if (/^\/api\/v1\/items\/\d+\/images$/.test(clean)) return { images: [] };
+    const shared = /^\/api\/v1\/collections\/(\d+)\/items\/(\d+)$/.exec(clean);
+    if (shared && method === 'GET') {
+      const id = Number(shared[2]);
+      return { itemId: id, url: TITLES[id - 1][0], title: TITLES[id - 1][1], previewImageUrl: null, addedAtUtc: entry(id - 1).savedAtUtc, isMine: mine(id), addedBy: { kind: 'member', jupleId: 'MINA', displayName: 'Mina' }, reactions: [], myReaction: null };
+    }
     if (clean === '/api/v1/home/summary') return { collectionCount: 3, favoriteCollectionCount: 1, sharedCollectionCount: 2, favoriteCollections: [] };
     if (clean === '/api/v1/items/history/count') return { count: 4 };
     if (clean === '/api/v1/items/history/sections') return { sections: [{ key: 'today', kind: 'today', year: null, month: null, fromUtc: new Date(Date.now() - 86_400_000).toISOString(), toUtc: null, count: 4 }] };
@@ -108,6 +124,8 @@ export default function Page() {
   if (scene === 'home') content = <HomeView />;
   else if (scene === 'archive') content = <ArchiveView />;
   else if (scene === 'collections') content = <CollectionsView />;
+  else if (scene === 'details') content = <ItemDetailsView fromCollectionId={query.get('collectionId') ? Number(query.get('collectionId')) : null} itemIdParam={query.get('item') ?? '1'} lockedBy={null} />;
+  else if (scene === 'shareddetails') content = <SharedItemView collectionIdParam={query.get('cid') ?? '15'} itemIdParam={query.get('item') ?? '5'} />;
   else if (scene === 'collection') content = <CollectionDetailsView collectionIdParam={query.get('cid') ?? '10'} />;
   return (
     <div dir={isRtlLanguage(language) ? 'rtl' : 'ltr'} lang={language}>
