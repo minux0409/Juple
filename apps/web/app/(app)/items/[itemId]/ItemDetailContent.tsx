@@ -7,7 +7,8 @@ import { isSessionLost } from '../../../../lib/authSession';
 import { collectionTile, type CollectionSummary } from '../../../../lib/collectionsView';
 import { unlockHeaders, unlockTokenFor } from '../../../../lib/collectionUnlock';
 import { grantHeaders, isCollaborationActive, itemRestorePath, membershipPath, moveStrategy, moveUndoPath, replicatePath, replicateResultMessage, transferPath, type ReplicateResult } from '../../../../lib/collectionOperations';
-import { recordLinkOpened } from '../../../../lib/recentLinks';
+import { openedLinkHandlers } from '../../../../lib/recentLinks';
+import { useLinkOpenRecorder } from '../../useLinkOpenRecorder';
 import { isRemovalOwnerOnly, ITEM_IMAGE_ACCEPT, itemDeleteErrorMessage, membershipErrorMessage } from '../../../../lib/itemEdit';
 import { notifyItemsChanged } from '../../../../lib/itemChanges';
 import { collectionHref, displayTitleOf, isSafeHttpUrl, parseRouteId, siteIdOf, siteOf } from '../../../../lib/savedLinks';
@@ -237,7 +238,7 @@ export function ItemDetailContent({
   };
 
   // Opening the original page is noted for 최근 조회한 링크 (best effort, silent).
-  const noteOpened = () => void recordLinkOpened(api, itemId);
+  const noteOpened = useLinkOpenRecorder();
 
   return (
     <article className={styles.quickContent} data-item-detail>
@@ -291,7 +292,7 @@ export function ItemDetailContent({
             </p>
             <div className={styles.detailSourceActions}>
               {isSafeHttpUrl(item.url) ? (
-                <a aria-label={dictionary.openLink} className={styles.quickActionButton} href={item.url} onAuxClick={noteOpened} onClick={noteOpened} rel="noopener noreferrer" target="_blank" title={dictionary.openLink}>
+                <a aria-label={dictionary.openLink} className={styles.quickActionButton} href={item.url} rel="noopener noreferrer" target="_blank" title={dictionary.openLink} {...openedLinkHandlers(() => noteOpened(itemId))}>
                   <Glyph name="ExternalLink" size={18} />
                 </a>
               ) : null}

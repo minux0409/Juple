@@ -60,6 +60,8 @@ public sealed class RetentionCleanupService(
             store.DeleteSoftDeletedCollectionsAsync(now.AddDays(-options.SoftDeletedCollectionDays), batch, cancellationToken), cancellationToken));
         results.Add(await RunCategoryAsync("notifications", batch =>
             store.DeleteNotificationsAsync(now.AddDays(-options.NotificationDays), batch, cancellationToken), cancellationToken));
+        results.Add(await RunCategoryAsync("recentlyOpenedLinks", batch =>
+            store.DeleteRecentlyOpenedLinksAsync(now.AddDays(-options.RecentlyOpenedLinkDays), batch, cancellationToken), cancellationToken));
         results.Add(await RunCategoryAsync("stalePushTokens", batch =>
             store.DeleteStalePushRegistrationsAsync(now.AddDays(-options.StalePushTokenDays), batch, cancellationToken), cancellationToken));
         results.Add(await RunCategoryAsync("trashItems", async batch =>

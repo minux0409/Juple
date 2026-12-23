@@ -45,6 +45,8 @@ export type CollectionSuggestionRow =
   | {
       readonly kind: 'link';
       readonly key: string;
+      /** The saved link's item id - what opening its original page is noted against (최근 조회한 링크). */
+      readonly itemId: number;
       readonly href: string;
       readonly title: string;
       /** "Collection · host", the second line. */
@@ -77,6 +79,7 @@ export function suggestionRows(suggestions: CollectionSuggestions | null): { rea
     links: suggestions.links.slice(0, LINK_SUGGESTION_LIMIT).map(link => ({
       kind: 'link' as const,
       key: `l${link.collectionId}-${link.itemId}`,
+      itemId: link.itemId,
       href: linkSuggestionHref(link),
       title: link.title,
       detail: linkSuggestionDetail(link),

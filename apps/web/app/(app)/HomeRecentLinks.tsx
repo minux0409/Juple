@@ -19,9 +19,9 @@ type RecentState = { readonly kind: 'loading' } | { readonly kind: 'failed' } | 
 /**
  * Home's 최근 조회한 링크: the links the person opened (their original page), newest first, from the server - the same card UI and the
  * same List / Grid / Image choice as 오늘 저장한 링크. Saved is not opened: nothing appears here until the person opens a link. Each card
- * opens the link's details. 기록 지우기 clears only this history (the links themselves stay). `reloadToken` re-reads after a link was opened.
+ * opens the link's details. 기록 지우기 clears only this history and each card's X removes just its entry (the links themselves stay). `reloadToken` re-reads after a link was opened.
  */
-export function HomeRecentLinks({ reloadToken, onOpenOriginal }: { readonly mode: LinkViewMode; readonly reloadToken: number; readonly onOpenOriginal: (link: LinkView) => void }) {
+export function HomeRecentLinks({ reloadToken }: { readonly mode: LinkViewMode; readonly reloadToken: number }) {
   const [recentMode, setRecentMode] = useStoredChoice<'list' | 'grid'>('juple.homeRecentView.v1', value => value === 'grid' ? 'grid' : 'list');
   const { api, dictionary, onSessionLost } = useSignedInApp();
   const toast = useToast();
@@ -77,6 +77,20 @@ export function HomeRecentLinks({ reloadToken, onOpenOriginal }: { readonly mode
     }
   };
 
+  // One entry's history row only: the saved link, its Collections and everything else stay.
+  const removeEntry = async (link: LinkView) => {
+    try {
+      await api<void>({ method: 'DELETE', path: `${RECENT_LINKS_PATH}/${link.id}` });
+      setState(current => (current.kind === 'loaded' ? { kind: 'loaded', links: current.links.filter(entry => entry.id !== link.id) } : current));
+    } catch (caught) {
+      if (isSessionLost(caught)) {
+        onSessionLost();
+      } else {
+        toast.showNotice(dictionary.homeRecentRemoveFailed, 'error');
+      }
+    }
+  };
+
   const retry = () => {
     setState({ kind: 'loading' });
     setLocalToken(token => token + 1);
@@ -98,7 +112,7 @@ export function HomeRecentLinks({ reloadToken, onOpenOriginal }: { readonly mode
       {state.kind === 'loading' ? <SavedLinkSkeleton count={2} mode={recentMode} /> : null}
       {state.kind === 'failed' ? <LoadFailed dictionary={dictionary} onRetry={retry} /> : null}
       {state.kind === 'loaded' && state.links.length === 0 ? <p className={styles.emptyState}>{dictionary.homeRecentEmpty}</p> : null}
-      {state.kind === 'loaded' && state.links.length > 0 ? <div className={styles.recentScroll} tabIndex={0}><SavedLinkList dictionary={dictionary} links={state.links} mode={recentMode} onOpenOriginal={onOpenOriginal} /></div> : null}
+      {state.kind === 'loaded' && state.links.length > 0 ? <div className={styles.recentScroll} tabIndex={0}><SavedLinkList dictionary={dictionary} links={state.links} mode={recentMode} onRemove={link => void removeEntry(link)} removeLabel={dictionary.homeRecentRemove} /></div> : null}
       <ConfirmDialog
         busy={busy}
         cancelLabel={dictionary.cancel}

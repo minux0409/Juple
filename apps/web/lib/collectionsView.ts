@@ -92,6 +92,15 @@ export function collectionsTabUrl(current: URL, filter: CollectionFilter): URL {
   return next;
 }
 
+/**
+ * The address of the Collections page on a given tab - the same address the page itself writes when a tab is chosen (collectionsTabUrl), so a
+ * link from elsewhere (Home's summary cards) lands on exactly that tab whatever tab was open before: the tab lives only in the address.
+ */
+export function collectionsTabHref(filter: CollectionFilter): string {
+  const url = collectionsTabUrl(new URL('https://juple.invalid/collections'), filter);
+  return `${url.pathname}${url.search}`;
+}
+
 /** The mobile Collections view (categoryViewMode): List or Grid - Grid by default. A per-browser preference. */
 export const COLLECTION_VIEW_MODES = ['list', 'grid'] as const;
 export type CollectionViewMode = (typeof COLLECTION_VIEW_MODES)[number];

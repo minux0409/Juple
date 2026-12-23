@@ -193,6 +193,19 @@ public sealed class RetentionStore(JupleDbContext dbContext) : IRetentionStore
             : await dbContext.Notifications.Where(notification => ids.Contains(notification.Id) && notification.CreatedAtUtc < createdBeforeUtc).ExecuteDeleteAsync(cancellationToken);
     }
 
+    public async Task<int> DeleteRecentlyOpenedLinksAsync(DateTimeOffset lastOpenedBeforeUtc, int batchSize, CancellationToken cancellationToken = default)
+    {
+        // Only the history row: the link, its Collections and its owner's data are untouched. Uses IX_RecentlyOpenedItems_UserId_... ordering is
+        // by age, so the oldest go first; the condition is re-checked in the delete, so an entry opened again meanwhile is kept.
+        var ids = await dbContext.RecentlyOpenedItems.AsNoTracking()
+            .Where(entry => entry.LastOpenedAtUtc < lastOpenedBeforeUtc)
+            .OrderBy(entry => entry.LastOpenedAtUtc).ThenBy(entry => entry.Id)
+            .Select(entry => entry.Id).Take(batchSize).ToListAsync(cancellationToken);
+        return ids.Count == 0
+            ? 0
+            : await dbContext.RecentlyOpenedItems.Where(entry => ids.Contains(entry.Id) && entry.LastOpenedAtUtc < lastOpenedBeforeUtc).ExecuteDeleteAsync(cancellationToken);
+    }
+
     public async Task<int> DeleteStalePushRegistrationsAsync(DateTimeOffset lastSeenBeforeUtc, int batchSize, CancellationToken cancellationToken = default)
     {
         // A device that opens the app re-registers and moves LastSeenAtUtc forward, so an active device never matches.

@@ -1,5 +1,5 @@
 import type { AppApi } from './appApi.ts';
-import { displayTitleOf, isSafeHttpUrl, itemHref, siteIdOf, siteOf, type LinkView } from './savedLinks.ts';
+import { displayTitleOf, isSafeHttpUrl, itemHref, sharedItemHref, siteIdOf, siteOf, type LinkView } from './savedLinks.ts';
 
 /**
  * Home's 최근 조회한 링크 - the links the person OPENED (their original page, via 링크 열기 / the open button), newest first, from the
@@ -16,6 +16,9 @@ export interface RecentlyOpenedEntry {
   readonly title: string | null;
   readonly lastOpenedAtUtc: string;
   readonly previewImageUrl?: string | null;
+  /** False for a link someone else added to a Collection the person belongs to: it opens in that Collection's read-only view. */
+  readonly isMine?: boolean;
+  readonly collectionId?: number | null;
 }
 
 export const recentLinksPath = (): string => `${RECENT_LINKS_PATH}?limit=${RECENT_LINKS_LIMIT}`;
@@ -31,7 +34,8 @@ export function recentLinkView(entry: RecentlyOpenedEntry): LinkView {
     siteId: siteIdOf(entry.url),
     thumbnailUrl: isSafeHttpUrl(entry.previewImageUrl) ? entry.previewImageUrl : null,
     timestampUtc: entry.lastOpenedAtUtc,
-    href: itemHref(entry.itemId),
+    // Someone else's link opens where the person can read it (the Collection the server named); their own opens its details.
+    href: entry.isMine === false && typeof entry.collectionId === 'number' ? sharedItemHref(entry.collectionId, entry.itemId) : itemHref(entry.itemId),
     externalUrl: isSafeHttpUrl(entry.url) ? entry.url : null,
   };
 }
@@ -55,14 +59,47 @@ export function parseRecentLinks(raw: unknown): readonly RecentlyOpenedEntry[] |
       title: typeof row.title === 'string' ? row.title : null,
       lastOpenedAtUtc: row.lastOpenedAtUtc,
       previewImageUrl: typeof row.previewImageUrl === 'string' ? row.previewImageUrl : null,
+      isMine: row.isMine === false ? false : true,
+      collectionId: typeof row.collectionId === 'number' ? row.collectionId : null,
     }];
   });
 }
 
+/** Fired on `window` after a link open was noted, so an already-open Home re-reads 최근 조회한 링크 (no polling). */
+export const LINK_OPENED_EVENT = 'juple:link-opened';
+
 /**
- * Notes that the person opened this link of THEIRS (POST /api/v1/items/{id}/open). Best effort and silent: a failure never gets in the way of
- * opening the page, and the server refuses a link that is not the caller's own (a link in someone else's Collection).
+ * Notes that the person opened this saved link's original page (POST /api/v1/items/{id}/open) - their OWN link or one in a Collection they
+ * belong to; the server decides whether they may currently see it (membership, lock / share password, block) and records it for them alone.
+ * Best effort and silent: a failure never gets in the way of opening the page (the browser has already been sent there), and a link the server
+ * does not allow is simply not recorded.
  */
 export function recordLinkOpened(api: AppApi, itemId: number): Promise<void> {
-  return api<void>({ method: 'POST', path: `/api/v1/items/${itemId}/open` }).then(() => undefined, () => undefined);
+  return api<void>({ method: 'POST', path: `/api/v1/items/${itemId}/open` }).then(
+    () => {
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new Event(LINK_OPENED_EVENT));
+      }
+    },
+    () => undefined,
+  );
+}
+
+/**
+ * The click handlers of a link that opens a saved link's ORIGINAL page in a new tab. They only OBSERVE - nothing is prevented or delayed,
+ * so a plain click, Ctrl/Cmd+click, Shift+click, Enter on the focused link and the middle button all keep the browser's own behaviour; the
+ * note is sent alongside. The right button (a context menu, not an open) is not a visit.
+ */
+export function openedLinkHandlers(note: () => void): {
+  readonly onClick: () => void;
+  readonly onAuxClick: (event: { readonly button: number }) => void;
+} {
+  return {
+    onClick: () => note(),
+    onAuxClick: event => {
+      if (event.button === 1) {
+        note();
+      }
+    },
+  };
 }

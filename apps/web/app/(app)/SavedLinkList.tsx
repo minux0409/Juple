@@ -1,5 +1,7 @@
 'use client';
 
+import { openedLinkHandlers } from '../../lib/recentLinks';
+import { useLinkOpenRecorder } from './useLinkOpenRecorder';
 import Link from 'next/link';
 import type { AppDictionary } from '../../lib/appI18n';
 import type { LinkAdderView, LinkDisplayTitle, LinkView, LinkViewMode } from '../../lib/savedLinks';
@@ -35,19 +37,24 @@ export function SavedLinkList({
   links,
   mode,
   dictionary,
-  onOpenOriginal,
+  onRemove,
+  removeLabel,
 }: {
   readonly links: readonly LinkView[];
   readonly mode: LinkViewMode;
   readonly dictionary: AppDictionary;
-  /** The person's own list (Home, 보관함): called when the saved original page is opened from a card (a note for 최근 조회한 링크). */
-  readonly onOpenOriginal?: (link: LinkView) => void;
+  /** 최근 조회한 링크 only: removes the entry from the history (never the link); each card then carries a 조회 기록에서 삭제 button. */
+  readonly onRemove?: (link: LinkView) => void;
+  readonly removeLabel?: string;
 }) {
+  // Opening a card's original page is noted for 최근 조회한 링크 in EVERY list (Home, 보관함, a Collection, 최근 조회한 링크 itself, search
+  // results) - the server decides whether the person may have that link in their history.
+  const noteOpened = useLinkOpenRecorder();
   // Inside a page that offers multi-selection (Home, 보관함, a Collection): each selectable card carries its check, and while a
   // selection runs a click on the card chooses it instead of opening it. Elsewhere (최근 조회한 링크) the list is never selectable.
   const selection = useLinkSelection();
   return (
-    <ul className={mode === 'list' ? styles.linkList : mode === 'grid' ? styles.linkGrid : styles.imageGrid} data-selecting={selection?.active ? 'true' : undefined}>
+    <ul className={`${mode === 'list' ? styles.linkList : mode === 'grid' ? styles.linkGrid : styles.imageGrid}${onRemove ? ` ${styles.linkListRemovable}` : ''}`} data-selecting={selection?.active ? 'true' : undefined}>
       {links.map(link => {
         const selectable = selection !== null && isSelectableLink(link);
         const selected = selectable && selection.isSelected(link.id);
@@ -59,8 +66,13 @@ export function SavedLinkList({
               link={link}
               mode={mode}
               onMainClick={selectable ? event => { selection.onCardClick(link, links, event); } : undefined}
-              onOpenOriginal={onOpenOriginal}
+              onOpenOriginal={noteOpened}
             />
+            {onRemove ? (
+              <button aria-label={removeLabel} className={styles.linkRemove} data-link-remove onClick={() => onRemove(link)} title={removeLabel} type="button">
+                <Glyph name="Close" size={16} />
+              </button>
+            ) : null}
             {selectable ? <SelectCheck dictionary={dictionary} link={link} order={links} selected={selected} selection={selection} /> : null}
           </li>
         );
@@ -146,7 +158,7 @@ function MetaContent({ link, dictionary }: { readonly link: LinkView; readonly d
   );
 }
 
-function LinkEntry({ link, mode, dictionary, onOpenOriginal, onMainClick }: { readonly link: LinkView; readonly mode: LinkViewMode; readonly dictionary: AppDictionary; readonly onOpenOriginal?: (link: LinkView) => void; readonly onMainClick?: (event: React.MouseEvent) => void }) {
+function LinkEntry({ link, mode, dictionary, onOpenOriginal, onMainClick }: { readonly link: LinkView; readonly mode: LinkViewMode; readonly dictionary: AppDictionary; readonly onOpenOriginal: (itemId: number) => void; readonly onMainClick?: (event: React.MouseEvent) => void }) {
   const title = linkTitleText(link.title, dictionary);
   const technical = link.title.kind === 'text' && link.title.technical;
   const body =
@@ -192,8 +204,7 @@ function LinkEntry({ link, mode, dictionary, onOpenOriginal, onMainClick }: { re
         href={link.externalUrl}
         rel="noopener noreferrer"
         target="_blank"
-        onAuxClick={onOpenOriginal ? () => onOpenOriginal(link) : undefined}
-        onClick={onOpenOriginal ? () => onOpenOriginal(link) : undefined}
+        {...openedLinkHandlers(() => onOpenOriginal(link.id))}
         title={dictionary.openLink}
       >
         <Glyph name="ExternalLink" size={mode === 'grid' ? 16 : 18} />

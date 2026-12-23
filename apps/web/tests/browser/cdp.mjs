@@ -88,7 +88,7 @@ export async function openPage(chrome, url, port) {
   const evaluate = async expression => {
     const answer = await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true });
     if (answer.result?.exceptionDetails) {
-      throw new Error(`page script failed: ${answer.result.exceptionDetails.text}`);
+      throw new Error(`page script failed: ${answer.result.exceptionDetails.text} ${(answer.result.exceptionDetails.exception?.description ?? '').split('\n')[0]}`);
     }
     return answer.result?.result?.value;
   };

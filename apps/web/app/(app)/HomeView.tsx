@@ -1,12 +1,13 @@
 'use client';
 
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { useItemsChanged } from './useItemsChanged';
 import { affectsList, removesFromList } from '../../lib/itemChanges';
 import { formatMessage, type AppDictionary } from '../../lib/appI18n';
 import { isSessionLost } from '../../lib/authSession';
-import type { CollectionSummary } from '../../lib/collectionsView';
+import { collectionsTabHref, type CollectionFilter, type CollectionSummary } from '../../lib/collectionsView';
 import { homeCountPath, homeHistoryPath } from '../../lib/homeItems';
 import { HOME_SUMMARY_PATH, parseHomeSummary } from '../../lib/homeSummary';
 import { classifyCollectionShareUrl, collectionShareDestination } from '../../lib/collectionShareUrl';
@@ -17,7 +18,7 @@ import { useSignedInApp } from './AppRoot';
 import { HomeFavorites } from './HomeFavorites';
 import { TrialNotice } from './TrialNotice';
 import { HomeRecentLinks } from './HomeRecentLinks';
-import { recordLinkOpened } from '../../lib/recentLinks';
+import { LINK_OPENED_EVENT } from '../../lib/recentLinks';
 import { CollectionGlyph, Glyph } from './Glyph';
 import { LoadFailed } from './PageStates';
 import { SavedLinkSkeleton } from './Skeletons';
@@ -77,11 +78,14 @@ export function HomeView() {
   });
   const [viewMode, setViewMode] = useStoredChoice(VIEW_MODE_STORAGE_KEYS.home, parseViewMode);
   const [summary, setSummary] = useState<Summary | null>(null);
-  // Opening a saved link's original page is noted (best effort) for 최근 조회한 링크, which then reads its list again.
+  // Opening a saved link's original page - from any list, in this tab - is noted for 최근 조회한 링크 (see useLinkOpenRecorder); the note
+  // announces itself on window, and 최근 조회한 링크 reads its list again (no polling).
   const [recentToken, setRecentToken] = useState(0);
-  const noteOpened = (link: LinkView) => {
-    void recordLinkOpened(api, link.id).then(() => setRecentToken(token => token + 1));
-  };
+  useEffect(() => {
+    const onNoted = () => setRecentToken(token => token + 1);
+    window.addEventListener(LINK_OPENED_EVENT, onNoted);
+    return () => window.removeEventListener(LINK_OPENED_EVENT, onNoted);
+  }, []);
 
   useEffect(() => {
     let ignore = false;
@@ -208,7 +212,7 @@ export function HomeView() {
             {state.kind === 'loaded' && state.items.length === 0 ? <p className={styles.emptyState}>{dictionary.homeEmpty}</p> : null}
             {state.kind === 'loaded' && state.items.length > 0 ? (
               <>
-                <SavedLinkList dictionary={dictionary} links={state.items} mode={viewMode} onOpenOriginal={noteOpened} />
+                <SavedLinkList dictionary={dictionary} links={state.items} mode={viewMode} />
                 <LoadMore dictionary={dictionary} onLoadMore={loadMore} skeleton={<SavedLinkSkeleton count={3} mode={viewMode} />} state={state} />
               </>
             ) : null}
@@ -218,7 +222,7 @@ export function HomeView() {
 
         <aside className={`${styles.dashboardSide} ${styles.railCard}`}>
           <HomeFavorites />
-          <HomeRecentLinks mode={viewMode} onOpenOriginal={noteOpened} reloadToken={recentToken} />
+          <HomeRecentLinks mode={viewMode} reloadToken={recentToken} />
         </aside>
       </div>
     </section>
@@ -227,18 +231,19 @@ export function HomeView() {
 
 /** Only the numbers known exactly; a card whose number would be a guess is not shown at all. */
 function SummaryCards({ summary, todayCount, dictionary }: { readonly summary: Summary | null; readonly todayCount: number | null; readonly dictionary: AppDictionary }) {
-  const cards: { readonly key: string; readonly label: string; readonly value: number; readonly icon: React.ReactNode }[] = [];
+  // A card with a `tab` opens the Collections page on that tab; 오늘 저장한 링크 has none (its list is already below).
+  const cards: { readonly key: string; readonly label: string; readonly value: number; readonly icon: React.ReactNode; readonly tab?: CollectionFilter }[] = [];
   if (todayCount !== null) {
     cards.push({ key: 'today', label: dictionary.homeTitle, value: todayCount, icon: <Glyph name="Link" size={16} /> });
   }
   if (summary?.all != null) {
-    cards.push({ key: 'all', label: dictionary.navCollections, value: summary.all, icon: <CollectionGlyph icon="Folder" size={16} /> });
+    cards.push({ key: 'all', label: dictionary.navCollections, value: summary.all, icon: <CollectionGlyph icon="Folder" size={16} />, tab: 'all' });
   }
   if (summary?.favorites != null) {
-    cards.push({ key: 'favorites', label: dictionary.filterFavorites, value: summary.favorites, icon: <Glyph name="Star" size={16} /> });
+    cards.push({ key: 'favorites', label: dictionary.filterFavorites, value: summary.favorites, icon: <Glyph name="Star" size={16} />, tab: 'favorites' });
   }
   if (summary?.shared != null) {
-    cards.push({ key: 'shared', label: dictionary.filterShared, value: summary.shared, icon: <Glyph name="People" size={16} /> });
+    cards.push({ key: 'shared', label: dictionary.filterShared, value: summary.shared, icon: <Glyph name="People" size={16} />, tab: 'shared' });
   }
   if (cards.length === 0) {
     return null;
@@ -246,12 +251,25 @@ function SummaryCards({ summary, todayCount, dictionary }: { readonly summary: S
   return (
     <dl className={styles.summaryGrid}>
       {cards.map(card => (
-        <div className={styles.summaryCard} key={card.key}>
+        <div className={card.tab ? `${styles.summaryCard} ${styles.summaryCardLink}` : styles.summaryCard} data-summary-card={card.key} key={card.key}>
           <dt className={styles.summaryLabel}>
-            <span aria-hidden className={styles.summaryIcon}>
-              {card.icon}
-            </span>
-            {card.label}
+            {/* The whole card is the target: the anchor's cover span spans it, so it is one real link (Tab, Enter, middle click all work). */}
+            {card.tab ? (
+              <Link className={styles.summaryLink} href={collectionsTabHref(card.tab)}>
+                <span aria-hidden className={styles.summaryIcon}>
+                  {card.icon}
+                </span>
+                {card.label}
+                <span aria-hidden className={styles.summaryLinkCover} />
+              </Link>
+            ) : (
+              <>
+                <span aria-hidden className={styles.summaryIcon}>
+                  {card.icon}
+                </span>
+                {card.label}
+              </>
+            )}
           </dt>
           <dd className={styles.summaryValue}>{card.value}</dd>
         </div>

@@ -3,6 +3,7 @@
 import { adderLabel } from '../../../../../../lib/itemDetails';
 import { collectionHref, displayTitleOf, isSafeHttpUrl, parseRouteId } from '../../../../../../lib/savedLinks';
 import { useSignedInApp } from '../../../../AppRoot';
+import { useLinkOpenRecorder } from '../../../../useLinkOpenRecorder';
 import { Glyph } from '../../../../Glyph';
 import { BackButton, LoadFailed, Notice } from '../../../../PageStates';
 import { ItemDetailSkeleton } from '../../../../Skeletons';
@@ -22,6 +23,7 @@ import styles from '../../../../app.module.css';
  */
 export function SharedItemView({ collectionIdParam, itemIdParam }: { readonly collectionIdParam: string; readonly itemIdParam: string }) {
   const { dictionary, locale } = useSignedInApp();
+  const noteOpened = useLinkOpenRecorder();
   const { collectionId, state, reload } = useSharedItem(collectionIdParam, itemIdParam);
   const save = useSaveSharedLink(state.kind === 'loaded' ? state.item : null);
   const reportLink = useReportSharedLink(state.kind === 'loaded' ? state.item : null, collectionId, parseRouteId(itemIdParam));
@@ -92,7 +94,7 @@ export function SharedItemView({ collectionIdParam, itemIdParam }: { readonly co
           </dl>
           <p className={styles.readOnlyNote}>{dictionary.sharedItemReadOnly}</p>
           <div className={styles.formActions}>
-            <OpenLinkButton dictionary={dictionary} url={item.url} />
+            <OpenLinkButton dictionary={dictionary} onOpen={() => noteOpened(item.itemId)} url={item.url} />
             <ActionMenu actions={[...save.actions, ...reportLink.actions, ...removal.actions]} label={dictionary.linkActionsLabel} />
           </div>
           {removal.dialog}

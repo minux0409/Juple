@@ -448,10 +448,11 @@ public sealed class ItemsController(
     }
 
     /// <summary>
-    /// Records that the user opened this Item's original URL (My Page → "최근 본 링크" /
-    /// Recently opened links - see RecentlyOpenedLinksController). Mobile calls this only after
-    /// Linking.openURL actually succeeds, and only best-effort - a failure here must never be
-    /// surfaced as a failure to open the URL itself.
+    /// Records that the user opened this link's original URL (Home's "최근 조회한 링크" / Recently opened
+    /// links - see RecentlyOpenedLinksController). The caller's own link, or a link in a Collection they may
+    /// read right now (member, no lock / share password, no block): anything else is a 404 and records
+    /// nothing. Web calls it as the browser opens the page, mobile after Linking.openURL succeeds - always
+    /// best-effort: a failure here must never be surfaced as a failure to open the URL itself.
     /// </summary>
     [Juple.Api.Billing.AllowWhenSubscriptionExpired]
     [HttpPost("{id:long}/open")]

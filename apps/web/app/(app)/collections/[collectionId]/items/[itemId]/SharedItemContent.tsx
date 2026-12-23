@@ -16,6 +16,8 @@ import { unlockHeaders } from '../../../../../../lib/collectionUnlock';
 import { openReview } from '../../../../../../lib/newLink';
 import { adderViewOf, displayTitleOf, isSafeHttpUrl, parseRouteId, siteIdOf, siteOf } from '../../../../../../lib/savedLinks';
 import { useSignedInApp } from '../../../../AppRoot';
+import { useLinkOpenRecorder } from '../../../../useLinkOpenRecorder';
+import { openedLinkHandlers } from '../../../../../../lib/recentLinks';
 import { useSafety } from '../../../../SafetyProvider';
 import { Avatar } from '../../../../Avatar';
 import { SavedAtValue } from '../../../../SavedAtValue';
@@ -216,6 +218,7 @@ export function adderText(adder: NonNullable<ReturnType<typeof adderLabel>>, dic
  */
 export function SharedItemQuickContent({ collectionIdParam, itemIdParam }: { readonly collectionIdParam: string; readonly itemIdParam: string }) {
   const { dictionary, locale } = useSignedInApp();
+  const noteOpened = useLinkOpenRecorder();
   const { collectionId, state, reload } = useSharedItem(collectionIdParam, itemIdParam);
   const save = useSaveSharedLink(state.kind === 'loaded' ? state.item : null);
   const reportLink = useReportSharedLink(state.kind === 'loaded' ? state.item : null, collectionId, parseRouteId(itemIdParam));
@@ -266,7 +269,7 @@ export function SharedItemQuickContent({ collectionIdParam, itemIdParam }: { rea
           </p>
         <div className={styles.detailSourceActions}>
           {isSafeHttpUrl(item.url) ? (
-            <a aria-label={dictionary.openLink} className={styles.quickActionButton} href={item.url} rel="noopener noreferrer" target="_blank" title={dictionary.openLink}>
+            <a aria-label={dictionary.openLink} className={styles.quickActionButton} href={item.url} rel="noopener noreferrer" target="_blank" title={dictionary.openLink} {...openedLinkHandlers(() => noteOpened(item.itemId))}>
               <Glyph name="ExternalLink" size={20} />
             </a>
           ) : null}

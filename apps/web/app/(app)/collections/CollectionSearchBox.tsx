@@ -14,7 +14,9 @@ import {
   type CollectionSuggestions,
 } from '../../../lib/collectionSuggestions';
 import { normalizeCollectionSearch, type CollectionFilter, type CollectionSummary } from '../../../lib/collectionsView';
+import { openedLinkHandlers } from '../../../lib/recentLinks';
 import { useSignedInApp } from '../AppRoot';
+import { useLinkOpenRecorder } from '../useLinkOpenRecorder';
 import { SearchField } from '../SearchField';
 import { Glyph } from '../Glyph';
 import { SiteIcon } from '../SiteIcon';
@@ -221,6 +223,7 @@ function SuggestionRow({
   readonly active: boolean;
   readonly onChoose: () => void;
 }) {
+  const noteOpened = useLinkOpenRecorder();
   const option = (
     <Link
       aria-current={active ? 'true' : undefined}
@@ -270,6 +273,7 @@ function SuggestionRow({
         className={styles.suggestExternal}
         data-suggestion-external
         href={row.externalUrl}
+        {...openedLinkHandlers(() => noteOpened(row.itemId))}
         rel="noopener noreferrer"
         target="_blank"
         title={openLabel}

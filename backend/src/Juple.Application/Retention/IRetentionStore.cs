@@ -47,6 +47,9 @@ public interface IRetentionStore
     /// <summary>Deletes in-app notifications created before the cutoff.</summary>
     Task<int> DeleteNotificationsAsync(DateTimeOffset createdBeforeUtc, int batchSize, CancellationToken cancellationToken = default);
 
+    /// <summary>Deletes recently-opened-link history entries last opened before the cutoff (the link itself is never touched).</summary>
+    Task<int> DeleteRecentlyOpenedLinksAsync(DateTimeOffset lastOpenedBeforeUtc, int batchSize, CancellationToken cancellationToken = default) => Task.FromResult(0);
+
     /// <summary>Deletes push registrations not seen since the cutoff.</summary>
     Task<int> DeleteStalePushRegistrationsAsync(DateTimeOffset lastSeenBeforeUtc, int batchSize, CancellationToken cancellationToken = default);
 

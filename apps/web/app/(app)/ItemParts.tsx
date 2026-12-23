@@ -1,6 +1,7 @@
 'use client';
 
 import type { AppDictionary } from '../../lib/appI18n';
+import { openedLinkHandlers } from '../../lib/recentLinks';
 import { isSafeHttpUrl, siteIdOf, siteOf } from '../../lib/savedLinks';
 import { Glyph } from './Glyph';
 import { LinkImage } from './LinkImage';
@@ -45,10 +46,10 @@ export function SourceRow({ url }: { readonly url: string }) {
 }
 
 /** 링크 열기: the original link in a new tab (no opener, no referrer) - only for an http(s) link. This page stays open. */
-export function OpenLinkButton({ url, dictionary }: { readonly url: string; readonly dictionary: AppDictionary }) {
+export function OpenLinkButton({ url, dictionary, onOpen }: { readonly url: string; readonly dictionary: AppDictionary; readonly onOpen?: () => void }) {
   return isSafeHttpUrl(url) ? (
     <div>
-      <a className={styles.openLinkButton} href={url} rel="noopener noreferrer" target="_blank">
+      <a className={styles.openLinkButton} href={url} {...(onOpen ? openedLinkHandlers(onOpen) : {})} rel="noopener noreferrer" target="_blank">
         <Glyph name="ExternalLink" size={18} />
         {dictionary.openLink}
       </a>

@@ -11601,3 +11601,108 @@ a.imageBody:hover .imageTile {
     text-overflow: ellipsis;
   }
 }
+
+/* Home's summary cards that open the Collections page on a tab: the whole card is the target (the link's cover span), only these show the
+   pointer, and hover / pressed use the app's own surface tokens (light and dark follow them). The label keeps the card's layout in RTL. */
+.summaryCardLink {
+  position: relative;
+  cursor: pointer;
+  transition: background-color 120ms ease, border-color 120ms ease;
+}
+
+.summaryCardLink:hover {
+  background: var(--app-surface-muted);
+}
+
+.summaryCardLink:active {
+  background: color-mix(in srgb, var(--brand-text) 12%, var(--app-surface-muted));
+  border-color: var(--brand-text);
+}
+
+.summaryLink {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: inherit;
+  min-width: 0;
+  color: inherit;
+  text-decoration: none;
+}
+
+.summaryLinkCover {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+.summaryLink:focus-visible {
+  outline: none;
+}
+
+.summaryCardLink:has(.summaryLink:focus-visible) {
+  outline: 2px solid var(--brand-text);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .summaryCardLink {
+    transition: none;
+  }
+}
+
+/* 최근 조회한 링크: "remove from history" (never the link) - beside the 바로가기 button in List, at the card's top end in Grid / Image */
+.linkRemove {
+  position: absolute;
+  top: 50%;
+  inset-inline-end: calc(var(--space-2) + 40px);
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--app-text-tertiary);
+  cursor: pointer;
+  transform: translateY(-50%);
+  transition: background-color 150ms var(--ease-out), color 150ms var(--ease-out);
+}
+
+.linkRemove:hover {
+  background: var(--danger-soft);
+  color: var(--app-text);
+}
+
+.linkRemove:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 0;
+}
+
+.linkListRemovable.linkList .linkRowBody {
+  padding-inline-end: calc(80px + var(--space-3));
+}
+
+/* The narrow Home side panel: the title gets the room, the site name (also on the card's details) steps aside. */
+.recentSection .linkListRemovable.linkList .linkMetaCol {
+  display: none;
+}
+
+.linkListRemovable.linkGrid .linkRemove,
+.linkListRemovable.imageGrid .linkRemove {
+  top: var(--space-2);
+  inset-inline-end: var(--space-2);
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--app-border);
+  background: var(--app-surface);
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .linkRemove {
+    transition: none;
+  }
+}

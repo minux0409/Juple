@@ -28,7 +28,7 @@ public sealed class DeleteRecentlyOpenedLinkServiceTests
             throw new NotSupportedException("Not exercised by DeleteRecentlyOpenedLinkService tests.");
 
         public Task<RecentlyOpenedItemPage> GetPageAsync(
-            long userId, RecentlyOpenedItemPageCursor? cursor, int limit, CancellationToken cancellationToken = default) =>
+            long userId, RecentlyOpenedItemPageCursor? cursor, int limit, DateTimeOffset? notBeforeUtc = null, CancellationToken cancellationToken = default) =>
             throw new NotSupportedException("Not exercised by DeleteRecentlyOpenedLinkService tests.");
 
         public Task DeleteAsync(long userId, long itemId, CancellationToken cancellationToken = default)

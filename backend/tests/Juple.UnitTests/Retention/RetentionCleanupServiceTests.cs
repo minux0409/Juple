@@ -16,6 +16,7 @@ public sealed class RetentionOptionsTests
         Assert.Equal(90, options.ProcessedBillingEventDays);
         Assert.Equal(30, options.SoftDeletedCollectionDays);
         Assert.Equal(90, options.NotificationDays);
+        Assert.Equal(90, options.RecentlyOpenedLinkDays);
         Assert.Equal(180, options.StalePushTokenDays);
         Assert.Equal(30, options.TrashDays);
         RetentionOptionsValidator.Validate(options);
@@ -28,6 +29,7 @@ public sealed class RetentionOptionsTests
     [InlineData(nameof(RetentionOptions.ProcessedBillingEventDays))]
     [InlineData(nameof(RetentionOptions.SoftDeletedCollectionDays))]
     [InlineData(nameof(RetentionOptions.NotificationDays))]
+    [InlineData(nameof(RetentionOptions.RecentlyOpenedLinkDays))]
     [InlineData(nameof(RetentionOptions.StalePushTokenDays))]
     [InlineData(nameof(RetentionOptions.TrashDays))]
     [InlineData(nameof(RetentionOptions.BatchSize))]
@@ -296,6 +298,6 @@ public sealed class RetentionCleanupServiceTests
 
         Assert.Equal(0, result.TotalPurged);
         Assert.False(result.HasFailures);
-        Assert.Equal(14, result.Categories.Count);
+        Assert.Equal(15, result.Categories.Count);
     }
 }

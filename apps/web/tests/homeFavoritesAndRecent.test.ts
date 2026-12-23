@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 import type { AppApi, AppApiRequest } from '../lib/appApi.ts';
 import { FAVORITES_MAX_PAGES, loadAllFavorites, sortFavorites } from '../lib/homeFavorites.ts';
-import { parseRecentLinks, recentLinksPath, recentLinkView, recordLinkOpened } from '../lib/recentLinks.ts';
+import { LINK_OPENED_EVENT, openedLinkHandlers, parseRecentLinks, recentLinksPath, recentLinkView, recordLinkOpened } from '../lib/recentLinks.ts';
 import type { CollectionSummary } from '../lib/collectionsView.ts';
 
 const source = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
@@ -100,13 +100,62 @@ describe('Home 최근 조회한 링크: only links the person opened', () => {
     await assert.doesNotReject(recordLinkOpened(failing, 5));
   });
 
-  it('only the person\'s OWN link lists record it (Home, 보관함, their link\'s details) - never another member\'s link in a Collection', () => {
-    for (const file of ['app/(app)/HomeView.tsx', 'app/(app)/archive/ArchiveView.tsx', 'app/(app)/items/[itemId]/ItemDetailContent.tsx']) {
-      assert.match(source(file), /recordLinkOpened\(api,/, file);
+  it('every place that opens a saved link\'s original page notes it, through the one hook - and nothing else does', () => {
+    // The shared list (Home, 보관함, Collections, 최근 조회한 링크, search) and the details pages go through useLinkOpenRecorder.
+    for (const file of [
+      'app/(app)/SavedLinkList.tsx',
+      'app/(app)/items/[itemId]/ItemDetailContent.tsx',
+      'app/(app)/collections/CollectionSearchBox.tsx',
+      'app/(app)/collections/[collectionId]/items/[itemId]/SharedItemContent.tsx',
+      'app/(app)/collections/[collectionId]/items/[itemId]/SharedItemView.tsx',
+    ]) {
+      assert.match(source(file), /useLinkOpenRecorder\(\)/, file);
     }
-    for (const file of ['app/(app)/collections/[collectionId]/items/[itemId]/SharedItemView.tsx', 'app/(app)/collections/[collectionId]/items/[itemId]/SharedItemContent.tsx', 'app/(app)/collections/[collectionId]/CollectionDetailsView.tsx']) {
+    for (const file of ['app/(app)/SavedLinkList.tsx', 'app/(app)/items/[itemId]/ItemDetailContent.tsx', 'app/(app)/collections/CollectionSearchBox.tsx', 'app/(app)/collections/[collectionId]/items/[itemId]/SharedItemContent.tsx', 'app/(app)/ItemParts.tsx']) {
+      assert.match(source(file), /openedLinkHandlers\(/, file);
+    }
+    // No screen keeps its own copy of the call.
+    for (const file of ['app/(app)/HomeView.tsx', 'app/(app)/archive/ArchiveView.tsx', 'app/(app)/collections/[collectionId]/CollectionLinks.tsx']) {
       assert.doesNotMatch(source(file), /recordLinkOpened/, file);
     }
+    // A request's proposed link is not a saved link of the person: opening it is never a visit.
+    assert.doesNotMatch(source('app/(app)/collections/OpenOriginalLink.tsx'), /recordLinkOpened|useLinkOpenRecorder/);
+  });
+
+  it('the handlers only observe: click and the middle button note the open, the right button does not, nothing is prevented', () => {
+    let noted = 0;
+    const handlers = openedLinkHandlers(() => {
+      noted += 1;
+    });
+    handlers.onClick();
+    handlers.onAuxClick({ button: 1 });
+    handlers.onAuxClick({ button: 2 });
+    assert.equal(noted, 2);
+    assert.equal(handlers.onClick.length, 0);
+  });
+
+  it('a noted open announces itself so an open Home re-reads its list; a failed note announces nothing', async () => {
+    const events: string[] = [];
+    const target = new EventTarget();
+    (globalThis as { window?: unknown }).window = { dispatchEvent: (event: Event) => target.dispatchEvent(event) };
+    target.addEventListener(LINK_OPENED_EVENT, () => events.push('opened'));
+    try {
+      await recordLinkOpened((async () => undefined) as AppApi, 7);
+      await recordLinkOpened((async () => { throw new Error('403'); }) as AppApi, 8);
+    } finally {
+      delete (globalThis as { window?: unknown }).window;
+    }
+    assert.deepEqual(events, ['opened']);
+  });
+
+  it('someone else\'s link opens in the Collection the server named; the person\'s own opens its details', () => {
+    const base = { itemId: 9, url: 'https://shop.example/a', title: 'A', lastOpenedAtUtc: '2026-12-23T00:00:00Z' };
+    assert.equal(recentLinkView({ ...base, isMine: false, collectionId: 4 }).href, '/collections/4/items/9');
+    assert.equal(recentLinkView({ ...base, isMine: true, collectionId: null }).href, '/items/9');
+    // An older answer (no such fields) keeps today's behaviour.
+    assert.equal(recentLinkView(base).href, '/items/9');
+    const parsed = parseRecentLinks({ items: [{ ...base, isMine: false, collectionId: 4 }, base] });
+    assert.deepEqual(parsed?.map(entry => [entry.isMine, entry.collectionId]), [[false, 4], [true, null]]);
   });
 
   it('clearing the history is confirmed first and removes only the history', () => {

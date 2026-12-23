@@ -36,6 +36,9 @@ public sealed class RetentionOptions
     /// <summary>An in-app notification is deleted this many days after it was created.</summary>
     public int NotificationDays { get; set; } = 90;
 
+    /// <summary>A recently-opened-link history entry last opened this many days ago is deleted (the list already hides it).</summary>
+    public int RecentlyOpenedLinkDays { get; set; } = Juple.Application.Items.RecentlyOpenedLimits.RetentionDays;
+
     /// <summary>A push device registration not seen for this many days is deleted.</summary>
     public int StalePushTokenDays { get; set; } = 180;
 
@@ -81,6 +84,7 @@ public static class RetentionOptionsValidator
         Require(options.ProcessedBillingEventDays, nameof(options.ProcessedBillingEventDays));
         Require(options.SoftDeletedCollectionDays, nameof(options.SoftDeletedCollectionDays));
         Require(options.NotificationDays, nameof(options.NotificationDays));
+        Require(options.RecentlyOpenedLinkDays, nameof(options.RecentlyOpenedLinkDays));
         Require(options.StalePushTokenDays, nameof(options.StalePushTokenDays));
         Require(options.TrashDays, nameof(options.TrashDays));
         Require(options.GeneralInquiryYears, nameof(options.GeneralInquiryYears));
